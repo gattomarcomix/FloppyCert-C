@@ -217,6 +217,7 @@
         "fc011-profile-regression.yml"
       ],
       "manual_only": [
+        "floppycert-public-diagnostic.yml",
         "encrypted-multifile-prototype.yml",
         "encrypted-package-prototype.yml",
         "fc004-targeted-triage.yml",
