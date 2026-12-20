@@ -39,10 +39,10 @@ def check():
         if not re.search(r"(?m)^on:\s*$", source):
             raise ValueError("FC005_MISSING_TRIGGER:" + name)
         triggers = set(re.findall(
-            r"(?m)^  (schedule|push|pull_request|pull_request_target|workflow_dispatch|repository_dispatch|workflow_run):\s*$",
+            r"(?m)^  (issue_comment|schedule|push|pull_request|pull_request_target|workflow_dispatch|repository_dispatch|workflow_run):\s*$",
             source,
         ))
-        required = ({"schedule", "workflow_dispatch", "push"} if name in SCHEDULED else
+        required = ({"issue_comment", "schedule", "workflow_dispatch", "push"} if name in SCHEDULED else
                     {"push", "workflow_dispatch"} if name in PUSH_ALLOWED else
                     {"workflow_dispatch", "repository_dispatch"} if name == R3 else
                     {"workflow_dispatch"})
@@ -53,6 +53,8 @@ def check():
         ):
             raise ValueError("FC005_UNSCOPED_PUSH:" + name)
         if name in SCHEDULED:
+            if "  issue_comment:\n    types: [created]\n" not in source or "    if: >-\n      github.event_name != 'issue_comment' || (!github.event.issue.pull_request && github.event.issue.number == 1 && github.event.comment.user.id == 94183109 && github.actor == github.repository_owner && github.event.comment.body == '/fc008 poll')\n    concurrency:" not in source:
+                raise ValueError("FC005_FC008_GUARD_DRIFT:" + name)
             crons = re.findall(r"(?m)^    - cron: '([^']+)'[ \\t]*$", source)
             if crons != [EXPECTED_CRON]:
                 raise ValueError("FC005_SCHEDULE_DRIFT:" + name)
