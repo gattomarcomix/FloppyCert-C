@@ -1,0 +1,39 @@
+name: FloppyCert public sanitizer smoke
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/public-sanitizer-smoke.yml'
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  sanitizer-smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Compile and run independent sanitizer fixture
+        shell: bash
+        run: |
+          set -euo pipefail
+          cat > /tmp/floppycert_san.c <<'EOF'
+          #include <stdint.h>
+          #include <stdio.h>
+          static uint32_t mix(uint32_t x) {
+              return (x << 1) ^ (x >> 1);
+          }
+          int main(void) {
+              uint32_t x = 7u;
+              if (mix(x) != 13u) return 1;
+              puts("FLOPPYCERT_PUBLIC_SAN_PASS");
+              return 0;
+          }
+          EOF
+          gcc --version | head -n 1
+          gcc -std=c11 -O1 -g -Wall -Wextra -Werror -fno-omit-frame-pointer -fsanitize=address,undefined /tmp/floppycert_san.c -o /tmp/floppycert_san
+          ASAN_OPTIONS=detect_leaks=1:halt_on_error=1 UBSAN_OPTIONS=halt_on_error=1 /tmp/floppycert_san
+

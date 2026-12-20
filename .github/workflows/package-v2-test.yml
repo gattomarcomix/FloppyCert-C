@@ -1,0 +1,111 @@
+name: FloppyCert large-source package v2 certification
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'tools/floppycert_package_v2.py'
+      - '.github/workflows/package-v2-test.yml'
+permissions:
+  contents: read
+jobs:
+  package-v2:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 -m pip install --user 'cryptography>=43,<48'
+      - name: Large source tree roundtrip, compiler and fail-closed negatives
+        shell: bash
+        run: |
+          set -euo pipefail
+          PYTHONPATH=tools python3 - <<'PY'
+          import hashlib, os, pathlib, tempfile
+          from cryptography.exceptions import InvalidTag
+          import floppycert_package_v2 as p
+          with tempfile.TemporaryDirectory() as tmp:
+              root=pathlib.Path(tmp)
+              src=root/'src'
+              src.mkdir()
+              (src/'Makefile').write_text('all:\n\t$(CC) main.c -o demo\n')
+              (src/'main.c').write_text('int main(void){return 0;}\n')
+              (src/'data.bin').write_bytes(b'A'*(6*1024*1024))
+              for i in range(300):
+                  (src/f'unit{i:03}.h').write_bytes(f'#define VALUE_{i} {i}\n'.encode())
+              key=os.urandom(32)
+              sha='a'*40
+              meta=p.pack(src,root/'pkg',key,sha)
+              assert meta['files']==303
+              assert p.unpack(root/'pkg',root/'out',key,sha,meta['ciphertext_sha256'])['files']==303
+              assert (root/'out'/'data.bin').stat().st_size==6*1024*1024
+              assert (root/'out'/'main.c').read_bytes()==(src/'main.c').read_bytes()
+              import subprocess
+              subprocess.run(['make','-C',str(root/'out')],check=True)
+              subprocess.run([str(root/'out'/'demo')],check=True)
+              for wrong_key in (os.urandom(32),):
+                  try:
+                      p.unpack(root/'pkg',root/'bad-key',wrong_key,sha,meta['ciphertext_sha256'])
+                      raise AssertionError('wrong key accepted')
+                  except InvalidTag: pass
+              assert not (root/'bad-key').exists()
+              try:
+                  p.unpack(root/'pkg',root/'bad-sha',key,'b'*40,meta['ciphertext_sha256'])
+                  raise AssertionError('wrong source SHA accepted')
+              except ValueError: pass
+              assert not (root/'bad-sha').exists()
+              blob=bytearray((root/'pkg').read_bytes())
+              blob[-20]^=1
+              (root/'tampered').write_bytes(blob)
+              try:
+                  p.unpack(root/'tampered',root/'bad-tamper',key,sha,hashlib.sha256(blob).hexdigest())
+                  raise AssertionError('tamper accepted')
+              except InvalidTag: pass
+              assert not (root/'bad-tamper').exists()
+              # Exercise a near-limit source file without retaining its bytes in memory.
+              big=src/'large-source.c'
+              with big.open('wb') as f:
+                  f.write(b'/*')
+                  f.write(b'x'*(63*1024*1024))
+                  f.write(b'*/\\n')
+              large_meta=p.pack(src,root/'large-pkg',key,sha)
+              assert large_meta['files']==304
+              assert p.unpack(root/'large-pkg',root/'large-out',key,sha,large_meta['ciphertext_sha256'])['files']==304
+              assert p.digest(big)==p.digest(root/'large-out'/'large-source.c')
+              big.unlink()
+              # Reject an oversized file before creating a package.
+              with (src/'oversized.bin').open('wb') as f:
+                  f.truncate((192*1024*1024)+1)
+              try:
+                  p.pack(src,root/'oversize-pkg',key,sha)
+                  raise AssertionError('oversized file accepted')
+              except ValueError: pass
+              assert not (root/'oversize-pkg').exists()
+              (src/'oversized.bin').unlink()
+              # Exercise a source tree with thousands of distinct files and nested paths.
+              tree=src/'nested'
+              tree.mkdir()
+              for i in range(1800):
+                  sub=tree/f'dir{i//100:02}'
+                  sub.mkdir(exist_ok=True)
+                  (sub/f'header{i:04}.h').write_text(f'#define HEADER_{i} {i}\\n')
+              tree_meta=p.pack(src,root/'tree-pkg',key,sha)
+              assert tree_meta['files']==2103
+              tree_out=root/'tree-out'
+              assert p.unpack(root/'tree-pkg',tree_out,key,sha,tree_meta['ciphertext_sha256'])['files']==2103
+              for i in (0,99,100,899,1799):
+                  rel=f'nested/dir{i//100:02}/header{i:04}.h'
+                  assert (tree_out/rel).read_bytes()==(src/rel).read_bytes()
+              # Ensure an invalid digest cannot create a destination.
+              try:
+                  p.unpack(root/'tree-pkg',root/'bad-tree-digest',key,sha,'0'*64)
+                  raise AssertionError('bad digest accepted')
+              except ValueError: pass
+              assert not (root/'bad-tree-digest').exists()
+              (src/'symlink').symlink_to('main.c')
+              try:
+                  p.pack(src,root/'bad-package',key,sha)
+                  raise AssertionError('symlink accepted')
+              except ValueError: pass
+              assert not (root/'bad-package').exists()
+              print('PACKAGE_V2_LARGE_ROUNDTRIP_AND_NEGATIVES_PASS')
+          PY

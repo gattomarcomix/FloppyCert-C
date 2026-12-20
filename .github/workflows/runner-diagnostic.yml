@@ -1,0 +1,19 @@
+name: FloppyCert runner diagnostic
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  diagnostic:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check runner
+        run: |
+          echo FLOPPYCERT_RUNNER_STARTED
+          uname -a
+          gcc --version | head -n 1
+          echo FLOPPYCERT_DIAGNOSTIC_PASS

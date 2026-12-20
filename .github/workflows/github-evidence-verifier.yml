@@ -1,0 +1,66 @@
+name: FloppyCert GitHub evidence verifier
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'tools/floppycert_github_verify.py'
+      - '.github/workflows/github-evidence-verifier.yml'
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Verify published PASS and reject forged outcomes
+        shell: bash
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          PYTHONPATH=tools python3 - <<'PY'
+          import copy
+          import floppycert_evidence as e
+          import floppycert_github_verify as v
+          repository = 'gattomarcomix/FloppyCert'
+          run_id = '50398880060'
+          sha = '46a206327d751c1b4503d5c9040ea7475e71f7a7'
+          fixture = b'public-example-only'
+          report = e.create(fixture, sha, run_id, 'public-demo-v1', 'gcc-public-fixture', 'PASS')
+          run = v.fetch_run(repository, run_id)
+          workflow_path = '.github/workflows/public-evidence-test.yml'
+          assert v.check_run(report, repository, run, workflow_path)
+          forged = dict(report, result='FAIL')
+          try:
+              v.check_run(forged, repository, run, workflow_path)
+              raise AssertionError('forged outcome accepted')
+          except ValueError:
+              pass
+          forged = dict(report, workflow_sha='0'*40)
+          try:
+              v.check_run(forged, repository, run, workflow_path)
+              raise AssertionError('forged SHA accepted')
+          except ValueError:
+              pass
+          modified = dict(run, status='in_progress')
+          try:
+              v.check_run(report, repository, modified, workflow_path)
+              raise AssertionError('incomplete run accepted')
+          except ValueError:
+              pass
+          try:
+              v.check_run(report, repository, run, '.github/workflows/other.yml')
+              raise AssertionError('wrong workflow accepted')
+          except ValueError:
+              pass
+          print('GITHUB_RUN_METADATA_CROSSCHECK_PASS')
+          print('NOT_A_CRYPTOGRAPHIC_ATTESTATION')
+          PY

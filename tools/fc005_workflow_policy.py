@@ -1,0 +1,67 @@
+#!/usr/bin/env python3
+"""FC005: fail-closed, dependency-free workflow trigger policy check."""
+from pathlib import Path
+import re
+import sys
+
+ROOT = Path(__file__).resolve().parents[1] / ".github" / "workflows"
+SCHEDULED = {"floppycert-federated-poller.yml"}
+PUSH_ALLOWED = {
+    "fc001-deduplication.yml",
+    "github-evidence-verifier.yml",
+    "package-library-test.yml",
+    "package-v2-test.yml",
+    "public-admission-test.yml",
+    "public-c-smoke.yml",
+    "public-evidence-artifact.yml",
+    "public-evidence-test.yml",
+    "public-sanitizer-smoke.yml",
+}
+MANUAL_ONLY = {
+    "encrypted-multifile-prototype.yml",
+    "encrypted-package-prototype.yml",
+    "fc004-targeted-triage.yml",
+    "floppyc-scale-synthetic.yml",
+    "independent-evidence-consumer.yml",
+    "runner-diagnostic.yml",
+}
+R3 = "floppyc-private-pilot.yml"
+EXPECTED = SCHEDULED | PUSH_ALLOWED | MANUAL_ONLY | {R3}
+
+
+def check():
+    files = {p.name: p for p in ROOT.glob("*.yml")}
+    if set(files) != EXPECTED:
+        raise ValueError("FC005_WORKFLOW_INVENTORY_DRIFT")
+    for name, path in sorted(files.items()):
+        source = path.read_text(encoding="utf-8")
+        if not re.search(r"(?m)^on:\s*$", source):
+            raise ValueError("FC005_MISSING_TRIGGER:" + name)
+        triggers = set(re.findall(
+            r"(?m)^  (schedule|push|pull_request|pull_request_target|workflow_dispatch|repository_dispatch|workflow_run):\s*$",
+            source,
+        ))
+        required = ({"schedule", "workflow_dispatch"} if name in SCHEDULED else
+                    {"push", "workflow_dispatch"} if name in PUSH_ALLOWED else
+                    {"workflow_dispatch", "repository_dispatch"} if name == R3 else
+                    {"workflow_dispatch"})
+        if triggers != required:
+            raise ValueError("FC005_UNEXPECTED_TRIGGER:" + name)
+        if name in PUSH_ALLOWED and not re.search(
+            r"(?m)^  push:\s*\n    branches: \[main\]\s*\n    paths:\s*$", source
+        ):
+            raise ValueError("FC005_UNSCOPED_PUSH:" + name)
+        if name in SCHEDULED and not re.search(
+            r"(?m)^    - cron: '7,22,37,52 \* \* \* \*'$", source
+        ):
+            raise ValueError("FC005_SCHEDULE_DRIFT:" + name)
+    return len(files)
+
+
+if __name__ == "__main__":
+    try:
+        count = check()
+    except (ValueError, OSError) as exc:
+        print(str(exc), file=sys.stderr)
+        sys.exit(1)
+    print(f"FC005_WORKFLOW_POLICY_PASS count={count}")

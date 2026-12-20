@@ -1,0 +1,40 @@
+name: FloppyCert R3 deduplication tests
+on:
+  push:
+    branches: [main]
+    paths:
+      - tools/federated_poller.py
+      - tools/test_federated_poller.py
+      - tools/fc002_registry.py
+      - tools/test_fc002_registry.py
+      - tools/fc003_triage.py
+      - tools/test_fc003_triage.py
+      - tools/fc003_log_triage.py
+      - tools/test_fc003_log_triage.py
+      - tools/fc003_artifact_inspector.py
+      - tools/test_fc003_artifact_inspector.py
+      - tools/fc005_workflow_policy.py
+      - '.github/workflows/**'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - run: python3 tools/test_federated_poller.py -v
+      - run: python3 -O tools/test_federated_poller.py
+      - run: python3 tools/test_fc002_registry.py -v
+      - run: python3 -O tools/test_fc002_registry.py
+      - run: python3 tools/test_fc003_triage.py -v
+      - run: python3 -O tools/test_fc003_triage.py
+      - run: python3 tools/test_fc003_log_triage.py -v
+      - run: python3 -O tools/test_fc003_log_triage.py
+      - run: python3 tools/test_fc003_artifact_inspector.py -v
+      - run: python3 -O tools/test_fc003_artifact_inspector.py
+      - run: python3 tools/fc005_workflow_policy.py
+      - run: python3 -O tools/fc005_workflow_policy.py

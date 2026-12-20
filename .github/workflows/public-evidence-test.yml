@@ -1,0 +1,62 @@
+name: FloppyCert public evidence test
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'tools/floppycert_evidence.py'
+      - '.github/workflows/public-evidence-test.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  evidence:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify evidence bindings and negative cases
+        shell: bash
+        env:
+          SHA: ${{ github.sha }}
+          RUN_ID: ${{ github.run_id }}
+        run: |
+          set -euo pipefail
+          PYTHONPATH=tools python3 - <<'PY'
+          import copy, hashlib, os
+          import floppycert_evidence as e
+          package = b'FLCERT01-public-test-ciphertext-placeholder'
+          sha = os.environ['SHA']
+          run = os.environ['RUN_ID']
+          report = e.create(package, sha, run, 'public-demo-v1', 'gcc-public-fixture', 'PASS')
+          encoded = e.encode(report)
+          assert e.verify(encoded, package, sha, run) == report
+          for changed_package, changed_sha, changed_run in [
+              (package+b'!', sha, run),
+              (package, '0'*64, run),
+              (package, sha, str(int(run)+1)),
+          ]:
+              try:
+                  e.verify(encoded, changed_package, changed_sha, changed_run)
+                  raise AssertionError('binding mismatch accepted')
+              except ValueError:
+                  pass
+          for changed in [
+              {**report, 'result': 'UNKNOWN'},
+              {**report, 'package_sha256': 'x'*64},
+              {**report, 'extra': 'untrusted'},
+          ]:
+              try:
+                  e.encode(changed)
+                  raise AssertionError('invalid report accepted')
+              except ValueError:
+                  pass
+          # An unsigned report is not tamper-evident: a canonical result edit
+          # remains syntactically valid and requires independent CI verification.
+          altered = e.verify(encoded.replace(b'"PASS"', b'"FAIL"'), package, sha, run)
+          assert altered['result'] == 'FAIL'
+          print('PUBLIC_EVIDENCE_BINDINGS_PASS')
+          print('NOTE: EVIDENCE IS UNSIGNED; RESULT AUTHENTICITY NOT CLAIMED')
+          PY

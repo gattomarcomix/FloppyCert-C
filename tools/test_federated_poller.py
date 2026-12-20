@@ -1,0 +1,81 @@
+"""FC-001 regression tests. No network or credentials required."""
+import os
+import unittest
+from unittest.mock import patch
+
+import federated_poller as p
+
+SHA = "a" * 40
+RUN = dict(id=45, run_attempt=1, head_branch="main", status="completed",
+           conclusion="failure", display_title="R3 SHA " + SHA)
+JOB = dict(run_id=45, name="private-pilot", runner_id=0, steps=[],
+           status="completed", conclusion="failure")
+
+
+class PollerTest(unittest.TestCase):
+    def test_new(self):
+        self.assertEqual(p.decision([], ""), ("NEW", None))
+
+    def test_history(self):
+        for changes, expected in [
+            (dict(status="queued"), "ACTIVE_OR_UNKNOWN"),
+            (dict(status="in_progress"), "ACTIVE_OR_UNKNOWN"),
+            (dict(status=None), "ACTIVE_OR_UNKNOWN"),
+            (dict(conclusion="success"), "SUCCESS_RECORDED"),
+            (dict(conclusion="cancelled"), "REVIEW_OR_RETRY_LIMIT"),
+            (dict(run_attempt=2), "REVIEW_OR_RETRY_LIMIT"),
+            (dict(head_branch="dev"), "REVIEW_OR_RETRY_LIMIT"),
+        ]:
+            with self.subTest(changes=changes):
+                self.assertEqual(p.decision([RUN | changes], ""), (expected, None))
+
+    def test_multiple(self):
+        self.assertIsNone(p.decision([RUN, RUN | dict(id=46)], "")[1])
+
+    def test_failure_evidence(self):
+        for changes in [dict(steps=[{"name": "build"}]), dict(steps=None),
+                        dict(runner_id=23), dict(name="other"), dict(run_id=1)]:
+            with patch.object(p, "api", return_value=dict(total_count=1, jobs=[JOB | changes])):
+                self.assertIsNone(p.decision([RUN], "")[1])
+
+    def test_no_jobs(self):
+        with patch.object(p, "api", return_value=dict(total_count=0, jobs=[])):
+            self.assertIsNone(p.decision([RUN], "")[1])
+
+    def simulate(self, live):
+        branches = [dict(name=f"line/{i}", commit=dict(sha=c * 40))
+                    for i, c in enumerate("aabcdef")]
+        posts = []
+
+        def api(method, url, token, body=None):
+            if method == "POST":
+                posts.append((url, body))
+                return {}
+            if "/attempts/1/jobs" in url:
+                return dict(total_count=1, jobs=[JOB])
+            return live
+
+        with patch.dict(os.environ, FLOPPYC_REPO_TOKEN="mock", GITHUB_TOKEN="mock"), \
+                patch.object(p, "pages", side_effect=[branches, [], [], [], [RUN]]), \
+                patch.object(p.time, "sleep"), patch.object(p, "api", side_effect=api), \
+                patch("builtins.print"):
+            p.main()
+        self.assertEqual(len(posts), 4)
+        return posts
+
+    def test_retry_and_budget(self):
+        posts = self.simulate(RUN)
+        self.assertTrue(posts[0][0].endswith("/45/rerun-failed-jobs"))
+        self.assertEqual([body["inputs"]["source_sha"] for _, body in posts[1:]],
+                         [c * 40 for c in "bcd"])
+
+    def test_routes(self):
+        for name, suffix in [('line/1-core','-A'), ('line/3-runtime','-B'), ('plan/001-d-certification','-C'), ('ci/group-b-platform-native','-B'), ('line/0-main','')]:
+            self.assertEqual(p.owner(name), p.HUB + suffix)
+
+    def test_stale(self):
+        self.assertTrue(all(body for _, body in self.simulate(RUN | dict(run_attempt=2))))
+
+
+if __name__ == "__main__":
+    unittest.main()

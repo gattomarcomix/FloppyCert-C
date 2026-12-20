@@ -1,0 +1,110 @@
+name: FloppyC real-source pilot (SHA-pinned)
+run-name: 'R3 SHA ${{ github.event.client_payload.source_sha || inputs.source_sha }}'
+on:
+  workflow_dispatch:
+    inputs:
+      source_sha:
+        description: 'Full 40-character FloppyC commit SHA (required)'
+        required: true
+        type: string
+  repository_dispatch:
+    types: [floppyc_candidate_ready]
+permissions:
+  contents: read
+concurrency:
+  group: floppy-c-private-pilot-${{ github.event.client_payload.source_sha || inputs.source_sha || github.run_id }}
+  cancel-in-progress: false
+jobs:
+  private-pilot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout FloppyCert
+        uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Validate pilot configuration
+        env:
+          FLOPPYC_AUTH: ${{ secrets.FLOPPYC }}
+          FLOPPYC_REPO_TOKEN: ${{ secrets.FLOPPYC_REPO_TOKEN }}
+        run: |
+          set -euo pipefail
+          if [[ "$FLOPPYC_AUTH" != "FLOPPYC" ]]; then
+            echo "BLOCKED_AUTHORIZATION: FLOPPYC marker missing or invalid"
+            exit 1
+          fi
+          if [[ -z "$FLOPPYC_REPO_TOKEN" ]]; then
+            echo "BLOCKED_SOURCE_ACCESS: configure FLOPPYC_REPO_TOKEN with read-only access to private gattomarcomix/FloppyC"
+            exit 1
+          fi
+      - name: Validate requested candidate SHA
+        env:
+          CANDIDATE_SHA: ${{ github.event.client_payload.source_sha || inputs.source_sha }}
+        run: |
+          set -euo pipefail
+          if [[ ! "$CANDIDATE_SHA" =~ ^[0-9a-f]{40}$ ]]; then
+            echo 'BLOCKED_INVALID_SOURCE_SHA: require full lowercase 40-hex commit SHA'
+            exit 1
+          fi
+          echo "CANDIDATE_SHA=$CANDIDATE_SHA" >> "$GITHUB_ENV"
+      - name: Checkout real private FloppyC
+        uses: actions/checkout@v5
+        with:
+          repository: gattomarcomix/FloppyC
+          ref: ${{ env.CANDIDATE_SHA }}
+          token: ${{ secrets.FLOPPYC_REPO_TOKEN }}
+          path: floppyc-real
+          persist-credentials: false
+      - name: Verify checked-out SHA identity
+        shell: bash
+        run: |
+          set -euo pipefail
+          actual="$(git -C floppyc-real rev-parse HEAD)"
+          test "$actual" = "$CANDIDATE_SHA" || { echo "BLOCKED_SHA_MISMATCH actual=$actual expected=$CANDIDATE_SHA"; exit 1; }
+          echo "CERTIFIED_SOURCE_SHA=$actual" >> "$GITHUB_STEP_SUMMARY"
+      - name: Install package dependency
+        run: python3 -m pip install --user 'cryptography>=43,<48'
+      - name: Encrypt, decrypt and verify real FloppyC source tree
+        shell: bash
+        run: |
+          set -euo pipefail
+          PYTHONPATH=tools python3 - <<'PY'
+          import os, pathlib, subprocess, tempfile
+          import floppycert_package_v2 as p
+          source=pathlib.Path('floppyc-real').resolve()
+          sha=subprocess.check_output(['git','-C',str(source),'rev-parse','HEAD'],text=True).strip()
+          key=os.urandom(32)
+          with tempfile.TemporaryDirectory(prefix='floppyc-real-pilot-') as tmp:
+              root=pathlib.Path(tmp)
+              package=root/'floppyc.flcert'
+              restored=root/'restored'
+              meta=p.pack(source,package,key,sha)
+              result=p.unpack(package,restored,key,sha,meta['ciphertext_sha256'])
+              originals=p.files_from(source)
+              if len(originals) < 100:
+                  raise ValueError('BLOCKED_INCOMPLETE_SOURCE: fewer than 100 files')
+              recovered=p.files_from(restored)
+              if meta['files']!=result['files'] or len(originals)!=len(recovered):
+                  raise ValueError('file count mismatch')
+              if [rel for rel,_,_ in originals]!=[rel for rel,_,_ in recovered]:
+                  raise ValueError('file paths mismatch')
+              for rel,path,size in originals:
+                  other=restored/rel
+                  if other.stat().st_size!=size or p.digest(path)!=p.digest(other):
+                      raise ValueError('file content mismatch')
+              print('REAL_FLOPPYC_SOURCE_ROUNDTRIP_PASS',
+                    'source_sha='+sha, 'files='+str(len(originals)),
+                    'source_bytes='+str(sum(n for _,_,n in originals)))
+          PY
+      - name: R3 - GCC real-source build
+        shell: bash
+        run: |
+          set -euo pipefail
+          echo "R3_SOURCE_SHA=$(git -C floppyc-real rev-parse HEAD)"
+          echo "R3_GCC_VERSION=$(gcc -dumpfullversion -dumpversion)"
+          echo "R3_MAKE_VERSION=$(make --version | head -n 1)"
+          cd floppyc-real
+          make clean >/dev/null 2>&1
+          make -j2 all WITH_SQLITE=0 WITH_INIH=1 GCC_OPT=-O2 >/dev/null 2>&1
+          test -s babyc
+          echo "R3_BUILD_PASS"

@@ -1,0 +1,34 @@
+name: FloppyCert FC004 targeted R3 failure triage
+on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: 'Existing failed R3 GitHub Actions run ID'
+        required: true
+        type: string
+      source_sha:
+        description: 'Exact 40-character FloppyC source SHA'
+        required: true
+        type: string
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: fc004-triage-${{ inputs.run_id }}
+  cancel-in-progress: false
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Inspect bounded R3 failure metadata
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          FC003_RUN_ID: ${{ inputs.run_id }}
+          FC003_SOURCE_SHA: ${{ inputs.source_sha }}
+        run: |
+          set -euo pipefail
+          python3 tools/fc003_artifact_inspector.py

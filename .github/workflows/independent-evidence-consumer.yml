@@ -1,0 +1,60 @@
+name: FloppyCert independent evidence consumer
+
+on:
+  workflow_dispatch:
+    inputs:
+      producer_run_id:
+        description: "Completed public evidence producer run ID"
+        required: true
+        default: "50399836804"
+
+permissions:
+  contents: read
+  actions: read
+  attestations: read
+
+jobs:
+  verify-downloaded-evidence:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download artifact from independent producer run
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PRODUCER_RUN_ID: ${{ inputs.producer_run_id }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$PRODUCER_RUN_ID" =~ ^[1-9][0-9]*$ ]]
+          mkdir -p downloaded-evidence
+          gh run download "$PRODUCER_RUN_ID" --repo gattomarcomix/FloppyCert --name floppycert-public-evidence --dir downloaded-evidence
+      - name: Verify downloaded bytes and GitHub run binding
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PRODUCER_RUN_ID: ${{ inputs.producer_run_id }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          gh api "repos/gattomarcomix/FloppyCert/actions/runs/$PRODUCER_RUN_ID" > producer-run.json
+          PYTHONPATH=tools python3 - <<'PY'
+          import json, os, pathlib
+          import floppycert_evidence as evidence
+          import floppycert_github_verify as github_verify
+          run = json.loads(pathlib.Path("producer-run.json").read_text())
+          report_bytes = pathlib.Path("downloaded-evidence/evidence.json").read_bytes()
+          fixture = pathlib.Path("downloaded-evidence/public-fixture.bin").read_bytes()
+          report = evidence.verify(report_bytes, fixture, run["head_sha"], os.environ["PRODUCER_RUN_ID"])
+          github_verify.check_run(report, "gattomarcomix/FloppyCert", run,
+                                  ".github/workflows/public-evidence-artifact.yml")
+          assert fixture == b"FLCERT01-public-evidence-fixture-v1\n"
+          print("INDEPENDENT_CONTENT_AND_RUN_BINDING_PASS")
+          PY
+      - name: Independently verify signed provenance
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          gh attestation verify downloaded-evidence/evidence.json --repo=gattomarcomix/FloppyCert --signer-workflow=gattomarcomix/FloppyCert/.github/workflows/public-evidence-artifact.yml
+          echo INDEPENDENT_SIGSTORE_VERIFICATION_PASS

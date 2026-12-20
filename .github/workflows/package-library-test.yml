@@ -1,0 +1,113 @@
+name: FloppyCert package library test
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'tools/floppycert_package.py'
+      - '.github/workflows/package-library-test.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  package-library:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 -m pip install --user 'cryptography>=43,<48'
+      - name: Public demo roundtrip and negative tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          PYTHONPATH=tools python3 - <<'PY'
+          import io, pathlib, subprocess, tarfile, tempfile
+          from cryptography.exceptions import InvalidTag
+          from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+          import floppycert_package as p
+
+          files = {
+              'src/main.c': b'#include "calc.h"\n#include <stdio.h>\nint main(void){if(add(19,23)!=42)return 1;puts("LIBRARY_PASS");return 0;}\n',
+              'src/calc.c': b'#include "calc.h"\nint add(int a,int b){return a+b;}\n',
+              'src/calc.h': b'int add(int a,int b);\n',
+          }
+          key = AESGCM.generate_key(bit_length=256)
+          encrypted = p.encrypt(p.archive(files), key)
+          for broken in (encrypted[:-1] + bytes([encrypted[-1] ^ 1]),):
+              try:
+                  p.decrypt(broken, key)
+                  raise AssertionError('tamper accepted')
+              except InvalidTag:
+                  pass
+          for name in ('../escape', '/absolute', './dot', 'src//double', 'src\\windows'):
+              try:
+                  p.archive({name: b'x'})
+                  raise AssertionError('unsafe path accepted')
+              except ValueError:
+                  pass
+          with tempfile.TemporaryDirectory() as tmp:
+              root = pathlib.Path(tmp)
+              assert p.unpack(p.decrypt(encrypted, key), root) == sorted(files)
+              subprocess.run(['gcc', '-std=c11', '-O0', '-Wall', '-Wextra', '-Werror',
+                              str(root/'src/main.c'), str(root/'src/calc.c'),
+                              '-I'+str(root/'src'), '-o', str(root/'demo')], check=True)
+              assert subprocess.check_output([str(root/'demo')], text=True).strip() == 'LIBRARY_PASS'
+          with tempfile.TemporaryDirectory() as tmp:
+              base = pathlib.Path(tmp)
+              occupied = base / 'occupied'
+              occupied.mkdir()
+              (occupied / 'keep.txt').write_text('keep')
+              for destination in (occupied, base / 'link', base / 'regular.txt'):
+                  if destination.name == 'link':
+                      destination.symlink_to(occupied, target_is_directory=True)
+                  elif destination.name == 'regular.txt':
+                      destination.write_text('keep')
+                  try:
+                      p.unpack(p.decrypt(encrypted, key), destination)
+                      raise AssertionError('unsafe destination accepted')
+                  except ValueError:
+                      pass
+              assert (occupied / 'keep.txt').read_text() == 'keep'
+              assert (base / 'regular.txt').read_text() == 'keep'
+          # Reject wrong keys, altered nonces, and malformed authenticated archives.
+          try:
+              p.decrypt(encrypted, AESGCM.generate_key(bit_length=256))
+              raise AssertionError('wrong key accepted')
+          except InvalidTag:
+              pass
+          changed_nonce = encrypted[:9] + bytes([encrypted[9] ^ 1]) + encrypted[10:]
+          try:
+              p.decrypt(changed_nonce, key)
+              raise AssertionError('altered nonce accepted')
+          except InvalidTag:
+              pass
+          import io, tarfile
+          missing_manifest = io.BytesIO()
+          with tarfile.open(fileobj=missing_manifest, mode='w') as tar:
+              info = tarfile.TarInfo('src/main.c')
+              data = b'int main(void){return 0;}'
+              info.size = len(data)
+              tar.addfile(info, io.BytesIO(data))
+          with tempfile.TemporaryDirectory() as tmp:
+              try:
+                  p.unpack(missing_manifest.getvalue(), pathlib.Path(tmp))
+                  raise AssertionError('missing manifest accepted')
+              except ValueError:
+                  pass
+          # A regular-file/symlink tar entry must never be extracted.
+          buffer = io.BytesIO()
+          with tarfile.open(fileobj=buffer, mode='w') as tar:
+              info = tarfile.TarInfo('bad-link')
+              info.type = tarfile.SYMTYPE
+              info.linkname = '../outside'
+              tar.addfile(info)
+          with tempfile.TemporaryDirectory() as tmp:
+              try:
+                  p.unpack(buffer.getvalue(), pathlib.Path(tmp))
+                  raise AssertionError('symlink archive accepted')
+              except ValueError:
+                  pass
+          print('PUBLIC_PACKAGE_LIBRARY_PASS')
+          PY

@@ -1,0 +1,57 @@
+name: FloppyCert encrypted package prototype
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  encrypted-package-prototype:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install public prototype dependency
+        run: python3 -m pip install --user 'cryptography>=43,<48'
+      - name: Encrypt, authenticate, decrypt, compile, verify
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import hashlib
+          import os
+          import pathlib
+          import subprocess
+          import tempfile
+          from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+          import sys
+          sys.path.insert(0, 'tools')
+          from floppycert_admission import admit_encrypted_demo
+
+          source = b'#include <stdio.h>\nint main(void){puts("FLOPPYCERT_ENCRYPTED_DEMO_PASS");return 0;}\n'
+          assert admit_encrypted_demo(source)
+          key = AESGCM.generate_key(bit_length=256)
+          nonce = os.urandom(12)
+          aad = b'FloppyCert-demo-v1'
+          encrypted = AESGCM(key).encrypt(nonce, source, aad)
+          assert source not in encrypted
+          try:
+              AESGCM(key).decrypt(nonce, encrypted[:-1] + bytes([encrypted[-1] ^ 1]), aad)
+              raise AssertionError('tamper detection failed')
+          except Exception as e:
+              from cryptography.exceptions import InvalidTag
+              if not isinstance(e, InvalidTag):
+                  raise
+          with tempfile.TemporaryDirectory(prefix='floppycert-demo-') as tmp:
+              path = pathlib.Path(tmp)
+              src = path / 'fixture.c'
+              exe = path / 'fixture'
+              src.write_bytes(AESGCM(key).decrypt(nonce, encrypted, aad))
+              assert hashlib.sha256(src.read_bytes()).digest() == hashlib.sha256(source).digest()
+              subprocess.run(['gcc', '-std=c11', '-O0', '-Wall', '-Wextra', '-Werror', str(src), '-o', str(exe)], check=True)
+              output = subprocess.check_output([str(exe)], text=True).strip()
+              assert output == 'FLOPPYCERT_ENCRYPTED_DEMO_PASS'
+          print('ENCRYPTION_AUTHENTICATION_TAMPER_CHECK_COMPILE_RUN_PASS')
+          print('DEMO_ONLY_NO_PRIVATE_INPUT')
+          PY

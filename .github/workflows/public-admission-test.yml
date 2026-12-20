@@ -1,0 +1,44 @@
+name: FloppyCert public admission negative tests
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/public-admission-test.yml'
+      - 'tools/floppycert_admission.py'
+
+permissions:
+  contents: read
+
+jobs:
+  deny-private-input:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Test fail-closed public-only admission
+        shell: bash
+        run: |
+          set -euo pipefail
+          PYTHONPATH=tools python3 - <<'PY'
+          from floppycert_admission import admit, PUBLIC_FIXTURE
+          assert admit("public-demo-v1", PUBLIC_FIXTURE) is True
+          cases = [
+              ("private flag", lambda: admit("public-demo-v1", PUBLIC_FIXTURE, private=True)),
+              ("key material", lambda: admit("public-demo-v1", PUBLIC_FIXTURE, key_material=b"not-a-real-key")),
+              ("unknown profile", lambda: admit("production", PUBLIC_FIXTURE)),
+              ("modified fixture", lambda: admit("public-demo-v1", PUBLIC_FIXTURE + b"x")),
+              ("other bytes", lambda: admit("public-demo-v1", b"x" * len(PUBLIC_FIXTURE))),
+              ("wrong type", lambda: admit("public-demo-v1", bytearray(PUBLIC_FIXTURE))),
+              ("private-like profile", lambda: admit("floppyc-private", PUBLIC_FIXTURE)),
+          ]
+          for name, run in cases:
+              try:
+                  run()
+              except ValueError:
+                  print("EXPECTED_REJECTION", name)
+              else:
+                  raise AssertionError("ADMISSION_BYPASS: " + name)
+          print("PUBLIC_ADMISSION_7_NEGATIVE_PASS")
+          PY

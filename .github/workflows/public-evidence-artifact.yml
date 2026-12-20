@@ -1,0 +1,65 @@
+name: FloppyCert public evidence artifact
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/public-evidence-artifact.yml'
+      - 'tools/floppycert_evidence.py'
+      - 'tools/floppycert_admission.py'
+
+permissions:
+  contents: read
+  id-token: write
+  attestations: write
+
+jobs:
+  publish-public-evidence:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Produce and verify canonical public evidence
+        shell: bash
+        env:
+          SHA: ${{ github.sha }}
+          RUN_ID: ${{ github.run_id }}
+        run: |
+          set -euo pipefail
+          mkdir -p public-evidence
+          PYTHONPATH=tools python3 - <<'PY'
+          import hashlib, os, pathlib, subprocess
+          import floppycert_evidence as e
+          from floppycert_admission import admit
+          root = pathlib.Path('public-evidence')
+          # Public, non-sensitive fixture; never include private inputs.
+          package = b'FLCERT01-public-evidence-fixture-v1\n'
+          assert admit('public-demo-v1', package)
+          (root / 'public-fixture.bin').write_bytes(package)
+          compiler = subprocess.check_output(['gcc', '--version'], text=True).splitlines()[0]
+          report = e.create(package, os.environ['SHA'], os.environ['RUN_ID'],
+                            'public-demo-v1', compiler, 'PASS')
+          encoded = e.encode(report)
+          (root / 'evidence.json').write_bytes(encoded)
+          assert e.verify(encoded, package, os.environ['SHA'], os.environ['RUN_ID']) == report
+          print('PUBLIC_EVIDENCE_ARTIFACT_READY', hashlib.sha256(encoded).hexdigest())
+          PY
+      - name: Attest public evidence provenance
+        uses: actions/attest-build-provenance@v2
+        with:
+          subject-path: public-evidence/evidence.json
+      - name: Verify Sigstore provenance independently
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          gh attestation verify public-evidence/evidence.json --repo=gattomarcomix/FloppyCert --signer-workflow=gattomarcomix/FloppyCert/.github/workflows/public-evidence-artifact.yml
+      - name: Publish public evidence artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: floppycert-public-evidence
+          path: public-evidence/
+          if-no-files-found: error
+          retention-days: 7

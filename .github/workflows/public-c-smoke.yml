@@ -1,0 +1,32 @@
+name: FloppyCert public C smoke test
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/public-c-smoke.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  public-c-smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Build and execute independent C fixture
+        shell: bash
+        run: |
+          set -euo pipefail
+          cat > /tmp/floppycert_smoke.c <<'EOF'
+          #include <stdio.h>
+          int main(void) {
+              const unsigned int a = 17u, b = 25u;
+              if (a + b != 42u) return 1;
+              puts("FLOPPYCERT_PUBLIC_C_SMOKE_PASS");
+              return 0;
+          }
+          EOF
+          gcc -std=c11 -O0 -Wall -Wextra -Werror -ffp-contract=off /tmp/floppycert_smoke.c -o /tmp/floppycert_smoke
+          /tmp/floppycert_smoke

@@ -1,0 +1,29 @@
+name: FloppyCert federated source poller
+on:
+  schedule:
+    - cron: '7,22,37,52 * * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: write
+concurrency:
+  group: floppycert-federated-poller
+  cancel-in-progress: false
+jobs:
+  discover-and-dispatch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Discover FloppyC branches and request SHA-pinned R3
+        env:
+          FC_WORKER: gattomarcomix/FloppyCert-C
+          FLOPPYC_REPO_TOKEN: ${{ secrets.FLOPPYC_REPO_TOKEN }}
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          curl -fsS https://raw.githubusercontent.com/gattomarcomix/FloppyCert/main/tools/federated_poller.py -o "$RUNNER_TEMP/hub.py"
+          grep -q "^FLEET = " "$RUNNER_TEMP/hub.py" || { echo WAITING_FOR_HUB; exit 0; }
+          python3 tools/federated_poller.py

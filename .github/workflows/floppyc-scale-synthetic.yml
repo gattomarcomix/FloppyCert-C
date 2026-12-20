@@ -1,0 +1,54 @@
+name: FloppyCert synthetic FloppyC-scale certification
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  synthetic-scale:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 -m pip install --user 'cryptography>=43,<48'
+      - name: Synthetic 19400-file 127-MiB roundtrip and resource measurements
+        shell: bash
+        run: |
+          set -euo pipefail
+          PYTHONPATH=tools python3 - <<'PY'
+          import hashlib, os, pathlib, resource, tempfile, time
+          import floppycert_package_v2 as p
+          def rss():
+              return resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
+          with tempfile.TemporaryDirectory() as tmp:
+              root=pathlib.Path(tmp)
+              src=root/'src'
+              src.mkdir()
+              for i in range(19397):
+                  directory=src/f'group{i//1000:02}'
+                  directory.mkdir(exist_ok=True)
+                  (directory/f'unit{i:05}.h').write_bytes(f'#define TEST_{i} {i}\n'.encode())
+              payloads=[src/f'synthetic-payload-{j}.bin' for j in range(3)]
+              block=bytes(range(256))*4096
+              for large in payloads:
+                  with large.open('wb') as out:
+                      for _ in range(42):
+                          out.write(block)
+              assert len(list(src.rglob('*')))==19420
+              key=os.urandom(32)
+              sha='c'*40
+              before=rss()
+              t0=time.monotonic()
+              meta=p.pack(src,root/'package.flcert',key,sha)
+              t1=time.monotonic()
+              assert meta['files']==19400,meta
+              restored=root/'restored'
+              recovered=p.unpack(root/'package.flcert',restored,key,sha,meta['ciphertext_sha256'])
+              t2=time.monotonic()
+              assert recovered['files']==19400,recovered
+              for large in payloads:
+                  assert p.digest(large)==p.digest(restored/large.name)
+              for i in (0,1,999,1000,12345,19396):
+                  rel=f'group{i//1000:02}/unit{i:05}.h'
+                  assert (src/rel).read_bytes()==(restored/rel).read_bytes()
+              print(f'SYNTHETIC_SCALE_PASS files=19400 source_bytes={meta.get("source_bytes", "unknown")} pack_seconds={t1-t0:.3f} unpack_seconds={t2-t1:.3f} peak_rss_kib={rss()} initial_peak_rss_kib={before}')
+          PY

@@ -1,0 +1,101 @@
+name: FloppyCert encrypted multifile prototype
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  multifile:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Install cryptography
+        run: python3 -m pip install --user 'cryptography>=43,<48'
+      - name: Exercise authenticated multifile package
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import hashlib, io, json, os, pathlib, subprocess, tarfile, tempfile
+          from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+          from cryptography.exceptions import InvalidTag
+
+          files = {
+              'src/main.c': b'#include "calc.h"\n#include <stdio.h>\nint main(void){if(add(19,23)!=42)return 1;puts("MULTIFILE_PASS");return 0;}\n',
+              'src/calc.c': b'#include "calc.h"\nint add(int a,int b){return a+b;}\n',
+              'src/calc.h': b'int add(int a,int b);\n',
+          }
+          manifest = {
+              'format': 1,
+              'files': {name: hashlib.sha256(data).hexdigest() for name, data in sorted(files.items())},
+          }
+          payloads = {**files, 'manifest.json': json.dumps(manifest, sort_keys=True, separators=(',', ':')).encode()}
+          def pack(items):
+              out = io.BytesIO()
+              with tarfile.open(fileobj=out, mode='w') as archive:
+                  for name, data in sorted(items.items()):
+                      info = tarfile.TarInfo(name)
+                      info.size = len(data)
+                      info.mode = 0o600
+                      info.mtime = 0
+                      archive.addfile(info, io.BytesIO(data))
+              return out.getvalue()
+          def unpack(blob, destination):
+              seen = set()
+              total = 0
+              with tarfile.open(fileobj=io.BytesIO(blob), mode='r:') as archive:
+                  for entry in archive:
+                      path = pathlib.PurePosixPath(entry.name)
+                      if (not entry.isfile() or not entry.name or '\\' in entry.name
+                          or any(part in ('', '.', '..') for part in entry.name.split('/'))
+                          or path.is_absolute() or entry.name in seen
+                          or len(path.parts) > 8 or entry.size > 1048576):
+                          raise ValueError('unsafe archive entry')
+                      seen.add(entry.name)
+                      total += entry.size
+                      if total > 4194304:
+                          raise ValueError('archive too large')
+                      target = destination.joinpath(*path.parts)
+                      target.parent.mkdir(parents=True, exist_ok=True)
+                      with archive.extractfile(entry) as src, target.open('xb') as dst:
+                          dst.write(src.read())
+              expected = json.loads((destination / 'manifest.json').read_text())
+              if expected['format'] != 1 or set(expected['files']) != seen - {'manifest.json'}:
+                  raise ValueError('manifest mismatch')
+              for name, digest in expected['files'].items():
+                  if hashlib.sha256((destination / name).read_bytes()).hexdigest() != digest:
+                      raise ValueError('hash mismatch')
+          key = AESGCM.generate_key(bit_length=256)
+          nonce = os.urandom(12)
+          aad = b'FLCERT01\x01public-multifile-demo'
+          encrypted = AESGCM(key).encrypt(nonce, pack(payloads), aad)
+          for altered in [encrypted[:-1] + bytes([encrypted[-1] ^ 1])]:
+              try:
+                  AESGCM(key).decrypt(nonce, altered, aad)
+                  raise AssertionError('tamper accepted')
+              except InvalidTag:
+                  pass
+          try:
+              AESGCM(key).decrypt(nonce, encrypted, aad + b'!')
+              raise AssertionError('AAD tamper accepted')
+          except InvalidTag:
+              pass
+          with tempfile.TemporaryDirectory() as tmp:
+              root = pathlib.Path(tmp)
+              unpack(AESGCM(key).decrypt(nonce, encrypted, aad), root)
+              subprocess.run(['gcc', '-std=c11', '-O0', '-Wall', '-Wextra', '-Werror',
+                              str(root/'src/main.c'), str(root/'src/calc.c'),
+                              '-I'+str(root/'src'), '-o', str(root/'demo')], check=True)
+              assert subprocess.check_output([str(root/'demo')], text=True).strip() == 'MULTIFILE_PASS'
+          for bad in ['../escape.c', '/absolute.c', './relative.c', 'src//double.c', 'src/./dot.c', 'src\\windows.c']:
+              try:
+                  with tempfile.TemporaryDirectory() as tmp:
+                      unpack(pack({bad: b'x', 'manifest.json': b'{}'}), pathlib.Path(tmp))
+                  raise AssertionError('unsafe path accepted')
+              except ValueError:
+                  pass
+          print('MULTIFILE_ENCRYPT_DECRYPT_COMPILE_AND_NEGATIVE_TESTS_PASS')
+          print('PUBLIC_DEMO_ONLY_NO_PRIVATE_INPUT')
+          PY
