@@ -6,6 +6,7 @@ import sys
 
 ROOT = Path(__file__).resolve().parents[1] / ".github" / "workflows"
 SCHEDULED = {"floppycert-federated-poller.yml"}
+EXPECTED_CRON = "4-59/5 * * * *"
 PUSH_ALLOWED = {
     "fc001-deduplication.yml",
     "github-evidence-verifier.yml",
@@ -51,10 +52,10 @@ def check():
             r"(?m)^  push:\s*\n    branches: \[main\]\s*\n    paths:\s*$", source
         ):
             raise ValueError("FC005_UNSCOPED_PUSH:" + name)
-        if name in SCHEDULED and not re.search(
-            r"(?m)^    - cron: '7,22,37,52 \* \* \* \*'$", source
-        ):
-            raise ValueError("FC005_SCHEDULE_DRIFT:" + name)
+        if name in SCHEDULED:
+            crons = re.findall(r"(?m)^    - cron: '([^']+)'[ \\t]*$", source)
+            if crons != [EXPECTED_CRON]:
+                raise ValueError("FC005_SCHEDULE_DRIFT:" + name)
     return len(files)
 
 
