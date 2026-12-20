@@ -28,7 +28,7 @@ jobs:
           set -euo pipefail
           [[ "$PRODUCER_RUN_ID" =~ ^[1-9][0-9]*$ ]]
           mkdir -p downloaded-evidence
-          gh run download "$PRODUCER_RUN_ID" --repo gattomarcomix/FloppyCert --name floppycert-public-evidence --dir downloaded-evidence
+          gh run download "$PRODUCER_RUN_ID" --repo gattomarcomix/FloppyCert-C --name floppycert-public-evidence --dir downloaded-evidence
       - name: Verify downloaded bytes and GitHub run binding
         env:
           GH_TOKEN: ${{ github.token }}
@@ -36,7 +36,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          gh api "repos/gattomarcomix/FloppyCert/actions/runs/$PRODUCER_RUN_ID" > producer-run.json
+          gh api "repos/gattomarcomix/FloppyCert-C/actions/runs/$PRODUCER_RUN_ID" > producer-run.json
           PYTHONPATH=tools python3 - <<'PY'
           import json, os, pathlib
           import floppycert_evidence as evidence
@@ -45,7 +45,7 @@ jobs:
           report_bytes = pathlib.Path("downloaded-evidence/evidence.json").read_bytes()
           fixture = pathlib.Path("downloaded-evidence/public-fixture.bin").read_bytes()
           report = evidence.verify(report_bytes, fixture, run["head_sha"], os.environ["PRODUCER_RUN_ID"])
-          github_verify.check_run(report, "gattomarcomix/FloppyCert", run,
+          github_verify.check_run(report, "gattomarcomix/FloppyCert-C", run,
                                   ".github/workflows/public-evidence-artifact.yml")
           assert fixture == b"FLCERT01-public-evidence-fixture-v1\n"
           print("INDEPENDENT_CONTENT_AND_RUN_BINDING_PASS")
@@ -56,5 +56,5 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          gh attestation verify downloaded-evidence/evidence.json --repo=gattomarcomix/FloppyCert --signer-workflow=gattomarcomix/FloppyCert/.github/workflows/public-evidence-artifact.yml
+          gh attestation verify downloaded-evidence/evidence.json --repo=gattomarcomix/FloppyCert-C --signer-workflow=gattomarcomix/FloppyCert-C/.github/workflows/public-evidence-artifact.yml
           echo INDEPENDENT_SIGSTORE_VERIFICATION_PASS

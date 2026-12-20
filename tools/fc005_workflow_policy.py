@@ -41,13 +41,13 @@ def check():
             r"(?m)^  (schedule|push|pull_request|pull_request_target|workflow_dispatch|repository_dispatch|workflow_run):\s*$",
             source,
         ))
-        required = ({"schedule", "workflow_dispatch"} if name in SCHEDULED else
+        required = ({"schedule", "workflow_dispatch", "push"} if name in SCHEDULED else
                     {"push", "workflow_dispatch"} if name in PUSH_ALLOWED else
                     {"workflow_dispatch", "repository_dispatch"} if name == R3 else
                     {"workflow_dispatch"})
         if triggers != required:
             raise ValueError("FC005_UNEXPECTED_TRIGGER:" + name)
-        if name in PUSH_ALLOWED and not re.search(
+        if name in PUSH_ALLOWED | SCHEDULED and not re.search(
             r"(?m)^  push:\s*\n    branches: \[main\]\s*\n    paths:\s*$", source
         ):
             raise ValueError("FC005_UNSCOPED_PUSH:" + name)

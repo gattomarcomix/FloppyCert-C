@@ -1,5 +1,9 @@
 name: FloppyCert federated source poller
 on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/floppycert-federated-poller.yml'
   schedule:
     - cron: '7,22,37,52 * * * *'
   workflow_dispatch:
@@ -19,11 +23,11 @@ jobs:
           persist-credentials: false
       - name: Discover FloppyC branches and request SHA-pinned R3
         env:
+          MARKER: ${{ secrets.FLOPPYC }}
           FC_WORKER: gattomarcomix/FloppyCert-C
           FLOPPYC_REPO_TOKEN: ${{ secrets.FLOPPYC_REPO_TOKEN }}
           GITHUB_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          curl -fsS https://raw.githubusercontent.com/gattomarcomix/FloppyCert/main/tools/federated_poller.py -o "$RUNNER_TEMP/hub.py"
-          grep -q "^FLEET = " "$RUNNER_TEMP/hub.py" || { echo WAITING_FOR_HUB; exit 0; }
+          test "$MARKER" = FLOPPYC || { echo BLOCKED_MARKER; exit 1; }
           python3 tools/federated_poller.py

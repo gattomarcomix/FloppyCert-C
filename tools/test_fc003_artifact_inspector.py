@@ -28,7 +28,7 @@ def mock_get(url, token):
                        "display_title": "R3 SHA " + SHA, "head_branch": "main",
                        "path": ".github/workflows/floppyc-private-pilot.yml",
                        "event": "workflow_dispatch",
-                       "repository": {"full_name": "gattomarcomix/FloppyCert"}}).encode()
+                       "repository": {"full_name": "gattomarcomix/FloppyCert-C"}}).encode()
 
 
 class Tests(unittest.TestCase):

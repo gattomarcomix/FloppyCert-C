@@ -15,7 +15,7 @@ import zipfile
 
 from fc003_log_triage import classify
 
-REPO = "gattomarcomix/FloppyCert"
+REPO = "gattomarcomix/FloppyCert-C"
 NAME = "floppyc-r3-build-log"
 MAX_ZIP = 3_000_000
 
