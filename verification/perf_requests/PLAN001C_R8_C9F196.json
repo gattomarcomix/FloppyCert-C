@@ -12,5 +12,6 @@
   "measured_runs": 5,
   "tree_enabled": false,
   "no_memo": true,
-  "fallback_disabled": true
+  "fallback_disabled": true,
+  "workflow_revision": "a900301c66bfc46828f15cfe6b2b7cbf1fefb362"
 }
