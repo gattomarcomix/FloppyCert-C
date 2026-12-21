@@ -44,10 +44,10 @@ class PollerTest(unittest.TestCase):
 
     def simulate(self, live, expected_posts=4):
         branches = [
-            dict(name="ci/group-c-abi-ffi", commit=dict(sha="a" * 40)),
-            dict(name="ci/fci-c-b", commit=dict(sha="b" * 40)),
-            dict(name="ci/fci-c-c", commit=dict(sha="c" * 40)),
-            dict(name="ci/fci-c-d", commit=dict(sha="d" * 40)),
+            dict(name="plan/001-c-abi-ffi", commit=dict(sha="a" * 40)),
+            dict(name="plan/001-c-d007", commit=dict(sha="b" * 40)),
+            dict(name="plan/001-d-certification", commit=dict(sha="c" * 40)),
+            dict(name="plan/001-d-d024", commit=dict(sha="d" * 40)),
         ]
         posts = []
 
@@ -73,6 +73,17 @@ class PollerTest(unittest.TestCase):
         self.assertTrue(posts[0][0].endswith("/45/rerun-failed-jobs"))
         self.assertEqual([body["inputs"]["source_sha"] for _, body in posts[1:]],
                          [c * 40 for c in "bcd"])
+
+    def test_alignment_uses_only_explicit_designations(self):
+        self.assertIsNone(p.line_designation("line/1-core", {}))
+        designated = {
+            "plan/001-a-linear": {"sha": SHA, "lines": ["1", "2"]},
+            "plan/001-b-jsonb100": {"sha": "b" * 40, "lines": ["3", "4"]},
+        }
+        self.assertEqual(p.line_designation("line/1-core", designated), ("plan/001-a-linear", SHA))
+        self.assertEqual(p.line_designation("line/4-runtime", designated), ("plan/001-b-jsonb100", "b" * 40))
+        self.assertIsNone(p.line_designation("line/5-posix", designated))
+        self.assertIsNone(p.line_designation("plan/001-a-linear", designated))
 
     def test_routes(self):
         for name, suffix in [('line/1-core','-A'), ('line/3-runtime','-B'), ('plan/001-d-certification','-C'), ('ci/group-b-platform-native','-B'), ('line/0-main','')]:
