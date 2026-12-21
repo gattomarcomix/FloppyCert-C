@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Schedule SHA-pinned FloppyC R3 pilots from public FloppyCert runners.
+"""Schedule SHA-pinned FloppyC R3 / SAN / PERF pilots from public FloppyCert runners.
 
 Only a published SHA is dispatched. A dispatch is not a certification.
 """
@@ -29,10 +29,15 @@ def owner(name):
     return HUB
 
 
-WORKFLOW = "floppyc-private-pilot.yml"
+WORKFLOW_R3 = "floppyc-private-pilot.yml"
+WORKFLOW_SAN = "floppyc-san-gate-experimental.yml"
+WORKFLOW_PERF = "floppyc-perf-gate-experimental.yml"
 SHA_RE = re.compile(r"^[0-9a-f]{40}$")
-RUN_RE = re.compile(r"^R3 SHA ([0-9a-f]{40})$")
+RUN_RE_R3 = re.compile(r"^R3 SHA ([0-9a-f]{40})$")
+RUN_RE_SAN = re.compile(r"^SAN SHA ([0-9a-f]{40})$")
+RUN_RE_PERF = re.compile(r"^PERF SHA ([0-9a-f]{40})$")
 MAX_NEW = 4
+MAX_EXTRA = 2
 
 
 def api(method, url, token, body=None):
@@ -54,7 +59,6 @@ def api(method, url, token, body=None):
             raw = resp.read()
             return json.loads(raw) if raw else {}
     except urllib.error.HTTPError as exc:
-        # Never echo request headers or credentials.
         raise RuntimeError(f"GitHub API {method} {url}: HTTP {exc.code}") from exc
 
 
@@ -85,6 +89,10 @@ def eligible(name):
     )
 
 
+def is_integration(name):
+    return name.startswith(("ci/group-", "ci/plan002-", "ci/fci-"))
+
+
 def priority(name):
     if name.startswith("ci/group-"):
         return (0, name)
@@ -112,7 +120,6 @@ def decision(runs, token):
             or run.get("head_branch") != "main" or type(rid) is not int or rid <= 0):
         return "REVIEW_OR_RETRY_LIMIT", None
 
-    # Only recover an explicit pre-runner failure of the single R3 job.
     result = api("GET", f"/repos/{DEST}/actions/runs/{rid}/attempts/1/jobs", token)
     jobs = result.get("jobs")
     if result.get("total_count") != 1 or not isinstance(jobs, list) or len(jobs) != 1:
@@ -123,6 +130,16 @@ def decision(runs, token):
             and job.get("runner_id") == 0 and job.get("steps") == []):
         return "RETRY_PRE_RUNNER", rid
     return "FAILED_OR_UNVERIFIED", None
+
+
+def gate_decision(runs):
+    if not runs:
+        return "NEW"
+    if any(r.get("status") != "completed" for r in runs):
+        return "ACTIVE"
+    if any(r.get("conclusion") == "success" for r in runs):
+        return "SUCCESS"
+    return "FAILED_OR_OTHER"
 
 
 def main():
@@ -140,37 +157,48 @@ def main():
 
     if DEST not in FLEET:
         raise RuntimeError("Unknown worker")
-    history = {}
+
+    history_r3 = {}
+    history_san = {}
+    history_perf = {}
     foreign = set()
     for peer in FLEET:
         if peer == DEST:
             continue
-        for item in pages(f"/repos/{peer}/actions/workflows/{WORKFLOW}/runs", dest_token, 20):
-            match = RUN_RE.fullmatch(item.get("display_title", ""))
+        for item in pages(f"/repos/{peer}/actions/workflows/{WORKFLOW_R3}/runs", dest_token, 20):
+            match = RUN_RE_R3.fullmatch(item.get("display_title", ""))
             if match:
                 foreign.add(match.group(1))
-    for run in pages(
-        f"/repos/{DEST}/actions/workflows/{WORKFLOW}/runs", dest_token, 20
-    ):
-        match = RUN_RE.fullmatch(run.get("display_title", ""))
-        if match:
-            history.setdefault(match.group(1), []).append(run)
 
-    # FC002 is a read-only reconciliation guard. Never turn R3 into certification.
-    all_runs = [run for runs in history.values() for run in runs]
+    for run in pages(f"/repos/{DEST}/actions/workflows/{WORKFLOW_R3}/runs", dest_token, 20):
+        match = RUN_RE_R3.fullmatch(run.get("display_title", ""))
+        if match:
+            history_r3.setdefault(match.group(1), []).append(run)
+
+    for run in pages(f"/repos/{DEST}/actions/workflows/{WORKFLOW_SAN}/runs", dest_token, 5):
+        match = RUN_RE_SAN.fullmatch(run.get("display_title", ""))
+        if match:
+            history_san.setdefault(match.group(1), []).append(run)
+
+    for run in pages(f"/repos/{DEST}/actions/workflows/{WORKFLOW_PERF}/runs", dest_token, 5):
+        match = RUN_RE_PERF.fullmatch(run.get("display_title", ""))
+        if match:
+            history_perf.setdefault(match.group(1), []).append(run)
+
+    all_runs = [run for runs in history_r3.values() for run in runs]
     summary = registry(branches, all_runs)
     by_sha = {candidate["sha"]: candidate for candidate in summary["candidates"]}
     print(f"FC002_CANDIDATES={len(by_sha)}")
+
     seen = set()
     dispatched = 0
     retried = 0
+    extra = 0
     for branch in branches:
         name = branch["name"]
         sha = branch["commit"]["sha"]
         if not SHA_RE.fullmatch(sha):
             raise RuntimeError(f"BLOCKED_INVALID_SHA branch={name}")
-        # Filter by worker ownership before deduplicating source SHAs.
-        # A non-owning branch with the same HEAD must not mask the owning branch.
         if owner(name) != DEST:
             print(f"SKIP_NOT_OWNER branch={name} sha={sha} worker={DEST}")
             continue
@@ -186,12 +214,28 @@ def main():
             print(f"FC002_RECONCILE_HOLD sha={sha} state={recorded}")
             continue
         try:
-            state, rid = decision(history.get(sha, []), dest_token)
+            state, rid = decision(history_r3.get(sha, []), dest_token)
         except (RuntimeError, OSError, ValueError) as exc:
             print(f"RECONCILE_BLOCKED sha={sha} error={type(exc).__name__}")
             continue
         print(f"R3_DECISION sha={sha} state={state}")
         if state not in ("NEW", "RETRY_PRE_RUNNER"):
+            if is_integration(name) and state == "SUCCESS_RECORDED" and extra < MAX_EXTRA:
+                for wf, hist, label in (
+                    (WORKFLOW_SAN, history_san, "SAN"),
+                    (WORKFLOW_PERF, history_perf, "PERF"),
+                ):
+                    gstate = gate_decision(hist.get(sha, []))
+                    if gstate == "NEW" and extra < MAX_EXTRA:
+                        api(
+                            "POST",
+                            f"/repos/{DEST}/actions/workflows/{wf}/dispatches",
+                            dest_token,
+                            {"ref": "main", "inputs": {"source_sha": sha}},
+                        )
+                        print(f"DISPATCH_ACCEPTED sha={sha} gate={label}")
+                        extra += 1
+                        time.sleep(2)
             continue
         if dispatched + retried >= MAX_NEW:
             print("DEFERRED_RATE_LIMIT remaining candidates will be checked next poll")
@@ -200,7 +244,6 @@ def main():
             if retried:
                 print(f"DEFERRED_RETRY sha={sha}")
                 continue
-            # Reuse the same run ID. GitHub increments run_attempt.
             base = f"/repos/{DEST}/actions/runs/{rid}"
             live = api("GET", base, dest_token)
             if (live.get("id") != rid or live.get("run_attempt") != 1
@@ -214,7 +257,7 @@ def main():
             continue
         api(
             "POST",
-            f"/repos/{DEST}/actions/workflows/{WORKFLOW}/dispatches",
+            f"/repos/{DEST}/actions/workflows/{WORKFLOW_R3}/dispatches",
             dest_token,
             {"ref": "main", "inputs": {"source_sha": sha}},
         )
@@ -224,6 +267,7 @@ def main():
 
     print(f"NEW_DISPATCHES={dispatched}")
     print(f"RETRIES_ACCEPTED={retried}")
+    print(f"EXTRA_GATE_DISPATCHES={extra}")
     print("CERTIFICATION_STATUS=CHECK_INDIVIDUAL_RUNS")
 
 
