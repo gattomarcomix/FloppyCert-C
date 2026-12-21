@@ -1,0 +1,16 @@
+{
+  "schema": "paired-perf-request/v1",
+  "plan": "PLAN-001.C",
+  "branch": "plan/001-c-abi-ffi",
+  "parent_sha": "8f41a7a1f386961019312d7ac0420025a9420b38",
+  "candidate_sha": "c9f196936f174fca3c7c258b76519cb90a9c5301",
+  "purpose": "R8 to C9 exact paired canonical PERF",
+  "threshold_pct": 5,
+  "workloads": 9,
+  "modes": 4,
+  "warmups": 1,
+  "measured_runs": 5,
+  "tree_enabled": false,
+  "no_memo": true,
+  "fallback_disabled": true
+}
