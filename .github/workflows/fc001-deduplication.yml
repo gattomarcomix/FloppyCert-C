@@ -6,6 +6,9 @@ on:
       - tools/federated_poller.py
       - tools/test_federated_poller.py
       - tools/fc002_registry.py
+      - tools/fc009_hierarchical.py
+      - tools/fc009_designations.json
+      - tools/test_fc009_hierarchical.py
       - tools/test_fc002_registry.py
       - tools/fc003_triage.py
       - tools/test_fc003_triage.py
@@ -36,5 +39,7 @@ jobs:
       - run: python3 -O tools/test_fc003_log_triage.py
       - run: python3 tools/test_fc003_artifact_inspector.py -v
       - run: python3 -O tools/test_fc003_artifact_inspector.py
+      - run: python3 tools/test_fc009_hierarchical.py -v
+      - run: python3 -O tools/test_fc009_hierarchical.py
       - run: python3 tools/fc005_workflow_policy.py
       - run: python3 -O tools/fc005_workflow_policy.py
