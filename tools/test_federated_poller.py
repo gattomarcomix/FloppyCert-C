@@ -42,9 +42,13 @@ class PollerTest(unittest.TestCase):
         with patch.object(p, "api", return_value=dict(total_count=0, jobs=[])):
             self.assertIsNone(p.decision([RUN], "")[1])
 
-    def simulate(self, live):
-        branches = [dict(name=f"line/{i}", commit=dict(sha=c * 40))
-                    for i, c in enumerate("aabcdef")]
+    def simulate(self, live, expected_posts=4):
+        branches = [
+            dict(name="ci/group-c-abi-ffi", commit=dict(sha="a" * 40)),
+            dict(name="plan/001-c-abi-ffi", commit=dict(sha="b" * 40)),
+            dict(name="plan/001-d-certification", commit=dict(sha="c" * 40)),
+            dict(name="ci/fci-c-checkpoint", commit=dict(sha="d" * 40)),
+        ]
         posts = []
 
         def api(method, url, token, body=None):
@@ -56,11 +60,12 @@ class PollerTest(unittest.TestCase):
             return live
 
         with patch.dict(os.environ, FLOPPYC_REPO_TOKEN="mock", GITHUB_TOKEN="mock"), \
-                patch.object(p, "pages", side_effect=[branches, [], [], [], [RUN]]), \
+                patch.object(p, "DEST", p.HUB + "-C"), \
+                patch.object(p, "pages", side_effect=[branches, [], [], [], [RUN], [], []]), \
                 patch.object(p.time, "sleep"), patch.object(p, "api", side_effect=api), \
                 patch("builtins.print"):
             p.main()
-        self.assertEqual(len(posts), 4)
+        self.assertEqual(len(posts), expected_posts)
         return posts
 
     def test_retry_and_budget(self):
@@ -74,7 +79,7 @@ class PollerTest(unittest.TestCase):
             self.assertEqual(p.owner(name), p.HUB + suffix)
 
     def test_stale(self):
-        self.assertTrue(all(body for _, body in self.simulate(RUN | dict(run_attempt=2))))
+        self.assertTrue(all(body for _, body in self.simulate(RUN | dict(run_attempt=2), expected_posts=3)))
 
 
 if __name__ == "__main__":
