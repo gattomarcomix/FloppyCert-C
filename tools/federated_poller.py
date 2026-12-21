@@ -297,7 +297,23 @@ def main():
         if lg and lg in plan_baseline:
             psha = plan_baseline[lg]
             if not is_aligned(source_token, sha, psha):
-                print(f"ALIGNMENT_HOLD branch={name} sha={sha} required_plan={psha} group={lg}")
+                print(f"ALIGNMENT_FAIL branch={name} sha={sha} required_plan={psha} group={lg}")
+                # Emit a motivated FAIL visible to the LINE
+                fail_body = (
+                    f"ALIGNMENT_FAIL\n"
+                    f"branch: {name}\n"
+                    f"sha: {sha}\n"
+                    f"required_plan_sha: {psha}\n"
+                    f"group: {lg}\n"
+                    f"reason: LINE is not aligned to its reference PLAN baseline. "
+                    f"R3 certification is blocked until the LINE realigns.\n"
+                    f"FCP v1.9 — hierarchical alignment is mandatory."
+                )
+                try:
+                    api("POST", f"/repos/{DEST}/issues/1/comments", dest_token, {"body": fail_body})
+                    print(f"ALIGNMENT_FAIL_NOTIFIED branch={name}")
+                except Exception as exc:
+                    print(f"ALIGNMENT_FAIL_NOTIFY_ERROR {type(exc).__name__}")
                 continue
 
         api(
