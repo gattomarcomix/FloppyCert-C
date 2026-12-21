@@ -35,15 +35,13 @@ jobs:
           SOURCE_SHA_INPUT: ${{ inputs.source_sha }}
           PARENT_SHA_INPUT: ${{ inputs.parent_sha }}
           EVENT_NAME: ${{ github.event_name }}
+          EVENT_HEAD_COMMIT_MESSAGE: ${{ github.event.head_commit.message }}
         shell: bash
         run: |
           set -euo pipefail
-          REQUEST_PATH=""
           if [[ "$EVENT_NAME" == "push" ]]; then
-            REQUEST_PATH="$(git diff-tree --no-commit-id --name-only -r "$GITHUB_SHA" | python3 -c 'import sys; print(next((x.strip() for x in sys.stdin if x.startswith("verification/perf_requests/") and x.endswith(".json")), ""))')"
-            test -n "$REQUEST_PATH"
-            CANDIDATE_SHA="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["candidate_sha"])' "$REQUEST_PATH")"
-            PARENT_SHA="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["parent_sha"])' "$REQUEST_PATH")"
+            CANDIDATE_SHA="$EVENT_HEAD_COMMIT_MESSAGE"
+            PARENT_SHA=""
           else
             CANDIDATE_SHA="$SOURCE_SHA_INPUT"
             PARENT_SHA="$PARENT_SHA_INPUT"
@@ -215,8 +213,14 @@ jobs:
           (out / "GATE.json").write_text(json.dumps(gate, indent=2) + "\n", encoding="utf-8")
           tracked = sorted(p for p in out.rglob("*") if p.is_file() and p.name != "CHANGED_FILES_SHA256.txt")
           tracked += [Path(".github/workflows/floppyc-perf-gate-experimental.yml")]
-          request = Path("verification/perf_requests/LINE4_R116_R117.json")
-          if request.exists(): tracked.append(request)
+          request_dir = Path("verification/perf_requests")
+          if request_dir.exists():
+              for request in request_dir.glob("*.json"):
+                  try:
+                      if json.loads(request.read_text(encoding="utf-8")).get("candidate_sha") == os.environ["CANDIDATE_SHA"]:
+                          tracked.append(request)
+                  except (OSError, ValueError):
+                      pass
           lines = [hashlib.sha256(p.read_bytes()).hexdigest() + "  " + p.as_posix() for p in tracked if p.exists()]
           (out / "CHANGED_FILES_SHA256.txt").write_text("\n".join(lines) + "\n", encoding="utf-8")
           report = [
