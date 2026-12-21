@@ -154,7 +154,7 @@ jobs:
           candidate_build, candidate_perf = rc("CANDIDATE_BUILD_RC"), rc("CANDIDATE_PERF_RC")
           san_build, san = rc("SAN_BUILD_RC"), rc("SAN_RC")
           manifest, corpus = rc("PERF_MANIFEST_RC"), rc("PERF_CORPUS_RC")
-          perf = 0 if all(x == 0 for x in (parent_build,parent_perf,candidate_build,candidate_perf,manifest,corpus)) else (1 if candidate_perf == 1 else 2)
+          perf = 0 if all(x == 0 for x in (parent_build,parent_perf,candidate_build,candidate_perf,manifest,corpus)) else (1 if candidate_perf in (1,3) else 2)
           status = "PASS" if all(x == 0 for x in (parent_build,parent_perf,candidate_build,candidate_perf,manifest,corpus,san_build,san)) else ("FAIL" if perf == 1 or san == 1 else "BLOCKED")
           gate = {
               "schema": "ci-c032-full-gates/v1",
