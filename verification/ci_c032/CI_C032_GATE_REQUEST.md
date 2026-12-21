@@ -6,7 +6,7 @@ Status: REQUESTED — no promotion authorized.
 - Repository: gattomarcomix/FloppyC
 - Branch: ci/group-c-abi-ffi
 - Candidate SHA: aaa5ffbcaee52e9ee51b0ac1abbda4e0bfdb2639
-- Immediate parent SHA: 3a549c3f5b2b5fcd9b36b62a6d9c7a6c85c7b1d3
+- Immediate parent SHA: 3a549c680bf2a17d5fbd7bb770759eead3dc017f
 - Diff: tools/perf_gate.py only (five additions, one deletion).
 - Change intent: make cross-executor output mismatches a hard PERF failure.
 
