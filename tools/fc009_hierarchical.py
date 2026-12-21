@@ -90,6 +90,20 @@ def main():
         else:
             continue
         if sha in success_shas:
+            # Additional qualification: no SAN/PERF FAIL on this SHA
+            # (Domain gates A021/B011 require per-PLAN logic; not enforced here yet)
+            san_fail = False
+            perf_fail = False
+            for peer in FLEET:
+                for run in pages(f"/repos/{peer}/actions/workflows/floppyc-san-gate-experimental.yml/runs", dest_token, 2):
+                    if run.get("display_title") == f"SAN SHA {sha}" and run.get("conclusion") == "failure":
+                        san_fail = True
+                for run in pages(f"/repos/{peer}/actions/workflows/floppyc-perf-gate-experimental.yml/runs", dest_token, 2):
+                    if run.get("display_title") == f"PERF SHA {sha}" and run.get("conclusion") == "failure":
+                        perf_fail = True
+            if san_fail or perf_fail:
+                print(f"FC009_SKIP_UNQUALIFIED plan={name} sha={sha} san_fail={san_fail} perf_fail={perf_fail}")
+                continue
             plan_baselines.setdefault(group, []).append((name, sha))
 
     notifications = []
