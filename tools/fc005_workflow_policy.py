@@ -24,6 +24,7 @@ MANUAL_ONLY = {
     "encrypted-package-prototype.yml",
     "fc004-targeted-triage.yml",
     "floppyc-scale-synthetic.yml",
+    "floppyc-san-gate-experimental.yml",
     "independent-evidence-consumer.yml",
     "runner-diagnostic.yml",
 }
