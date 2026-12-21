@@ -35,3 +35,10 @@ jobs:
           set -euo pipefail
           test "$MARKER" = FLOPPYC || { echo BLOCKED_MARKER; exit 1; }
           python3 tools/federated_poller.py
+      - name: FC009 hierarchical baseline detection
+        if: always()
+        env:
+          FC_WORKER: gattomarcomix/FloppyCert-C
+          FLOPPYC_REPO_TOKEN: ${{ secrets.FLOPPYC_REPO_TOKEN }}
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python3 tools/fc009_hierarchical.py
