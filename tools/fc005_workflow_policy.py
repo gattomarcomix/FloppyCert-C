@@ -17,6 +17,7 @@ PUSH_ALLOWED = {
     "public-evidence-artifact.yml",
     "public-evidence-test.yml",
     "public-sanitizer-smoke.yml",
+    "floppyc-perf-gate-experimental.yml",
 }
 MANUAL_ONLY = {
     "encrypted-multifile-prototype.yml",
