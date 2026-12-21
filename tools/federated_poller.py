@@ -169,11 +169,18 @@ def main():
         sha = branch["commit"]["sha"]
         if not SHA_RE.fullmatch(sha):
             raise RuntimeError(f"BLOCKED_INVALID_SHA branch={name}")
+        # Filter by worker ownership before deduplicating source SHAs.
+        # A non-owning branch with the same HEAD must not mask the owning branch.
+        if owner(name) != DEST:
+            print(f"SKIP_NOT_OWNER branch={name} sha={sha} worker={DEST}")
+            continue
+        if sha in foreign:
+            print(f"SKIP_FOREIGN_HISTORY branch={name} sha={sha}")
+            continue
         if sha in seen:
+            print(f"SKIP_DUPLICATE_OWNER_BRANCH branch={name} sha={sha}")
             continue
         seen.add(sha)
-        if owner(name) != DEST or sha in foreign:
-            continue
         recorded = by_sha[sha]["r3_state"]
         if recorded.startswith("HOLD_") or recorded == "IN_PROGRESS_OR_UNKNOWN":
             print(f"FC002_RECONCILE_HOLD sha={sha} state={recorded}")
