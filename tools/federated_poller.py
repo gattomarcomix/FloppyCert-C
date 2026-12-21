@@ -179,18 +179,13 @@ def main():
     branches.sort(key=lambda b: priority(b["name"]))
     print(f"FEDERATED_BRANCHES_FOUND={len(branches)}")
     # Build map of certified PLAN baseline SHA per group (latest R3 success)
-    plan_baseline = {}
+    # Per-PLAN baselines (do not collapse 001.A and 001.B into one group key)
+    plan_baseline = {}  # plan_name -> sha
     for b in branches:
         n = b["name"]
         s = b["commit"]["sha"]
-        if n.startswith("plan/001-a") or n.startswith("plan/001-b"):
-            g = "A"
-        elif n.startswith("plan/001-c") or n.startswith("plan/001-d"):
-            g = "C"
-        else:
-            continue
-        # Prefer the one that has R3 success (checked later; for now take tip)
-        plan_baseline[g] = s
+        if n.startswith("plan/001-"):
+            plan_baseline[n] = s
     print(f"PLAN_BASELINES={plan_baseline}")
 
 
@@ -292,11 +287,16 @@ def main():
             print(f"RETRY_ACCEPTED sha={sha} run_id={rid}")
             continue
         
-        # Alignment enforcement: LINE must contain its PLAN baseline before R3 is allowed
+        # Alignment enforcement: LINE must contain a qualified PLAN baseline of its group
         lg = line_group(name)
-        if lg and lg in plan_baseline:
-            psha = plan_baseline[lg]
-            if not is_aligned(source_token, sha, psha):
+        if lg:
+            group_plans = [ps for pn, ps in plan_baseline.items()
+                           if (lg == "A" and (pn.startswith("plan/001-a") or pn.startswith("plan/001-b")))
+                           or (lg == "C" and (pn.startswith("plan/001-c") or pn.startswith("plan/001-d")))]
+            # A LINE is aligned if it contains at least one PLAN tip of its group
+            aligned = any(is_aligned(source_token, sha, ps) for ps in group_plans) if group_plans else True
+            if not aligned:
+                psha = group_plans[0] if group_plans else "none"
                 print(f"ALIGNMENT_FAIL branch={name} sha={sha} required_plan={psha} group={lg}")
                 # Emit a motivated FAIL visible to the LINE
                 fail_body = (
