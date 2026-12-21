@@ -1,0 +1,207 @@
+name: CI-C033 exact-SHA full SAN and four-axis PERF
+run-name: 'CI-C033 full gates 80e0feca03de64427708d56ee290d68b7383ad35'
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - verification/ci_c033/CI_C033_GATE_REQUEST.md
+permissions:
+  contents: write
+jobs:
+  ci-c032:
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    env:
+      PARENT_SHA: 80e0feca03de64427708d56ee290d68b7383ad35
+      CANDIDATE_SHA: 80e0feca03de64427708d56ee290d68b7383ad35
+      R3_RUN_ID: "50928095402"
+      R3_JOB_ID: "157213254143"
+      STAGING: ${{ github.workspace }}/staging-ci-c032
+    steps:
+      - name: Checkout FloppyCert evidence repository
+        uses: actions/checkout@v5
+        with:
+          ref: main
+          fetch-depth: 0
+      - name: Checkout exact FloppyC candidate
+        uses: actions/checkout@v5
+        with:
+          repository: gattomarcomix/FloppyC
+          ref: ${{ env.CANDIDATE_SHA }}
+          token: ${{ secrets.FLOPPYC_REPO_TOKEN }}
+          path: work/candidate
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Verify candidate SHA and one-file scope
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git -C work/candidate rev-parse HEAD)" = "$CANDIDATE_SHA"
+          test "$(git -C work/candidate rev-parse "$CANDIDATE_SHA^")" = "$PARENT_SHA"
+          files="$(git -C work/candidate diff --name-only "$PARENT_SHA" "$CANDIDATE_SHA")"
+          test "$files" = "tools/perf_gate.py"
+          test -s work/candidate/tools/perf_gate.py
+          test -s work/candidate/tools/run_suite_configured.py
+      - name: Checkout exact FloppyC parent
+        uses: actions/checkout@v5
+        with:
+          repository: gattomarcomix/FloppyC
+          ref: ${{ env.PARENT_SHA }}
+          token: ${{ secrets.FLOPPYC_REPO_TOKEN }}
+          path: work/parent
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Initialize evidence staging
+        run: mkdir -p "$STAGING"
+      - name: Build and run paired four-axis PERF baseline
+        shell: bash
+        run: |
+          set +e
+          flags="WITH_SQLITE=0 WITH_INIH=1 GCC_OPT=-O2 BABYC_ENABLE_TOKEN=0 BABYC_ENABLE_TREE=0"
+          gcc_version="$(gcc --version | head -n 1)"
+          os_name="$(. /etc/os-release && echo "$PRETTY_NAME")"
+          cmp work/parent/bench/MANIFEST.yml work/candidate/bench/MANIFEST.yml
+          manifest_rc=$?
+          diff -qr work/parent/bench/cases work/candidate/bench/cases > "$STAGING/bench-corpus-diff.log" 2>&1
+          corpus_rc=$?
+          make -C work/parent clean > "$STAGING/perf-parent-build.log" 2>&1
+          make -C work/parent -j2 all $flags >> "$STAGING/perf-parent-build.log" 2>&1
+          parent_build_rc=$?
+          parent_perf_rc=90
+          if [ "$parent_build_rc" -eq 0 ] && [ -s work/parent/babyc ]; then
+            (cd work/candidate && BABYC="$GITHUB_WORKSPACE/work/parent/babyc" python3 tools/perf_gate.py --runs 5 --write-baseline "$STAGING/parent-four-axis-baseline.json") > "$STAGING/perf-parent.log" 2>&1
+            parent_perf_rc=$?
+          fi
+          make -C work/candidate clean > "$STAGING/perf-candidate-build.log" 2>&1
+          make -C work/candidate -j2 all $flags >> "$STAGING/perf-candidate-build.log" 2>&1
+          candidate_build_rc=$?
+          candidate_perf_rc=90
+          if [ "$candidate_build_rc" -eq 0 ] && [ -s work/candidate/babyc ] && [ "$parent_perf_rc" -eq 0 ]; then
+            (cd work/candidate && BABYC="$GITHUB_WORKSPACE/work/candidate/babyc" python3 tools/perf_gate.py --runs 5 --baseline "$STAGING/parent-four-axis-baseline.json" --fail-on-regression) > "$STAGING/perf-candidate.log" 2>&1
+            candidate_perf_rc=$?
+          fi
+          echo "PARENT_BUILD_RC=$parent_build_rc" >> "$GITHUB_ENV"
+          echo "PARENT_PERF_RC=$parent_perf_rc" >> "$GITHUB_ENV"
+          echo "CANDIDATE_BUILD_RC=$candidate_build_rc" >> "$GITHUB_ENV"
+          echo "CANDIDATE_PERF_RC=$candidate_perf_rc" >> "$GITHUB_ENV"
+          echo "PERF_MANIFEST_RC=$manifest_rc" >> "$GITHUB_ENV"
+          echo "PERF_CORPUS_RC=$corpus_rc" >> "$GITHUB_ENV"
+          export GCC_VERSION="$gcc_version"
+          export OS_NAME="$os_name"
+          export BUILD_FLAGS="$flags"
+          export PERF_RUNNER_SHA="$(git -C work/candidate hash-object tools/perf_gate.py)"
+          export PERF_MANIFEST_SHA="$(sha256sum work/candidate/bench/MANIFEST.yml | cut -d' ' -f1)"
+          python3 - <<'PY'
+          import json, os
+          record = {
+              "runner_sha": os.environ["PERF_RUNNER_SHA"],
+              "manifest_sha256": os.environ["PERF_MANIFEST_SHA"],
+              "compiler": "gcc", "compiler_version": os.environ["GCC_VERSION"],
+              "host": os.environ["OS_NAME"], "build_flags": os.environ["BUILD_FLAGS"],
+              "runs": 5, "warmups": 1, "axes": ["LINEAR_ON", "LINEAR_OFF", "BYTECODE_ON", "BYTECODE_OFF"],
+              "memo_disabled": True, "tree_executor_excluded": True, "threshold_pct": 5.0
+          }
+          with open(os.path.join(os.environ["STAGING"], "perf-environment.json"), "w", encoding="utf-8") as f:
+              json.dump(record, f, indent=2); f.write("\n")
+          PY
+          echo "PERF_RUNNER_SHA=$PERF_RUNNER_SHA" >> "$GITHUB_ENV"
+          echo "PERF_MANIFEST_SHA=$PERF_MANIFEST_SHA" >> "$GITHUB_ENV"
+          exit 0
+      - name: Full exact-SHA ASan+UBSan suite, four modes
+        shell: bash
+        run: |
+          set +e
+          cd work/candidate
+          make clean > "$STAGING/san-build.log" 2>&1
+          make -j2 all WITH_SQLITE=1 WITH_INIH=1 GCC_OPT="-O1 -g" BABYC_ENABLE_TOKEN=0 BABYC_ENABLE_TREE=0 CC="gcc -fsanitize=address,undefined -fno-omit-frame-pointer -fno-sanitize-recover=all" >> "$STAGING/san-build.log" 2>&1
+          build_rc=$?
+          san_rc=0
+          if [ "$build_rc" -eq 0 ] && [ -s babyc ]; then
+            export ASAN_OPTIONS="detect_leaks=1:halt_on_error=1:abort_on_error=1"
+            export UBSAN_OPTIONS="halt_on_error=1:print_stacktrace=1:abort_on_error=1"
+            for spec in "LINEAR 0" "LINEAR 1" "BYTECODE 0" "BYTECODE 1"; do
+              set -- $spec
+              mode="$1"; accel="$2"
+              python3 tools/run_suite_configured.py --babyc "$GITHUB_WORKSPACE/work/candidate/babyc" --tests "$GITHUB_WORKSPACE/work/candidate/tests" --mode "$mode" --accel "$accel" --timeout 60 --batch-size 300 >> "$STAGING/san-suite.log" 2>&1
+              rc=$?
+              echo "SAN_${mode}_ACCEL_${accel}_RC=$rc" >> "$STAGING/san-suite.log"
+              [ "$rc" -eq 0 ] || san_rc=1
+            done
+          else
+            san_rc=90
+          fi
+          echo "SAN_BUILD_RC=$build_rc" >> "$GITHUB_ENV"
+          echo "SAN_RC=$san_rc" >> "$GITHUB_ENV"
+          exit 0
+      - name: Commit evidence and SHA256 manifest (no ZIP)
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          git fetch origin main
+          git rebase origin/main
+          OUT="verification/ci_c033/$CANDIDATE_SHA/run-$GITHUB_RUN_ID"
+          export OUT
+          mkdir -p "$OUT"
+          cp -a "$STAGING/." "$OUT/" 2>/dev/null || true
+          python3 - <<'PY'
+          import hashlib, json, os
+          from pathlib import Path
+          out = Path(os.environ["OUT"])
+          def rc(name): return int(os.environ.get(name, "99"))
+          parent_build, parent_perf = rc("PARENT_BUILD_RC"), rc("PARENT_PERF_RC")
+          candidate_build, candidate_perf = rc("CANDIDATE_BUILD_RC"), rc("CANDIDATE_PERF_RC")
+          san_build, san = rc("SAN_BUILD_RC"), rc("SAN_RC")
+          manifest, corpus = rc("PERF_MANIFEST_RC"), rc("PERF_CORPUS_RC")
+          perf = 0 if all(x == 0 for x in (parent_build,parent_perf,candidate_build,candidate_perf,manifest,corpus)) else (1 if candidate_perf in (1,3) else 2)
+          status = "PASS" if all(x == 0 for x in (parent_build,parent_perf,candidate_build,candidate_perf,manifest,corpus,san_build,san)) else ("FAIL" if perf == 1 or san == 1 else "BLOCKED")
+          gate = {
+              "schema": "ci-c033-full-gates/v1",
+              "parent_sha": os.environ["PARENT_SHA"], "candidate_sha": os.environ["CANDIDATE_SHA"],
+              "r3": {"status":"PASS","run_id":os.environ["R3_RUN_ID"],"job_id":os.environ["R3_JOB_ID"]},
+              "paired_four_axis_perf": {"status":"PASS" if perf==0 else ("FAIL" if perf==1 else "BLOCKED"),
+                  "runner":"tools/perf_gate.py", "runner_sha":os.environ.get("PERF_RUNNER_SHA"),
+                  "manifest_sha256":os.environ.get("PERF_MANIFEST_SHA"),
+                  "axes":4,"threshold_pct":5.0,"runs":5,"warmups":1,
+                  "parent_build_rc":parent_build,"parent_perf_rc":parent_perf,
+                  "candidate_build_rc":candidate_build,"candidate_perf_rc":candidate_perf,
+                  "manifest_match_rc":manifest,"corpus_match_rc":corpus},
+              "full_san": {"status":"PASS" if san_build==0 and san==0 else ("FAIL" if san==1 else "BLOCKED"),
+                  "build_rc":san_build,"suite_rc":san,"modes":["LINEAR_OFF","LINEAR_ON","BYTECODE_OFF","BYTECODE_ON"]},
+              "overall_status":status,"promotion":False,
+              "workflow_run_id":os.environ.get("GITHUB_RUN_ID"),
+              "workflow_run_url":"https://github.com/"+os.environ.get("GITHUB_REPOSITORY","")+"/actions/runs/"+os.environ.get("GITHUB_RUN_ID","")
+          }
+          (out/"GATE.json").write_text(json.dumps(gate,indent=2)+"\n",encoding="utf-8")
+          tracked=sorted(p for p in out.rglob("*") if p.is_file() and p.name!="SHA256SUMS.txt")
+          tracked += [Path(".github/workflows/ci-c033-full-gates.yml"),Path("verification/ci_c033/CI_C033_GATE_REQUEST.md")]
+          (out/"SHA256SUMS.txt").write_text("\n".join(hashlib.sha256(p.read_bytes()).hexdigest()+"  "+p.as_posix() for p in tracked if p.exists())+"\n",encoding="utf-8")
+          report=[
+              "# CI-C033 exact-SHA full gate evidence","",
+              "Parent: "+gate["parent_sha"],"Candidate: "+gate["candidate_sha"],
+              "R3: PASS, run "+os.environ["R3_RUN_ID"]+" / job "+os.environ["R3_JOB_ID"],
+              "PERF: "+gate["paired_four_axis_perf"]["status"]+" using tools/perf_gate.py; four axes, five runs; hard FAIL >5% per cell.",
+              "SAN: "+gate["full_san"]["status"]+" (ASan+UBSan, four modes).",
+              "Overall: "+status+"; promotion withheld.",
+              "Workflow: "+gate["workflow_run_url"]
+          ]
+          (out/"REPORT.md").write_text("\n".join(report)+"\n",encoding="utf-8")
+          PY
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add "$OUT"
+          git commit -m "CI-C033: record exact-SHA full SAN and four-axis PERF evidence"
+          git push origin HEAD:main
+      - name: Enforce CI-C033 gates
+        if: always()
+        shell: bash
+        run: |
+          test "$PARENT_BUILD_RC" = "0"
+          test "$PARENT_PERF_RC" = "0"
+          test "$CANDIDATE_BUILD_RC" = "0"
+          test "$CANDIDATE_PERF_RC" = "0"
+          test "$PERF_MANIFEST_RC" = "0"
+          test "$PERF_CORPUS_RC" = "0"
+          test "$SAN_BUILD_RC" = "0"
+          test "$SAN_RC" = "0"
