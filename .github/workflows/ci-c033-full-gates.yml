@@ -13,11 +13,11 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 360
     env:
-      PARENT_SHA: 80e0feca03de64427708d56ee290d68b7383ad35
+      PARENT_SHA: aaa5ffbcaee52e9ee51b0ac1abbda4e0bfdb2639
       CANDIDATE_SHA: 80e0feca03de64427708d56ee290d68b7383ad35
       R3_RUN_ID: "50928095402"
       R3_JOB_ID: "157213254143"
-      STAGING: ${{ github.workspace }}/staging-ci-c032
+      STAGING: ${{ github.workspace }}/staging-ci-c033
     steps:
       - name: Checkout FloppyCert evidence repository
         uses: actions/checkout@v5
