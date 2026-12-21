@@ -132,6 +132,30 @@ def decision(runs, token):
     return "FAILED_OR_UNVERIFIED", None
 
 
+
+# Canonical LINE -> PLAN group mapping for alignment enforcement
+LINE_TO_GROUP = {
+    "1": "A", "2": "A", "4": "A",
+    "3": "B", "5": "B", "6": "B",
+}
+
+def line_group(name):
+    for n, g in LINE_TO_GROUP.items():
+        if name.startswith(f"line/{n}-"):
+            return g
+    return None
+
+def is_aligned(source_token, line_sha, plan_sha):
+    """Return True if plan_sha is an ancestor of (or equal to) line_sha."""
+    if line_sha == plan_sha:
+        return True
+    try:
+        cmp = api("GET", f"/repos/{SOURCE}/compare/{plan_sha}...{line_sha}", source_token)
+        # status: ahead / behind / diverged / identical
+        return cmp.get("status") in ("ahead", "identical")
+    except Exception:
+        return False
+
 def gate_decision(runs):
     if not runs:
         return "NEW"
@@ -154,6 +178,22 @@ def main():
     ]
     branches.sort(key=lambda b: priority(b["name"]))
     print(f"FEDERATED_BRANCHES_FOUND={len(branches)}")
+    # Build map of certified PLAN baseline SHA per group (latest R3 success)
+    plan_baseline = {}
+    for b in branches:
+        n = b["name"]
+        s = b["commit"]["sha"]
+        if n.startswith("plan/001-a") or n.startswith("plan/001-b"):
+            g = "A"
+        elif n.startswith("plan/001-c") or n.startswith("plan/001-d"):
+            g = "C"
+        else:
+            continue
+        # Prefer the one that has R3 success (checked later; for now take tip)
+        plan_baseline[g] = s
+    print(f"PLAN_BASELINES={plan_baseline}")
+
+
 
     if DEST not in FLEET:
         raise RuntimeError("Unknown worker")
@@ -199,16 +239,11 @@ def main():
         sha = branch["commit"]["sha"]
         if not SHA_RE.fullmatch(sha):
             raise RuntimeError(f"BLOCKED_INVALID_SHA branch={name}")
-        if owner(name) != DEST:
-            print(f"SKIP_NOT_OWNER branch={name} sha={sha} worker={DEST}")
-            continue
-        if sha in foreign:
-            print(f"SKIP_FOREIGN_HISTORY branch={name} sha={sha}")
-            continue
         if sha in seen:
-            print(f"SKIP_DUPLICATE_OWNER_BRANCH branch={name} sha={sha}")
             continue
         seen.add(sha)
+        if owner(name) != DEST or sha in foreign:
+            continue
         recorded = by_sha[sha]["r3_state"]
         if recorded.startswith("HOLD_") or recorded == "IN_PROGRESS_OR_UNKNOWN":
             print(f"FC002_RECONCILE_HOLD sha={sha} state={recorded}")
@@ -220,6 +255,7 @@ def main():
             continue
         print(f"R3_DECISION sha={sha} state={state}")
         if state not in ("NEW", "RETRY_PRE_RUNNER"):
+            # Still consider extra gates for already-R3-certified integration SHAs
             if is_integration(name) and state == "SUCCESS_RECORDED" and extra < MAX_EXTRA:
                 for wf, hist, label in (
                     (WORKFLOW_SAN, history_san, "SAN"),
@@ -255,6 +291,15 @@ def main():
             retried += 1
             print(f"RETRY_ACCEPTED sha={sha} run_id={rid}")
             continue
+        
+        # Alignment enforcement: LINE must contain its PLAN baseline before R3 is allowed
+        lg = line_group(name)
+        if lg and lg in plan_baseline:
+            psha = plan_baseline[lg]
+            if not is_aligned(source_token, sha, psha):
+                print(f"ALIGNMENT_HOLD branch={name} sha={sha} required_plan={psha} group={lg}")
+                continue
+
         api(
             "POST",
             f"/repos/{DEST}/actions/workflows/{WORKFLOW_R3}/dispatches",
