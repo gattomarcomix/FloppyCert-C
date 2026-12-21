@@ -1,13 +1,8 @@
 #!/usr/bin/env python3
-"""FC009 v1.9: detect certified PLAN baselines, notify, and attempt controlled merge onto subordinate LINEs.
+"""FC009: detect certified PLAN baselines and notify subordinate LINEs.
 
-Constraints (FCP v1.9):
-- PLAN must have R3 SUCCESS before merge is offered.
-- Non-fast-forward merge commit; message references PLAN SHA and FCP version.
-- On conflict: abort, notify owner, no force-push.
-- After success: FC008 will certify the new LINE SHA (poller picks it up).
-- Original LINE history is preserved; merge is reversible by owner.
-- Does not authorize promotion or arbitrary merges.
+Notification only. The LINE owner is responsible for realigning.
+No merges are performed from this public runner.
 """
 import json
 import os
@@ -41,17 +36,16 @@ def api(method, url, token, body=None):
             "Accept": "application/vnd.github+json",
             "Authorization": "Bearer " + token,
             "X-GitHub-Api-Version": "2022-11-28",
-            "User-Agent": "FloppyCert-FC009-v19",
+            "User-Agent": "FloppyCert-FC009-notify",
             **({"Content-Type": "application/json"} if data is not None else {}),
         },
     )
     try:
-        with urllib.request.urlopen(req, timeout=45) as resp:
+        with urllib.request.urlopen(req, timeout=30) as resp:
             raw = resp.read()
             return json.loads(raw) if raw else {}
     except urllib.error.HTTPError as exc:
-        err_body = exc.read().decode("utf-8", errors="replace")[:500]
-        raise RuntimeError(f"GitHub API {method} {url}: HTTP {exc.code} {err_body}") from exc
+        raise RuntimeError(f"GitHub API {method} {url}: HTTP {exc.code}") from exc
 
 
 def pages(url, token, limit=5):
@@ -64,43 +58,12 @@ def pages(url, token, limit=5):
             break
 
 
-def attempt_merge(source_token, line_branch, plan_sha, plan_name):
-    """Attempt non-ff merge of plan_sha into line_branch. Returns (status, detail)."""
-    try:
-        # Get current tip of LINE branch
-        ref = api("GET", f"/repos/{SOURCE}/git/ref/heads/{line_branch}", source_token)
-        line_sha = ref["object"]["sha"]
-        if line_sha == plan_sha:
-            return "ALREADY_ALIGNED", line_sha
-
-        # Create merge commit via API
-        merge_msg = f"FCP v1.9 FC009: merge certified PLAN baseline {plan_sha} ({plan_name}) into {line_branch}"
-        result = api(
-            "POST",
-            f"/repos/{SOURCE}/merges",
-            source_token,
-            {
-                "base": line_branch,
-                "head": plan_sha,
-                "commit_message": merge_msg,
-            },
-        )
-        new_sha = result.get("sha", "")
-        return "MERGED", new_sha
-    except RuntimeError as exc:
-        msg = str(exc)
-        if "409" in msg or "Conflict" in msg or "merge conflict" in msg.lower():
-            return "CONFLICT", msg
-        return "ERROR", msg
-
-
 def main():
     source_token = os.environ.get("FLOPPYC_REPO_TOKEN", "")
     dest_token = os.environ.get("GITHUB_TOKEN", "")
     if not source_token or not dest_token:
         raise RuntimeError("BLOCKED_AUTH")
 
-    # Collect R3 SUCCESS SHAs across fleet
     success_shas = set()
     for peer in FLEET:
         for run in pages(f"/repos/{peer}/actions/workflows/floppyc-private-pilot.yml/runs", dest_token, 3):
@@ -111,7 +74,6 @@ def main():
 
     print(f"FC009_CERTIFIED_SHAS={len(success_shas)}")
 
-    # Find PLAN branches with certified tips
     branches = list(pages(f"/repos/{SOURCE}/branches", source_token, 10))
     plan_baselines = {}
     for b in branches:
@@ -131,51 +93,26 @@ def main():
             plan_baselines.setdefault(group, []).append((name, sha))
 
     notifications = []
-    merges_done = 0
-    conflicts = 0
-
     for group, baselines in plan_baselines.items():
         lines = PLAN_TO_LINES.get(group, [])
         for plan_name, plan_sha in baselines:
             print(f"FC009_BASELINE group={group} plan={plan_name} sha={plan_sha}")
-            for line_num in lines:
-                # Find matching LINE branch (line/N-*)
-                line_branch = None
-                for b in branches:
-                    if b["name"].startswith(f"line/{line_num}-"):
-                        line_branch = b["name"]
-                        break
-                if not line_branch:
-                    print(f"FC009_SKIP no branch for line/{line_num}-*")
-                    continue
+            line_list = ", ".join(f"line/{n}-*" for n in lines) if lines else "(none)"
+            msg = f"FC009: {plan_name} certified baseline {plan_sha}. LINE must realign: {line_list}"
+            print(f"FC009_NOTIFY {msg}")
+            notifications.append(msg)
 
-                status, detail = attempt_merge(source_token, line_branch, plan_sha, plan_name)
-                print(f"FC009_MERGE line={line_branch} plan={plan_sha} status={status} detail={detail[:120]}")
-                if status == "MERGED":
-                    merges_done += 1
-                    notifications.append(f"MERGED {line_branch} <- {plan_sha} ({plan_name}) new={detail}")
-                elif status == "CONFLICT":
-                    conflicts += 1
-                    notifications.append(f"CONFLICT {line_branch} <- {plan_sha} ({plan_name}) — owner must resolve")
-                elif status == "ALREADY_ALIGNED":
-                    notifications.append(f"ALIGNED {line_branch} already at {plan_sha}")
-                else:
-                    notifications.append(f"ERROR {line_branch}: {detail[:200]}")
-
-    # Post summary to issue #1
     if notifications and DEST in FLEET:
-        body = "FC009 v1.9 controlled alignment results:\n\n" + "\n".join(notifications)
-        body += f"\n\nMerges: {merges_done}  Conflicts: {conflicts}"
-        body += "\n\nFCP v1.9 — controlled PLAN→LINE merge. Conflicts returned to owner. No promotion."
+        body = "\n".join(notifications)
+        body += "\n\nFCP v1.9 — hierarchical alignment required. LINE owner realigns. No automatic merge."
         try:
             api("POST", f"/repos/{DEST}/issues/1/comments", dest_token, {"body": body})
             print(f"FC009_ISSUE_COMMENT_POSTED repo={DEST}")
         except Exception as exc:
             print(f"FC009_ISSUE_COMMENT_FAILED {type(exc).__name__}")
 
-    print(f"FC009_MERGES={merges_done}")
-    print(f"FC009_CONFLICTS={conflicts}")
-    print("FC009_STATUS=CONTROLLED_MERGE_ATTEMPTED")
+    print(f"FC009_NOTIFICATIONS={len(notifications)}")
+    print("FC009_STATUS=NOTIFY_ONLY_LINE_REALIGNS")
 
 
 if __name__ == "__main__":
