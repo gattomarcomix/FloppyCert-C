@@ -13,7 +13,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 360
     env:
-      PARENT_SHA: 3a549c3f5b2b5fcd9b36b62a6d9c7a6c85c7b1d3
+      PARENT_SHA: 3a549c680bf2a17d5fbd7bb770759eead3dc017f
       CANDIDATE_SHA: aaa5ffbcaee52e9ee51b0ac1abbda4e0bfdb2639
       R3_RUN_ID: "50918705344"
       R3_JOB_ID: "157181683948"
