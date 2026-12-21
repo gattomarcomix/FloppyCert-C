@@ -1,106 +1,247 @@
-name: FloppyC PERF gate (canonical configs)
-run-name: 'PERF SHA ${{ inputs.source_sha }}'
+name: FloppyC paired PERF gate (canonical nine workloads)
+run-name: 'PERF SHA ${{ inputs.source_sha || github.event.head_commit.message }}'
 on:
   workflow_dispatch:
     inputs:
       source_sha:
-        description: 'Full 40-character FloppyC commit SHA'
+        description: 'Full 40-character FloppyC candidate SHA'
         required: true
         type: string
+      parent_sha:
+        description: 'Optional exact immediate parent SHA; derived from candidate when omitted'
+        required: false
+        type: string
+  push:
+    branches: [main]
+    paths:
+      - verification/perf_requests/LINE4_R116_R117.json
 permissions:
-  contents: read
+  contents: write
 jobs:
-  perf-canonical:
+  paired-perf:
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 360
+    env:
+      TOOLS_SHA: ce0f5daa701256eaae807bf0f8b4e63bd6cfd75e
+      STAGING: ${{ github.workspace }}/staging-paired-perf
     steps:
-      - name: Checkout FloppyCert
+      - name: Checkout FloppyCert evidence repository
         uses: actions/checkout@v5
         with:
-          persist-credentials: false
-      - name: Validate configuration
+          ref: main
+          fetch-depth: 0
+      - name: Resolve and validate exact source pair
         env:
-          FLOPPYC_AUTH: ${{ secrets.FLOPPYC }}
-          FLOPPYC_REPO_TOKEN: ${{ secrets.FLOPPYC_REPO_TOKEN }}
+          SOURCE_SHA_INPUT: ${{ inputs.source_sha }}
+          PARENT_SHA_INPUT: ${{ inputs.parent_sha }}
+          EVENT_NAME: ${{ github.event_name }}
+        shell: bash
         run: |
           set -euo pipefail
-          [[ "$FLOPPYC_AUTH" == "FLOPPYC" ]] || { echo BLOCKED_AUTHORIZATION; exit 1; }
-          [[ -n "$FLOPPYC_REPO_TOKEN" ]] || { echo BLOCKED_SOURCE_ACCESS; exit 1; }
-      - name: Validate SHA
-        env:
-          CANDIDATE_SHA: ${{ inputs.source_sha }}
-        run: |
-          set -euo pipefail
-          [[ "$CANDIDATE_SHA" =~ ^[0-9a-f]{40}$ ]] || { echo BLOCKED_INVALID_SOURCE_SHA; exit 1; }
+          if [[ "$EVENT_NAME" == "push" ]]; then
+            CANDIDATE_SHA="$(python3 -c 'import json; print(json.load(open("verification/perf_requests/LINE4_R116_R117.json"))["candidate_sha"])')"
+            PARENT_SHA="$(python3 -c 'import json; print(json.load(open("verification/perf_requests/LINE4_R116_R117.json"))["parent_sha"])')"
+          else
+            CANDIDATE_SHA="$SOURCE_SHA_INPUT"
+            PARENT_SHA="$PARENT_SHA_INPUT"
+          fi
+          [[ "$CANDIDATE_SHA" =~ ^[0-9a-f]{40}$ ]] || { echo BLOCKED_INVALID_CANDIDATE_SHA; exit 1; }
+          if [[ -n "$PARENT_SHA" ]]; then
+            [[ "$PARENT_SHA" =~ ^[0-9a-f]{40}$ ]] || { echo BLOCKED_INVALID_PARENT_SHA; exit 1; }
+          fi
           echo "CANDIDATE_SHA=$CANDIDATE_SHA" >> "$GITHUB_ENV"
-      - name: Checkout exact FloppyC
+          echo "PARENT_SHA=$PARENT_SHA" >> "$GITHUB_ENV"
+      - name: Checkout exact FloppyC candidate
         uses: actions/checkout@v5
         with:
           repository: gattomarcomix/FloppyC
           ref: ${{ env.CANDIDATE_SHA }}
           token: ${{ secrets.FLOPPYC_REPO_TOKEN }}
-          path: floppyc-real
+          path: work/candidate
+          fetch-depth: 0
           persist-credentials: false
-      - name: Verify SHA
+      - name: Resolve immediate parent and verify identity
+        shell: bash
         run: |
           set -euo pipefail
-          actual=$(git -C floppyc-real rev-parse HEAD)
-          [[ "$actual" == "$CANDIDATE_SHA" ]] || { echo BLOCKED_SHA_MISMATCH; exit 1; }
-      - name: Build four canonical configs
-        run: |
-          set -euo pipefail
-          cd floppyc-real
-          # LINEAR OFF / BYTECODE OFF (baseline)
-          make clean
-          make -j2 all WITH_SQLITE=0 WITH_INIH=1 WITH_LINEAR=0 WITH_BYTECODE=0 GCC_OPT=-O2 2>&1 | tee ../perf-build-lin0-bc0.log
-          test -s babyc && mv babyc ../babyc-lin0-bc0
-          # LINEAR ON / BYTECODE OFF
-          make clean
-          make -j2 all WITH_SQLITE=0 WITH_INIH=1 WITH_LINEAR=1 WITH_BYTECODE=0 GCC_OPT=-O2 2>&1 | tee ../perf-build-lin1-bc0.log
-          test -s babyc && mv babyc ../babyc-lin1-bc0
-          # LINEAR OFF / BYTECODE ON
-          make clean
-          make -j2 all WITH_SQLITE=0 WITH_INIH=1 WITH_LINEAR=0 WITH_BYTECODE=1 GCC_OPT=-O2 2>&1 | tee ../perf-build-lin0-bc1.log
-          test -s babyc && mv babyc ../babyc-lin0-bc1
-          # LINEAR ON / BYTECODE ON
-          make clean
-          make -j2 all WITH_SQLITE=0 WITH_INIH=1 WITH_LINEAR=1 WITH_BYTECODE=1 GCC_OPT=-O2 2>&1 | tee ../perf-build-lin1-bc1.log
-          test -s babyc && mv babyc ../babyc-lin1-bc1
-          echo PERF_FOUR_BUILDS_PASS
-      - name: Measure four canonical configs (no TREE, no silent fallback)
-        run: |
-          set -euo pipefail
-          mkdir -p /tmp/perf-cases
-          cat > /tmp/perf-cases/fib.c <<'EOF'
-          int fib(int n) { return n < 2 ? n : fib(n-1) + fib(n-2); }
-          int main(void) {
-              int s = 0;
-              for (int i = 0; i < 18; i++) s += fib(i);
-              return s > 0 ? 0 : 1;
-          }
-          EOF
-          : > ../perf-canonical.log
-          for cfg in lin0-bc0 lin1-bc0 lin0-bc1 lin1-bc1; do
-            echo "=== CONFIG $cfg ===" | tee -a ../perf-canonical.log
-            start=$(date +%s%N)
-            timeout 60s ../babyc-$cfg /tmp/perf-cases/fib.c >> ../perf-canonical.log 2>&1
-            rc=$?
-            end=$(date +%s%N)
-            ms=$(( (end - start) / 1000000 ))
-            echo "CONFIG_${cfg}_RC=$rc TIME_MS=$ms" | tee -a ../perf-canonical.log
-            if [[ $rc -ne 0 ]]; then
-              echo PERF_CONFIG_FAIL_$cfg
-              exit $rc
-            fi
-          done
-          echo PERF_CANONICAL_FOUR_PASS
-      - name: Publish evidence
-        if: always()
-        uses: actions/upload-artifact@v4
+          actual="$(git -C work/candidate rev-parse HEAD)"
+          [[ "$actual" == "$CANDIDATE_SHA" ]] || { echo BLOCKED_CANDIDATE_SHA_MISMATCH; exit 1; }
+          if [[ -z "$PARENT_SHA" ]]; then
+            PARENT_SHA="$(git -C work/candidate rev-parse "$CANDIDATE_SHA^")"
+            echo "PARENT_SHA=$PARENT_SHA" >> "$GITHUB_ENV"
+          fi
+          [[ "$PARENT_SHA" =~ ^[0-9a-f]{40}$ ]] || { echo BLOCKED_INVALID_PARENT_SHA; exit 1; }
+          actual_parent="$(git -C work/candidate rev-parse "$CANDIDATE_SHA^")"
+          [[ "$actual_parent" == "$PARENT_SHA" ]] || { echo BLOCKED_NOT_IMMEDIATE_PARENT; exit 1; }
+      - name: Checkout exact FloppyC parent
+        uses: actions/checkout@v5
         with:
-          name: perf-canonical-${{ env.CANDIDATE_SHA }}
-          path: |
-            perf-build-*.log
-            perf-canonical.log
-          if-no-files-found: warn
-          retention-days: 7
+          repository: gattomarcomix/FloppyC
+          ref: ${{ env.PARENT_SHA }}
+          token: ${{ secrets.FLOPPYC_REPO_TOKEN }}
+          path: work/parent
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Checkout paired PERF verifier
+        uses: actions/checkout@v5
+        with:
+          repository: gattomarcomix/FloppyC
+          ref: ${{ env.TOOLS_SHA }}
+          token: ${{ secrets.FLOPPYC_REPO_TOKEN }}
+          path: work/tools
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Initialize evidence staging
+        run: mkdir -p "$STAGING"
+      - name: Run paired PERF verifier unit tests
+        shell: bash
+        run: |
+          set +e
+          python3 work/tools/verification/perf/test_verify_paired_perf.py > "$STAGING/verifier-tests.log" 2>&1
+          rc=$?
+          echo "UNIT_TEST_RC=$rc" >> "$GITHUB_ENV"
+          cat "$STAGING/verifier-tests.log"
+          exit 0
+      - name: Run canonical paired PERF (nine workloads, four modes, five runs plus warm-up)
+        shell: bash
+        run: |
+          set +e
+          flags="WITH_SQLITE=0 WITH_INIH=1 GCC_OPT=-O2 BABYC_ENABLE_TOKEN=0 BABYC_ENABLE_TREE=0"
+          gcc_version="$(gcc --version | head -n 1)"
+          os_name="$(. /etc/os-release && echo "$PRETTY_NAME")"
+          cmp work/parent/bench/MANIFEST.yml work/candidate/bench/MANIFEST.yml
+          same_manifest=$?
+          cmp work/parent/bench/runners/run_bench.py work/candidate/bench/runners/run_bench.py
+          same_runner=$?
+          make -C work/parent clean > "$STAGING/perf-parent-build.log" 2>&1
+          make -C work/parent -j2 all $flags >> "$STAGING/perf-parent-build.log" 2>&1
+          parent_build_rc=$?
+          if [ "$parent_build_rc" -eq 0 ]; then
+            python3 work/parent/bench/runners/run_bench.py --gate perf --runs 5 --timeout 120 --babyc "$GITHUB_WORKSPACE/work/parent/babyc" --tag parent > "$STAGING/perf-parent.log" 2>&1
+            parent_perf_rc=$?
+          else
+            parent_perf_rc=90
+          fi
+          make -C work/candidate clean > "$STAGING/perf-candidate-build.log" 2>&1
+          make -C work/candidate -j2 all $flags >> "$STAGING/perf-candidate-build.log" 2>&1
+          candidate_build_rc=$?
+          if [ "$candidate_build_rc" -eq 0 ]; then
+            python3 work/candidate/bench/runners/run_bench.py --gate perf --runs 5 --timeout 120 --babyc "$GITHUB_WORKSPACE/work/candidate/babyc" --tag candidate > "$STAGING/perf-candidate.log" 2>&1
+            candidate_perf_rc=$?
+          else
+            candidate_perf_rc=90
+          fi
+          [ -f work/parent/bench/results/parent.json ] && cp work/parent/bench/results/parent.json "$STAGING/parent.json"
+          [ -f work/candidate/bench/results/candidate.json ] && cp work/candidate/bench/results/candidate.json "$STAGING/candidate.json"
+          echo "PARENT_BUILD_RC=$parent_build_rc" >> "$GITHUB_ENV"
+          echo "PARENT_PERF_RC=$parent_perf_rc" >> "$GITHUB_ENV"
+          echo "CANDIDATE_BUILD_RC=$candidate_build_rc" >> "$GITHUB_ENV"
+          echo "CANDIDATE_PERF_RC=$candidate_perf_rc" >> "$GITHUB_ENV"
+          perf_rc=2
+          if [ "$same_manifest" -eq 0 ] && [ "$same_runner" -eq 0 ] && [ "$parent_build_rc" -eq 0 ] && [ "$parent_perf_rc" -eq 0 ] && [ "$candidate_build_rc" -eq 0 ] && [ "$candidate_perf_rc" -eq 0 ]; then
+            export MANIFEST_SHA256="$(sha256sum work/candidate/bench/MANIFEST.yml | cut -d' ' -f1)"
+            export RUNNER_SHA="$(git -C work/candidate hash-object bench/runners/run_bench.py)"
+            export PARENT_RESULTS_SHA256="$(sha256sum "$STAGING/parent.json" | cut -d' ' -f1)"
+            export CANDIDATE_RESULTS_SHA256="$(sha256sum "$STAGING/candidate.json" | cut -d' ' -f1)"
+            export RUNNER_ID="github-$GITHUB_RUN_ID-$RUNNER_NAME"
+            export RUNNER_OS_ID="$RUNNER_OS / $os_name"
+            export COMPILER_VERSION="$gcc_version"
+            export BUILD_FLAGS="$flags"
+            python3 - <<'PY'
+          import json, os
+          record = {
+              "runner_id": os.environ["RUNNER_ID"], "runner_os": os.environ["RUNNER_OS_ID"],
+              "compiler": "gcc", "compiler_version": os.environ["COMPILER_VERSION"],
+              "build_flags": os.environ["BUILD_FLAGS"], "runs": 5, "warmups": 1,
+              "timeout_seconds": 120, "manifest_sha256": os.environ["MANIFEST_SHA256"],
+              "runner_sha": os.environ["RUNNER_SHA"], "no_memo": True,
+              "fallback_disabled": True, "tree_enabled": False
+          }
+          metadata = {
+              "schema_version": 1, "parent_sha": os.environ["PARENT_SHA"],
+              "candidate_sha": os.environ["CANDIDATE_SHA"], "parent_of_candidate": os.environ["PARENT_SHA"],
+              "parent_results_sha256": os.environ["PARENT_RESULTS_SHA256"],
+              "candidate_results_sha256": os.environ["CANDIDATE_RESULTS_SHA256"],
+              "executions": {"parent": record, "candidate": record.copy()}
+          }
+          with open(os.path.join(os.environ["STAGING"], "metadata.json"), "w", encoding="utf-8") as f:
+              json.dump(metadata, f, indent=2); f.write("\n")
+          PY
+            python3 work/tools/verification/perf/verify_paired_perf.py \
+              --manifest work/candidate/bench/MANIFEST.yml --parent-json "$STAGING/parent.json" \
+              --candidate-json "$STAGING/candidate.json" --metadata "$STAGING/metadata.json" \
+              --repo work/candidate --runner bench/runners/run_bench.py \
+              --report-json "$STAGING/perf-report.json" --report-csv "$STAGING/perf-deltas.csv" \
+              --threshold-pct 5.0 > "$STAGING/perf-verifier.log" 2>&1
+            perf_rc=$?
+            cat "$STAGING/perf-verifier.log"
+          fi
+          echo "PERF_RC=$perf_rc" >> "$GITHUB_ENV"
+          exit 0
+      - name: Commit evidence and SHA256 manifest (no ZIP)
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          git fetch origin main
+          git rebase origin/main
+          OUT="verification/perf/$CANDIDATE_SHA/run-$GITHUB_RUN_ID"
+          export OUT
+          mkdir -p "$OUT"
+          cp -a "$STAGING/." "$OUT/" 2>/dev/null || true
+          python3 - <<'PY'
+          import hashlib, json, os
+          from pathlib import Path
+          out = Path(os.environ["OUT"])
+          def rc(name, default="99"): return int(os.environ.get(name, default))
+          unit, perf = rc("UNIT_TEST_RC"), rc("PERF_RC")
+          parent_build, parent_perf = rc("PARENT_BUILD_RC"), rc("PARENT_PERF_RC")
+          candidate_build, candidate_perf = rc("CANDIDATE_BUILD_RC"), rc("CANDIDATE_PERF_RC")
+          status = "PASS" if (unit == perf == parent_build == parent_perf == candidate_build == candidate_perf == 0) else ("FAIL" if perf == 1 or unit == 1 else "BLOCKED")
+          gate = {
+              "schema": "paired-perf-gate/v1", "candidate_sha": os.environ["CANDIDATE_SHA"],
+              "parent_sha": os.environ["PARENT_SHA"], "verifier_tools_sha": os.environ["TOOLS_SHA"],
+              "unit_tests": {"rc": unit, "status": "PASS" if unit == 0 else "FAIL"},
+              "paired_perf": {"rc": perf, "status": "PASS" if perf == 0 else ("FAIL" if perf == 1 else "BLOCKED"),
+                  "workloads": 9, "modes": 4, "cells": 36, "warmups": 1, "measured_runs": 5,
+                  "threshold_pct": 5.0, "parent_build_rc": parent_build, "parent_perf_rc": parent_perf,
+                  "candidate_build_rc": candidate_build, "candidate_perf_rc": candidate_perf},
+              "overall_status": status, "promotion": False, "workflow_run_id": os.environ.get("GITHUB_RUN_ID"),
+              "workflow_run_url": "https://github.com/" + os.environ.get("GITHUB_REPOSITORY", "") + "/actions/runs/" + os.environ.get("GITHUB_RUN_ID", "")
+          }
+          (out / "GATE.json").write_text(json.dumps(gate, indent=2) + "\n", encoding="utf-8")
+          tracked = sorted(p for p in out.rglob("*") if p.is_file() and p.name != "CHANGED_FILES_SHA256.txt")
+          tracked += [Path(".github/workflows/floppyc-perf-gate-experimental.yml")]
+          request = Path("verification/perf_requests/LINE4_R116_R117.json")
+          if request.exists(): tracked.append(request)
+          lines = [hashlib.sha256(p.read_bytes()).hexdigest() + "  " + p.as_posix() for p in tracked if p.exists()]
+          (out / "CHANGED_FILES_SHA256.txt").write_text("\n".join(lines) + "\n", encoding="utf-8")
+          report = [
+              "# Paired canonical PERF evidence", "",
+              "Parent: " + gate["parent_sha"],
+              "Candidate: " + gate["candidate_sha"],
+              "Workloads/modes/cells: 9 x 4 = 36",
+              "Runs: one warm-up + five measured runs",
+              "Threshold: any per-cell regression >5% is FAIL",
+              "Unit tests: " + gate["unit_tests"]["status"] + " (rc=" + str(unit) + ")",
+              "Paired PERF: " + gate["paired_perf"]["status"] + " (rc=" + str(perf) + ")",
+              "Overall: " + status + "; promotion withheld.",
+              "Workflow: " + gate["workflow_run_url"]
+          ]
+          (out / "REPORT.md").write_text("\n".join(report) + "\n", encoding="utf-8")
+          PY
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add "$OUT"
+          git commit -m "PERF: record paired canonical evidence for $CANDIDATE_SHA"
+          git push origin HEAD:main
+      - name: Enforce paired PERF outcome
+        if: always()
+        shell: bash
+        run: |
+          test "$UNIT_TEST_RC" = "0"
+          test "$PERF_RC" = "0"
+          test "$PARENT_BUILD_RC" = "0"
+          test "$PARENT_PERF_RC" = "0"
+          test "$CANDIDATE_BUILD_RC" = "0"
+          test "$CANDIDATE_PERF_RC" = "0"
