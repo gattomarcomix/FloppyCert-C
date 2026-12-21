@@ -13,6 +13,7 @@ import urllib.parse
 import urllib.request
 
 from fc002_registry import registry
+from fc009_hierarchical import load_designations
 
 SOURCE = "gattomarcomix/FloppyC"
 HUB = "gattomarcomix/FloppyCert"
@@ -133,16 +134,15 @@ def decision(runs, token):
 
 
 
-# Canonical LINE -> PLAN group mapping for alignment enforcement
-LINE_TO_GROUP = {
-    "1": "A", "2": "A", "4": "A",
-    "3": "B", "5": "B", "6": "B",
-}
-
-def line_group(name):
-    for n, g in LINE_TO_GROUP.items():
-        if name.startswith(f"line/{n}-"):
-            return g
+def line_designation(name, designations):
+    """Return the single explicitly designated PLAN baseline for a LINE, if any."""
+    match = re.match(r"^line/([1-7])-", name)
+    if not match:
+        return None
+    line_id = match.group(1)
+    for plan_name, item in designations.items():
+        if line_id in item["lines"]:
+            return plan_name, item["sha"]
     return None
 
 def is_aligned(source_token, line_sha, plan_sha):
@@ -172,22 +172,15 @@ def main():
     if not source_token or not dest_token:
         raise RuntimeError("BLOCKED_AUTH: FLOPPYC_REPO_TOKEN or GITHUB_TOKEN absent")
 
+    designations = load_designations()
+    print(f"FC009_DESIGNATED_PLANS={len(designations)}")
+
     branches = [
         b for b in pages(f"/repos/{SOURCE}/branches", source_token, 20)
         if eligible(b["name"])
     ]
     branches.sort(key=lambda b: priority(b["name"]))
     print(f"FEDERATED_BRANCHES_FOUND={len(branches)}")
-    # Build map of certified PLAN baseline SHA per group (latest R3 success)
-    # Per-PLAN baselines (do not collapse 001.A and 001.B into one group key)
-    plan_baseline = {}  # plan_name -> sha
-    for b in branches:
-        n = b["name"]
-        s = b["commit"]["sha"]
-        if n.startswith("plan/001-"):
-            plan_baseline[n] = s
-    print(f"PLAN_BASELINES={plan_baseline}")
-
 
 
     if DEST not in FLEET:
@@ -287,34 +280,33 @@ def main():
             print(f"RETRY_ACCEPTED sha={sha} run_id={rid}")
             continue
         
-        # Alignment enforcement: LINE must contain a qualified PLAN baseline of its group
-        lg = line_group(name)
-        if lg:
-            group_plans = [ps for pn, ps in plan_baseline.items()
-                           if (lg == "A" and (pn.startswith("plan/001-a") or pn.startswith("plan/001-b")))
-                           or (lg == "C" and (pn.startswith("plan/001-c") or pn.startswith("plan/001-d")))]
-            # A LINE is aligned if it contains at least one PLAN tip of its group
-            aligned = any(is_aligned(source_token, sha, ps) for ps in group_plans) if group_plans else True
-            if not aligned:
-                psha = group_plans[0] if group_plans else "none"
-                print(f"ALIGNMENT_FAIL branch={name} sha={sha} required_plan={psha} group={lg}")
-                # Emit a motivated FAIL visible to the LINE
+        # Enforce alignment only against an explicit LINE-0 designation.
+        # An absent designation is NOT replaced by a live PLAN branch tip.
+        designation = line_designation(name, designations)
+        if designation:
+            plan_name, plan_sha = designation
+            if not is_aligned(source_token, sha, plan_sha):
+                print(f"ALIGNMENT_FAIL branch={name} sha={sha} required_plan={plan_sha} plan={plan_name}")
                 fail_body = (
                     f"ALIGNMENT_FAIL\n"
                     f"branch: {name}\n"
                     f"sha: {sha}\n"
-                    f"required_plan_sha: {psha}\n"
-                    f"group: {lg}\n"
-                    f"reason: LINE is not aligned to its reference PLAN baseline. "
+                    f"required_plan: {plan_name}\n"
+                    f"required_plan_sha: {plan_sha}\n"
+                    f"reason: LINE is not aligned to the explicitly designated PLAN baseline. "
                     f"R3 certification is blocked until the LINE realigns.\n"
-                    f"FCP v1.9 — hierarchical alignment is mandatory."
+                    f"FCP v1.7 — hierarchical alignment is mandatory."
                 )
                 try:
                     api("POST", f"/repos/{DEST}/issues/1/comments", dest_token, {"body": fail_body})
-                    print(f"ALIGNMENT_FAIL_NOTIFIED branch={name}")
+                    print(f"ALIGNMENT_FAIL_NOTIFIED branch={name} plan={plan_name}")
                 except Exception as exc:
-                    print(f"ALIGNMENT_FAIL_NOTIFY_ERROR {type(exc).__name__}")
+                    print(f"ALIGNMENT_FAIL_NOTIFY_ERROR {type(exc).__name__}", file=sys.stderr)
+                    raise RuntimeError("ALIGNMENT_FAIL_NOTIFY_FAILED") from exc
                 continue
+        else:
+            print(f"ALIGNMENT_UNDESIGNATED branch={name} reason=NO_QUALIFIED_PLAN_BASELINE")
+
 
         api(
             "POST",
