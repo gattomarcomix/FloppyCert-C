@@ -45,9 +45,9 @@ class PollerTest(unittest.TestCase):
     def simulate(self, live, expected_posts=4):
         branches = [
             dict(name="ci/group-c-abi-ffi", commit=dict(sha="a" * 40)),
-            dict(name="plan/001-c-abi-ffi", commit=dict(sha="b" * 40)),
-            dict(name="plan/001-d-certification", commit=dict(sha="c" * 40)),
-            dict(name="ci/fci-c-checkpoint", commit=dict(sha="d" * 40)),
+            dict(name="ci/fci-c-b", commit=dict(sha="b" * 40)),
+            dict(name="ci/fci-c-c", commit=dict(sha="c" * 40)),
+            dict(name="ci/fci-c-d", commit=dict(sha="d" * 40)),
         ]
         posts = []
 
