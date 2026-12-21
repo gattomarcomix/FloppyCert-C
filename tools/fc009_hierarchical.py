@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""FC009: detect certified PLAN baselines and notify subordinate LINEs.
+"""FC009: detect certified PLAN baselines and issue a binding realignment order.
 
-Notification only. The LINE owner is responsible for realigning.
+The notification is a binding order: the LINE must realign on its next turn.
 No merges are performed from this public runner.
 """
 import json
@@ -36,7 +36,7 @@ def api(method, url, token, body=None):
             "Accept": "application/vnd.github+json",
             "Authorization": "Bearer " + token,
             "X-GitHub-Api-Version": "2022-11-28",
-            "User-Agent": "FloppyCert-FC009-notify",
+            "User-Agent": "FloppyCert-FC009-binding",
             **({"Content-Type": "application/json"} if data is not None else {}),
         },
     )
@@ -98,13 +98,17 @@ def main():
         for plan_name, plan_sha in baselines:
             print(f"FC009_BASELINE group={group} plan={plan_name} sha={plan_sha}")
             line_list = ", ".join(f"line/{n}-*" for n in lines) if lines else "(none)"
-            msg = f"FC009: {plan_name} certified baseline {plan_sha}. LINE must realign: {line_list}"
-            print(f"FC009_NOTIFY {msg}")
+            msg = (
+                f"FC009 BINDING ORDER: {plan_name} certified baseline {plan_sha}.\n"
+                f"LINE {line_list} MUST realign on its next turn.\n"
+                f"Failure to realign before the next productive commit is a protocol violation."
+            )
+            print(f"FC009_NOTIFY {msg.replace(chr(10), ' | ')}")
             notifications.append(msg)
 
     if notifications and DEST in FLEET:
-        body = "\n".join(notifications)
-        body += "\n\nFCP v1.9 — hierarchical alignment required. LINE owner realigns. No automatic merge."
+        body = "\n\n".join(notifications)
+        body += "\n\n---\nFCP v1.9 — hierarchical alignment is mandatory. This notice is a binding order. LINE owner realigns. No automatic merge."
         try:
             api("POST", f"/repos/{DEST}/issues/1/comments", dest_token, {"body": body})
             print(f"FC009_ISSUE_COMMENT_POSTED repo={DEST}")
@@ -112,7 +116,7 @@ def main():
             print(f"FC009_ISSUE_COMMENT_FAILED {type(exc).__name__}")
 
     print(f"FC009_NOTIFICATIONS={len(notifications)}")
-    print("FC009_STATUS=NOTIFY_ONLY_LINE_REALIGNS")
+    print("FC009_STATUS=BINDING_ORDER_ISSUED")
 
 
 if __name__ == "__main__":
