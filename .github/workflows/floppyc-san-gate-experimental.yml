@@ -1,0 +1,121 @@
+name: FloppyC SAN gate (experimental reduced)
+run-name: 'SAN SHA ${{ inputs.source_sha }}'
+on:
+  workflow_dispatch:
+    inputs:
+      source_sha:
+        description: 'Full 40-character FloppyC commit SHA'
+        required: true
+        type: string
+permissions:
+  contents: read
+jobs:
+  san-reduced:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout FloppyCert
+        uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Validate configuration
+        env:
+          FLOPPYC_AUTH: ${{ secrets.FLOPPYC }}
+          FLOPPYC_REPO_TOKEN: ${{ secrets.FLOPPYC_REPO_TOKEN }}
+        run: |
+          set -euo pipefail
+          [[ "$FLOPPYC_AUTH" == "FLOPPYC" ]] || { echo BLOCKED_AUTHORIZATION; exit 1; }
+          [[ -n "$FLOPPYC_REPO_TOKEN" ]] || { echo BLOCKED_SOURCE_ACCESS; exit 1; }
+      - name: Validate SHA
+        env:
+          CANDIDATE_SHA: ${{ inputs.source_sha }}
+        run: |
+          set -euo pipefail
+          [[ "$CANDIDATE_SHA" =~ ^[0-9a-f]{40}$ ]] || { echo BLOCKED_INVALID_SOURCE_SHA; exit 1; }
+          echo "CANDIDATE_SHA=$CANDIDATE_SHA" >> "$GITHUB_ENV"
+      - name: Checkout exact FloppyC
+        uses: actions/checkout@v5
+        with:
+          repository: gattomarcomix/FloppyC
+          ref: ${{ env.CANDIDATE_SHA }}
+          token: ${{ secrets.FLOPPYC_REPO_TOKEN }}
+          path: floppyc-real
+          persist-credentials: false
+      - name: Verify SHA
+        run: |
+          set -euo pipefail
+          actual=$(git -C floppyc-real rev-parse HEAD)
+          [[ "$actual" == "$CANDIDATE_SHA" ]] || { echo BLOCKED_SHA_MISMATCH; exit 1; }
+      - name: SAN build (ASan+UBSan, reduced)
+        run: |
+          set -euo pipefail
+          cd floppyc-real
+          make clean
+          make -j2 all WITH_SQLITE=0 WITH_INIH=1 \
+            CC='gcc -fsanitize=address,undefined -fno-omit-frame-pointer -fno-sanitize-recover=all' \
+            GCC_OPT='-O1 -g' 2>&1 | tee ../san-build.log
+          test -s babyc
+          echo SAN_BUILD_PASS
+      - name: Expanded smoke under sanitizers (3 cases)
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/san-smoke
+          # Case 1: recursion
+          cat > /tmp/san-smoke/fib.c <<'EOF'
+          int fib(int n) {
+              if (n < 2) return n;
+              return fib(n - 1) + fib(n - 2);
+          }
+          int main(void) {
+              int s = 0;
+              int i;
+              for (i = 0; i < 12; i++)
+                  s += fib(i);
+              return (s > 0) ? 0 : 1;
+          }
+          EOF
+          # Case 2: array + loop
+          cat > /tmp/san-smoke/sum.c <<'EOF'
+          int main(void) {
+              int a[8];
+              int i, s = 0;
+              for (i = 0; i < 8; i++)
+                  a[i] = i * 2;
+              for (i = 0; i < 8; i++)
+                  s += a[i];
+              return (s == 56) ? 0 : 1;
+          }
+          EOF
+          # Case 3: simple pointer arithmetic
+          cat > /tmp/san-smoke/ptr.c <<'EOF'
+          int main(void) {
+              int x = 42;
+              int *p = &x;
+              return (*p == 42) ? 0 : 1;
+          }
+          EOF
+          cd floppyc-real
+          export ASAN_OPTIONS=detect_leaks=1:halt_on_error=1:abort_on_error=1
+          export UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1:abort_on_error=1
+          : > ../san-smoke.log
+          for f in fib sum ptr; do
+            echo "=== CASE $f ===" | tee -a ../san-smoke.log
+            timeout 45s ./babyc /tmp/san-smoke/$f.c >> ../san-smoke.log 2>&1
+            rc=$?
+            echo "CASE_${f}_RC=$rc" | tee -a ../san-smoke.log
+            if [[ $rc -ne 0 ]]; then
+              echo SAN_SMOKE_FAIL
+              exit $rc
+            fi
+          done
+          echo SAN_SMOKE_PASS_3CASES
+      - name: Publish evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: san-experimental-${{ env.CANDIDATE_SHA }}
+          path: |
+            san-build.log
+            san-smoke.log
+          if-no-files-found: warn
+          retention-days: 7
