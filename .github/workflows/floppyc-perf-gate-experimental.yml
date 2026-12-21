@@ -1,0 +1,96 @@
+name: FloppyC PERF gate (experimental recording)
+run-name: 'PERF SHA ${{ inputs.source_sha }}'
+on:
+  workflow_dispatch:
+    inputs:
+      source_sha:
+        description: 'Full 40-character FloppyC commit SHA'
+        required: true
+        type: string
+permissions:
+  contents: read
+jobs:
+  perf-recording:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - name: Checkout FloppyCert
+        uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Validate configuration
+        env:
+          FLOPPYC_AUTH: ${{ secrets.FLOPPYC }}
+          FLOPPYC_REPO_TOKEN: ${{ secrets.FLOPPYC_REPO_TOKEN }}
+        run: |
+          set -euo pipefail
+          [[ "$FLOPPYC_AUTH" == "FLOPPYC" ]] || { echo BLOCKED_AUTHORIZATION; exit 1; }
+          [[ -n "$FLOPPYC_REPO_TOKEN" ]] || { echo BLOCKED_SOURCE_ACCESS; exit 1; }
+      - name: Validate SHA
+        env:
+          CANDIDATE_SHA: ${{ inputs.source_sha }}
+        run: |
+          set -euo pipefail
+          [[ "$CANDIDATE_SHA" =~ ^[0-9a-f]{40}$ ]] || { echo BLOCKED_INVALID_SOURCE_SHA; exit 1; }
+          echo "CANDIDATE_SHA=$CANDIDATE_SHA" >> "$GITHUB_ENV"
+      - name: Checkout exact FloppyC
+        uses: actions/checkout@v5
+        with:
+          repository: gattomarcomix/FloppyC
+          ref: ${{ env.CANDIDATE_SHA }}
+          token: ${{ secrets.FLOPPYC_REPO_TOKEN }}
+          path: floppyc-real
+          persist-credentials: false
+      - name: Verify SHA
+        run: |
+          set -euo pipefail
+          actual=$(git -C floppyc-real rev-parse HEAD)
+          [[ "$actual" == "$CANDIDATE_SHA" ]] || { echo BLOCKED_SHA_MISMATCH; exit 1; }
+      - name: Release build
+        run: |
+          set -euo pipefail
+          cd floppyc-real
+          make clean
+          make -j2 all WITH_SQLITE=0 WITH_INIH=1 GCC_OPT=-O2 2>&1 | tee ../perf-build.log
+          test -s babyc
+          echo PERF_BUILD_PASS
+      - name: Minimal embedded micro (always available)
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/perf-micro
+          cat > /tmp/perf-micro/fib.c <<'EOF'
+          int fib(int n) { return n < 2 ? n : fib(n-1) + fib(n-2); }
+          int main(void) {
+              int s = 0;
+              for (int i = 0; i < 20; i++) s += fib(i);
+              return s > 0 ? 0 : 1;
+          }
+          EOF
+          cd floppyc-real
+          timeout 30s ./babyc /tmp/perf-micro/fib.c > ../embedded-micro.log 2>&1 || true
+          echo EMBEDDED_MICRO_DONE >> ../embedded-micro.log
+      - name: Run perf_gate (recording only; missing external benches non-fatal)
+        run: |
+          set -euo pipefail
+          cd floppyc-real
+          set +e
+          BABYC="$(pwd)/babyc" python3 tools/perf_gate.py --runs 1 --no-python --no-micro 2>&1 | tee ../perf-output.log
+          rc=${PIPESTATUS[0]}
+          set -e
+          if [[ $rc -eq 2 ]]; then
+            echo "PERF_EXTERNAL_BENCHES_MISSING (expected in CI checkout)" | tee -a ../perf-output.log
+            rc=0
+          fi
+          exit $rc
+          echo PERF_RECORDING_DONE
+      - name: Publish evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: perf-experimental-${{ env.CANDIDATE_SHA }}
+          path: |
+            perf-build.log
+            perf-output.log
+            embedded-micro.log
+          if-no-files-found: warn
+          retention-days: 7
