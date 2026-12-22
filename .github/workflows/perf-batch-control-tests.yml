@@ -1,0 +1,24 @@
+name: PERF batch-control unit tests
+on:
+  push:
+    branches:
+      - plan-002c/perf-aa-batch
+    paths:
+      - tools/perf_batch_control.py
+      - tools/test_perf_batch_control.py
+      - .github/workflows/perf-batch-control-tests.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  unit-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Run PERF batch-control tests
+        run: python3 -m unittest discover -s tools -p 'test_perf_batch_control.py' -v
+      - name: Verify optimized Python mode
+        run: python3 -O -m unittest discover -s tools -p 'test_perf_batch_control.py' -v
