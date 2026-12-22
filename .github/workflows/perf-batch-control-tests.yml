@@ -7,6 +7,8 @@ on:
       - tools/run_diagnostic_batched_perf.py
       - tools/perf_batch_control.py
       - tools/test_perf_batch_control.py
+      - tools/verify_diagnostic_pair.py
+      - tools/test_verify_diagnostic_pair.py
       - .github/workflows/perf-batch-control-tests.yml
   workflow_dispatch:
 permissions:
@@ -21,8 +23,10 @@ jobs:
           python-version: "3.12"
       - name: Run PERF batch-control tests
         run: python3 -m unittest discover -s tools -p 'test_perf_batch_control.py' -v
+      - name: Verify evidence verifier
+        run: python3 -m unittest discover -s tools -p 'test_verify_diagnostic_pair.py' -v
       - name: Verify optimized Python mode
-        run: python3 -O -m unittest discover -s tools -p 'test_perf_batch_control.py' -v
+        run: python3 -O -m unittest discover -s tools -p 'test_perf_batch_control.py' -v && python3 -O -m unittest discover -s tools -p 'test_verify_diagnostic_pair.py' -v
   diagnostic-ci-c049:
     if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
