@@ -1,0 +1,5 @@
+{
+  "candidate_sha": "fd198577d2ebac40d05913d672fdfe0b85a5d6d5",
+  "parent_sha": "bc566d1bf83cbcfd5ea190b5ff12faeac3081e09",
+  "reason": "FCP v1.7 mandatory paired PERF gate for CI-C035; exact source pair."
+}
