@@ -3,5 +3,8 @@
   "parent_sha": "1dff8f8c84f91a9138443130e54109bfad740238",
   "reason": "PLAN 001.C corrective revert of the PERF-failing unqualified host-call predicate hoist",
   "gate": "paired-perf",
-  "threshold_pct": 5
+  "threshold_pct": 5,
+  "tools_sha": "d932c912a6bccc1cc408644a9415aedfebdcca30",
+  "measurement_contract": "interleaved-balanced-paired-v1",
+  "request_revision": 2
 }
