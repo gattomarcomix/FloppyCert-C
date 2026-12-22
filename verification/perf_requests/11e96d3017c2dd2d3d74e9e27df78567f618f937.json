@@ -1,0 +1,10 @@
+{
+  "candidate_sha": "11e96d3017c2dd2d3d74e9e27df78567f618f937",
+  "parent_sha": "feaaa02202bc68ddf97c8367de7e4a999b106303",
+  "reason": "PLAN 002.C CI-C049 exact candidate paired PERF after verifier fixes; historical PERF HARD FAIL remains binding",
+  "gate": "paired-perf",
+  "threshold_pct": 5,
+  "tools_sha": "b98ba60e812fc6afb7e6e77776eba67e615867eb",
+  "measurement_contract": "interleaved-balanced-paired-v1",
+  "request_revision": 1
+}
