@@ -81,6 +81,17 @@ def run(parent_root: Path, candidate_root: Path, parent_bin: Path, candidate_bin
             a, b = invoke("parent"), invoke("candidate")
             plan = calibrate_iterations(a, b, expected, target_s=1.25)
             count = plan["iterations"]
+            estimated_calls = 6 + 20 * count
+            estimated_seconds = (
+                15 * count * statistics.median(plan["pilot_a_s"])
+                + 5 * count * statistics.median(plan["pilot_b_s"])
+            )
+            print(
+                f"DIAGNOSTIC_PLAN case={cid} mode={mode} iterations_per_batch={count} "
+                f"estimated_subprocess_calls={estimated_calls} "
+                f"estimated_seconds={estimated_seconds:.3f}",
+                flush=True,
+            )
             aa = run_aa_control(a, count, expected)
             paired = run_paired_batches(a, b, count, expected)
             for row, side in ((prow, "a"), (crow, "b")):
@@ -93,6 +104,8 @@ def run(parent_root: Path, candidate_root: Path, parent_bin: Path, candidate_bin
                 row["warmup_order"][mode] = warm
             schedule["cases"][cid][mode] = {
                 "calibration": plan, "aa": aa, "paired_batches": paired,
+                "estimated_subprocess_calls": estimated_calls,
+                "estimated_seconds": estimated_seconds,
                 "warmup_order": warm, "diagnostic_only": True}
         parent_rows.append(prow)
         candidate_rows.append(crow)
