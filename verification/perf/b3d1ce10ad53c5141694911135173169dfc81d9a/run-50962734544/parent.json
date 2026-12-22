@@ -1,0 +1,147 @@
+{
+  "columns": [
+    "linear_no_accel",
+    "linear_accel",
+    "bytecode_no_accel",
+    "bytecode_accel",
+    "python",
+    "gcc"
+  ],
+  "cases": [
+    {
+      "id": "classic.collatz",
+      "path": "cases/classic/collatz.c",
+      "times": {
+        "gcc": 0.0011536620000072162,
+        "python": 0.0517741970000003,
+        "linear_no_accel": 0.06370778499999119,
+        "linear_accel": 0.0634012929999983,
+        "bytecode_no_accel": 0.08219730700000127,
+        "bytecode_accel": 0.08031539899999984
+      },
+      "status": "OK",
+      "output": "658436 261",
+      "error": ""
+    },
+    {
+      "id": "classic.crc",
+      "path": "cases/classic/crc.c",
+      "times": {
+        "gcc": 0.0005636100000003808,
+        "python": 0.01236927600000115,
+        "linear_no_accel": 0.008407198000000449,
+        "linear_accel": 0.006637718999996878,
+        "bytecode_no_accel": 0.016758134999989238,
+        "bytecode_accel": 0.018140618999993308
+      },
+      "status": "OK",
+      "output": "1017892610",
+      "error": ""
+    },
+    {
+      "id": "classic.fib_rec",
+      "path": "cases/classic/fib_rec.c",
+      "times": {
+        "gcc": 0.0005126930000045604,
+        "python": 0.01246227199999339,
+        "linear_no_accel": 0.0246155180000045,
+        "linear_accel": 0.002578597999999488,
+        "bytecode_no_accel": 0.12036446900000897,
+        "bytecode_accel": 0.002608773999995151
+      },
+      "status": "OK",
+      "output": "75025",
+      "error": ""
+    },
+    {
+      "id": "classic.fib_rec_count",
+      "path": "cases/classic/fib_rec_count.c",
+      "times": {
+        "gcc": 0.0005434990000026119,
+        "python": 0.016686771999999905,
+        "linear_no_accel": 0.027524884999991173,
+        "linear_accel": 0.026005674000003864,
+        "bytecode_no_accel": 0.12539833099999953,
+        "bytecode_accel": 0.1315086139999977
+      },
+      "status": "OK",
+      "output": "75025\n242785",
+      "error": ""
+    },
+    {
+      "id": "classic.isort",
+      "path": "cases/classic/isort.c",
+      "times": {
+        "gcc": 0.0005531740000037644,
+        "python": 0.03669155800000112,
+        "linear_no_accel": 0.029943361999997364,
+        "linear_accel": 0.0314262880000058,
+        "bytecode_no_accel": 0.0891223990000043,
+        "bytecode_accel": 0.08807281699999692
+      },
+      "status": "OK",
+      "output": "8 65515 652681",
+      "error": ""
+    },
+    {
+      "id": "classic.matmul",
+      "path": "cases/classic/matmul.c",
+      "times": {
+        "gcc": 0.0005014460000012377,
+        "python": 0.03151368999999704,
+        "linear_no_accel": 0.04303911899999946,
+        "linear_accel": 0.04251385599999935,
+        "bytecode_no_accel": 0.10140367500000025,
+        "bytecode_accel": 0.10253779299999621
+      },
+      "status": "OK",
+      "output": "295327",
+      "error": ""
+    },
+    {
+      "id": "classic.sieve",
+      "path": "cases/classic/sieve.c",
+      "times": {
+        "gcc": 0.0010275759999984757,
+        "python": 0.06181604600000412,
+        "linear_no_accel": 0.10938319000000263,
+        "linear_accel": 0.09349067300000513,
+        "bytecode_no_accel": 0.2311707479999967,
+        "bytecode_accel": 0.23295839700000442
+      },
+      "status": "OK",
+      "output": "41538",
+      "error": ""
+    },
+    {
+      "id": "classic.structs",
+      "path": "cases/classic/structs.c",
+      "times": {
+        "gcc": 0.0006267959999917139,
+        "python": 0.030109172000010176,
+        "linear_no_accel": 0.06417084800000339,
+        "linear_accel": 0.0676310409999985,
+        "bytecode_no_accel": 0.11173694700001136,
+        "bytecode_accel": 0.11400653100000113
+      },
+      "status": "OK",
+      "output": "894781",
+      "error": ""
+    },
+    {
+      "id": "classic.tri",
+      "path": "cases/classic/tri.c",
+      "times": {
+        "gcc": 0.000449999000011303,
+        "python": 0.017502665999998612,
+        "linear_no_accel": 0.049303280000003724,
+        "linear_accel": 0.0027915030000116303,
+        "bytecode_no_accel": 0.22773147600000243,
+        "bytecode_accel": 0.003766658000003531
+      },
+      "status": "OK",
+      "output": "55667",
+      "error": ""
+    }
+  ]
+}
