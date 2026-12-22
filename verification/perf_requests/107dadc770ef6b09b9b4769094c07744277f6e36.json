@@ -1,0 +1,6 @@
+{
+  "candidate_sha": "107dadc770ef6b09b9b4769094c07744277f6e36",
+  "parent_sha": "0a663e440b259134546bb1be36b8f26d471e5abd",
+  "tools_sha": "b98ba60e812fc6afb7e6e77776eba67e615867eb",
+  "reason": "FCP v1.10 binding corrective PERF rerun for LINE7 historical FAIL ef5b2e6c0b55df0e4409ca923dfaf238889b79f3 / run 50962253175. DOC-106 hardens diagnostic batch equal-iteration/raw-sample integrity; no C runtime, benchmark corpus, .expect or sqlite3.c changed. Exact immediate parent/candidate pair; strict per-cell >5% threshold; do not waive historical FAIL unless this new SHA obtains PASS on same gate."
+}
