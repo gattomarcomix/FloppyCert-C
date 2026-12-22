@@ -39,14 +39,17 @@ jobs:
         run: |
           set -euo pipefail
           if [[ "$EVENT_NAME" == "push" ]]; then
-            mapfile -t request_files < <(git show --format= --name-only "$GITHUB_SHA" | awk '/^verification\/perf_requests\/.*[.]json$/ {print}')
+            mapfile -t request_files < <(git show --format= --name-only -m "$GITHUB_SHA" | awk '/^verification\/perf_requests\/.*[.]json$/ {print}')
             [[ "${#request_files[@]}" -eq 1 ]] || { echo BLOCKED_EXPECT_EXACTLY_ONE_PERF_REQUEST_FILE; exit 1; }
             python3 - "${request_files[0]}" >> "$GITHUB_ENV" <<'PY'
-          import json, re, sys
+          import json, os, re, sys
           from pathlib import Path
           request = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
           candidate = request.get("candidate_sha", "")
           parent = request.get("parent_sha", "")
+          tools_sha = request.get("tools_sha", "")
+          if tools_sha != os.environ.get("TOOLS_SHA"):
+              raise SystemExit("BLOCKED_REQUEST_TOOLS_SHA_MISMATCH")
           if not isinstance(candidate, str) or not re.fullmatch(r"[0-9a-f]{40}", candidate):
               raise SystemExit("BLOCKED_INVALID_REQUEST_CANDIDATE_SHA")
           if parent and (not isinstance(parent, str) or not re.fullmatch(r"[0-9a-f]{40}", parent)):
