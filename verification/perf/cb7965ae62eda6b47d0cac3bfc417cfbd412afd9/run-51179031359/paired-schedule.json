@@ -1,0 +1,493 @@
+{
+  "seed": 51179031359,
+  "warmups": 1,
+  "measured_runs": 5,
+  "cases": {
+    "classic.collatz": {
+      "linear_no_accel": {
+        "warmup_order": [
+          "parent",
+          "candidate"
+        ],
+        "measured_pair_order": [
+          "parent_first",
+          "parent_first",
+          "candidate_first",
+          "parent_first",
+          "candidate_first"
+        ]
+      },
+      "linear_accel": {
+        "warmup_order": [
+          "parent",
+          "candidate"
+        ],
+        "measured_pair_order": [
+          "parent_first",
+          "parent_first",
+          "parent_first",
+          "candidate_first",
+          "candidate_first"
+        ]
+      },
+      "bytecode_no_accel": {
+        "warmup_order": [
+          "parent",
+          "candidate"
+        ],
+        "measured_pair_order": [
+          "candidate_first",
+          "parent_first",
+          "parent_first",
+          "parent_first",
+          "candidate_first"
+        ]
+      },
+      "bytecode_accel": {
+        "warmup_order": [
+          "parent",
+          "candidate"
+        ],
+        "measured_pair_order": [
+          "parent_first",
+          "candidate_first",
+          "parent_first",
+          "candidate_first",
+          "parent_first"
+        ]
+      }
+    },
+    "classic.crc": {
+      "linear_no_accel": {
+        "warmup_order": [
+          "parent",
+          "candidate"
+        ],
+        "measured_pair_order": [
+          "candidate_first",
+          "candidate_first",
+          "parent_first",
+          "parent_first",
+          "parent_first"
+        ]
+      },
+      "linear_accel": {
+        "warmup_order": [
+          "parent",
+          "candidate"
+        ],
+        "measured_pair_order": [
+          "candidate_first",
+          "parent_first",
+          "candidate_first",
+          "parent_first",
+          "parent_first"
+        ]
+      },
+      "bytecode_no_accel": {
+        "warmup_order": [
+          "candidate",
+          "parent"
+        ],
+        "measured_pair_order": [
+          "parent_first",
+          "parent_first",
+          "candidate_first",
+          "parent_first",
+          "candidate_first"
+        ]
+      },
+      "bytecode_accel": {
+        "warmup_order": [
+          "parent",
+          "candidate"
+        ],
+        "measured_pair_order": [
+          "parent_first",
+          "parent_first",
+          "parent_first",
+          "candidate_first",
+          "candidate_first"
+        ]
+      }
+    },
+    "classic.fib_rec": {
+      "linear_no_accel": {
+        "warmup_order": [
+          "parent",
+          "candidate"
+        ],
+        "measured_pair_order": [
+          "candidate_first",
+          "parent_first",
+          "parent_first",
+          "candidate_first",
+          "parent_first"
+        ]
+      },
+      "linear_accel": {
+        "warmup_order": [
+          "candidate",
+          "parent"
+        ],
+        "measured_pair_order": [
+          "parent_first",
+          "parent_first",
+          "candidate_first",
+          "candidate_first",
+          "parent_first"
+        ]
+      },
+      "bytecode_no_accel": {
+        "warmup_order": [
+          "candidate",
+          "parent"
+        ],
+        "measured_pair_order": [
+          "parent_first",
+          "parent_first",
+          "candidate_first",
+          "parent_first",
+          "candidate_first"
+        ]
+      },
+      "bytecode_accel": {
+        "warmup_order": [
+          "parent",
+          "candidate"
+        ],
+        "measured_pair_order": [
+          "parent_first",
+          "parent_first",
+          "parent_first",
+          "candidate_first",
+          "candidate_first"
+        ]
+      }
+    },
+    "classic.fib_rec_count": {
+      "linear_no_accel": {
+        "warmup_order": [
+          "parent",
+          "candidate"
+        ],
+        "measured_pair_order": [
+          "parent_first",
+          "candidate_first",
+          "candidate_first",
+          "parent_first",
+          "parent_first"
+        ]
+      },
+      "linear_accel": {
+        "warmup_order": [
+          "candidate",
+          "parent"
+        ],
+        "measured_pair_order": [
+          "candidate_first",
+          "parent_first",
+          "parent_first",
+          "parent_first",
+          "candidate_first"
+        ]
+      },
+      "bytecode_no_accel": {
+        "warmup_order": [
+          "candidate",
+          "parent"
+        ],
+        "measured_pair_order": [
+          "candidate_first",
+          "candidate_first",
+          "parent_first",
+          "parent_first",
+          "parent_first"
+        ]
+      },
+      "bytecode_accel": {
+        "warmup_order": [
+          "parent",
+          "candidate"
+        ],
+        "measured_pair_order": [
+          "parent_first",
+          "candidate_first",
+          "candidate_first",
+          "parent_first",
+          "parent_first"
+        ]
+      }
+    },
+    "classic.isort": {
+      "linear_no_accel": {
+        "warmup_order": [
+          "parent",
+          "candidate"
+        ],
+        "measured_pair_order": [
+          "parent_first",
+          "parent_first",
+          "candidate_first",
+          "parent_first",
+          "candidate_first"
+        ]
+      },
+      "linear_accel": {
+        "warmup_order": [
+          "parent",
+          "candidate"
+        ],
+        "measured_pair_order": [
+          "parent_first",
+          "candidate_first",
+          "parent_first",
+          "parent_first",
+          "candidate_first"
+        ]
+      },
+      "bytecode_no_accel": {
+        "warmup_order": [
+          "candidate",
+          "parent"
+        ],
+        "measured_pair_order": [
+          "parent_first",
+          "parent_first",
+          "candidate_first",
+          "parent_first",
+          "candidate_first"
+        ]
+      },
+      "bytecode_accel": {
+        "warmup_order": [
+          "parent",
+          "candidate"
+        ],
+        "measured_pair_order": [
+          "parent_first",
+          "parent_first",
+          "candidate_first",
+          "candidate_first",
+          "parent_first"
+        ]
+      }
+    },
+    "classic.matmul": {
+      "linear_no_accel": {
+        "warmup_order": [
+          "parent",
+          "candidate"
+        ],
+        "measured_pair_order": [
+          "candidate_first",
+          "parent_first",
+          "parent_first",
+          "parent_first",
+          "candidate_first"
+        ]
+      },
+      "linear_accel": {
+        "warmup_order": [
+          "parent",
+          "candidate"
+        ],
+        "measured_pair_order": [
+          "parent_first",
+          "candidate_first",
+          "parent_first",
+          "candidate_first",
+          "parent_first"
+        ]
+      },
+      "bytecode_no_accel": {
+        "warmup_order": [
+          "parent",
+          "candidate"
+        ],
+        "measured_pair_order": [
+          "parent_first",
+          "parent_first",
+          "candidate_first",
+          "candidate_first",
+          "parent_first"
+        ]
+      },
+      "bytecode_accel": {
+        "warmup_order": [
+          "parent",
+          "candidate"
+        ],
+        "measured_pair_order": [
+          "candidate_first",
+          "parent_first",
+          "candidate_first",
+          "parent_first",
+          "parent_first"
+        ]
+      }
+    },
+    "classic.sieve": {
+      "linear_no_accel": {
+        "warmup_order": [
+          "parent",
+          "candidate"
+        ],
+        "measured_pair_order": [
+          "parent_first",
+          "parent_first",
+          "parent_first",
+          "candidate_first",
+          "candidate_first"
+        ]
+      },
+      "linear_accel": {
+        "warmup_order": [
+          "candidate",
+          "parent"
+        ],
+        "measured_pair_order": [
+          "parent_first",
+          "candidate_first",
+          "parent_first",
+          "parent_first",
+          "candidate_first"
+        ]
+      },
+      "bytecode_no_accel": {
+        "warmup_order": [
+          "candidate",
+          "parent"
+        ],
+        "measured_pair_order": [
+          "candidate_first",
+          "candidate_first",
+          "parent_first",
+          "parent_first",
+          "parent_first"
+        ]
+      },
+      "bytecode_accel": {
+        "warmup_order": [
+          "candidate",
+          "parent"
+        ],
+        "measured_pair_order": [
+          "candidate_first",
+          "candidate_first",
+          "parent_first",
+          "parent_first",
+          "parent_first"
+        ]
+      }
+    },
+    "classic.structs": {
+      "linear_no_accel": {
+        "warmup_order": [
+          "candidate",
+          "parent"
+        ],
+        "measured_pair_order": [
+          "candidate_first",
+          "parent_first",
+          "candidate_first",
+          "parent_first",
+          "parent_first"
+        ]
+      },
+      "linear_accel": {
+        "warmup_order": [
+          "candidate",
+          "parent"
+        ],
+        "measured_pair_order": [
+          "parent_first",
+          "parent_first",
+          "candidate_first",
+          "parent_first",
+          "candidate_first"
+        ]
+      },
+      "bytecode_no_accel": {
+        "warmup_order": [
+          "parent",
+          "candidate"
+        ],
+        "measured_pair_order": [
+          "candidate_first",
+          "candidate_first",
+          "parent_first",
+          "parent_first",
+          "parent_first"
+        ]
+      },
+      "bytecode_accel": {
+        "warmup_order": [
+          "parent",
+          "candidate"
+        ],
+        "measured_pair_order": [
+          "parent_first",
+          "parent_first",
+          "candidate_first",
+          "candidate_first",
+          "parent_first"
+        ]
+      }
+    },
+    "classic.tri": {
+      "linear_no_accel": {
+        "warmup_order": [
+          "candidate",
+          "parent"
+        ],
+        "measured_pair_order": [
+          "candidate_first",
+          "parent_first",
+          "parent_first",
+          "candidate_first",
+          "parent_first"
+        ]
+      },
+      "linear_accel": {
+        "warmup_order": [
+          "parent",
+          "candidate"
+        ],
+        "measured_pair_order": [
+          "candidate_first",
+          "candidate_first",
+          "parent_first",
+          "parent_first",
+          "parent_first"
+        ]
+      },
+      "bytecode_no_accel": {
+        "warmup_order": [
+          "candidate",
+          "parent"
+        ],
+        "measured_pair_order": [
+          "parent_first",
+          "parent_first",
+          "candidate_first",
+          "candidate_first",
+          "parent_first"
+        ]
+      },
+      "bytecode_accel": {
+        "warmup_order": [
+          "candidate",
+          "parent"
+        ],
+        "measured_pair_order": [
+          "candidate_first",
+          "parent_first",
+          "candidate_first",
+          "parent_first",
+          "parent_first"
+        ]
+      }
+    }
+  }
+}

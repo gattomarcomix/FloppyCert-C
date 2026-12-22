@@ -1,0 +1,874 @@
+{
+  "columns": [
+    "linear_no_accel",
+    "linear_accel",
+    "bytecode_no_accel",
+    "bytecode_accel"
+  ],
+  "cases": [
+    {
+      "id": "classic.collatz",
+      "path": "cases/classic/collatz.c",
+      "times": {
+        "linear_no_accel": 0.10619797300000755,
+        "linear_accel": 0.10577835800000912,
+        "bytecode_no_accel": 0.1649453369999776,
+        "bytecode_accel": 0.16576621100000466
+      },
+      "samples_s": {
+        "linear_no_accel": [
+          0.10619797300000755,
+          0.10559442400000307,
+          0.1052690810000172,
+          0.11560541599999397,
+          0.11889804000000481
+        ],
+        "linear_accel": [
+          0.10570560499999715,
+          0.10577835800000912,
+          0.10495961899999884,
+          0.10584729100000345,
+          0.10595707699999934
+        ],
+        "bytecode_no_accel": [
+          0.16045632099999807,
+          0.1649453369999776,
+          0.17551069300000677,
+          0.17149326800000608,
+          0.16185806500001831
+        ],
+        "bytecode_accel": [
+          0.16576621100000466,
+          0.16650452999999743,
+          0.1603309900000056,
+          0.1612685000000056,
+          0.16886839200000736
+        ]
+      },
+      "mad_s": {
+        "linear_no_accel": 0.0009288919999903555,
+        "linear_accel": 7.275300001197138e-05,
+        "bytecode_no_accel": 0.004489015999979529,
+        "bytecode_accel": 0.0031021810000027017
+      },
+      "paired_order": {
+        "linear_no_accel": [
+          "parent_first",
+          "parent_first",
+          "candidate_first",
+          "parent_first",
+          "candidate_first"
+        ],
+        "linear_accel": [
+          "parent_first",
+          "parent_first",
+          "parent_first",
+          "candidate_first",
+          "candidate_first"
+        ],
+        "bytecode_no_accel": [
+          "candidate_first",
+          "parent_first",
+          "parent_first",
+          "parent_first",
+          "candidate_first"
+        ],
+        "bytecode_accel": [
+          "parent_first",
+          "candidate_first",
+          "parent_first",
+          "candidate_first",
+          "parent_first"
+        ]
+      },
+      "warmup_order": {
+        "linear_no_accel": [
+          "parent",
+          "candidate"
+        ],
+        "linear_accel": [
+          "parent",
+          "candidate"
+        ],
+        "bytecode_no_accel": [
+          "parent",
+          "candidate"
+        ],
+        "bytecode_accel": [
+          "parent",
+          "candidate"
+        ]
+      },
+      "status": "OK",
+      "output": "658436 261"
+    },
+    {
+      "id": "classic.crc",
+      "path": "cases/classic/crc.c",
+      "times": {
+        "linear_no_accel": 0.01412879000000089,
+        "linear_accel": 0.012216083999987859,
+        "bytecode_no_accel": 0.02951065699997457,
+        "bytecode_accel": 0.026898423000005778
+      },
+      "samples_s": {
+        "linear_no_accel": [
+          0.01139981500000431,
+          0.012125438999987637,
+          0.015857124999996586,
+          0.01412879000000089,
+          0.01446485600001779
+        ],
+        "linear_accel": [
+          0.011488171999985752,
+          0.015718212000024323,
+          0.014838622000013402,
+          0.012216083999987859,
+          0.011849964999981921
+        ],
+        "bytecode_no_accel": [
+          0.03009287599999766,
+          0.02951065699997457,
+          0.026146865000015396,
+          0.027158455000005688,
+          0.031108658999983163
+        ],
+        "bytecode_accel": [
+          0.027070027000007713,
+          0.0259622990000139,
+          0.03261957999998799,
+          0.026898423000005778,
+          0.026528657000000067
+        ]
+      },
+      "mad_s": {
+        "linear_no_accel": 0.0017283349999956954,
+        "linear_accel": 0.0007279120000021067,
+        "bytecode_no_accel": 0.0015980020000085915,
+        "bytecode_accel": 0.00036976600000571125
+      },
+      "paired_order": {
+        "linear_no_accel": [
+          "candidate_first",
+          "candidate_first",
+          "parent_first",
+          "parent_first",
+          "parent_first"
+        ],
+        "linear_accel": [
+          "candidate_first",
+          "parent_first",
+          "candidate_first",
+          "parent_first",
+          "parent_first"
+        ],
+        "bytecode_no_accel": [
+          "parent_first",
+          "parent_first",
+          "candidate_first",
+          "parent_first",
+          "candidate_first"
+        ],
+        "bytecode_accel": [
+          "parent_first",
+          "parent_first",
+          "parent_first",
+          "candidate_first",
+          "candidate_first"
+        ]
+      },
+      "warmup_order": {
+        "linear_no_accel": [
+          "parent",
+          "candidate"
+        ],
+        "linear_accel": [
+          "parent",
+          "candidate"
+        ],
+        "bytecode_no_accel": [
+          "candidate",
+          "parent"
+        ],
+        "bytecode_accel": [
+          "parent",
+          "candidate"
+        ]
+      },
+      "status": "OK",
+      "output": "1017892610"
+    },
+    {
+      "id": "classic.fib_rec",
+      "path": "cases/classic/fib_rec.c",
+      "times": {
+        "linear_no_accel": 0.04134563100001287,
+        "linear_accel": 0.003280908999983012,
+        "bytecode_no_accel": 0.1992541879999976,
+        "bytecode_accel": 0.00431628399999795
+      },
+      "samples_s": {
+        "linear_no_accel": [
+          0.04092476099998521,
+          0.04141583400001991,
+          0.04134563100001287,
+          0.04167467799999258,
+          0.04130175000000236
+        ],
+        "linear_accel": [
+          0.004640209000001505,
+          0.003280908999983012,
+          0.004402733000006265,
+          0.0025772129999950266,
+          0.0028158210000128747
+        ],
+        "bytecode_no_accel": [
+          0.20583501999999498,
+          0.19925248100000204,
+          0.1992541879999976,
+          0.19923789099999567,
+          0.20803856699998846
+        ],
+        "bytecode_accel": [
+          0.0044292400000074394,
+          0.002599058000015475,
+          0.00431628399999795,
+          0.0027344709999965744,
+          0.004485893999998325
+        ]
+      },
+      "mad_s": {
+        "linear_no_accel": 7.020300000704083e-05,
+        "linear_accel": 0.0007036959999879855,
+        "bytecode_no_accel": 1.6297000001941342e-05,
+        "bytecode_accel": 0.0001696100000003753
+      },
+      "paired_order": {
+        "linear_no_accel": [
+          "candidate_first",
+          "parent_first",
+          "parent_first",
+          "candidate_first",
+          "parent_first"
+        ],
+        "linear_accel": [
+          "parent_first",
+          "parent_first",
+          "candidate_first",
+          "candidate_first",
+          "parent_first"
+        ],
+        "bytecode_no_accel": [
+          "parent_first",
+          "parent_first",
+          "candidate_first",
+          "parent_first",
+          "candidate_first"
+        ],
+        "bytecode_accel": [
+          "parent_first",
+          "parent_first",
+          "parent_first",
+          "candidate_first",
+          "candidate_first"
+        ]
+      },
+      "warmup_order": {
+        "linear_no_accel": [
+          "parent",
+          "candidate"
+        ],
+        "linear_accel": [
+          "candidate",
+          "parent"
+        ],
+        "bytecode_no_accel": [
+          "candidate",
+          "parent"
+        ],
+        "bytecode_accel": [
+          "parent",
+          "candidate"
+        ]
+      },
+      "status": "OK",
+      "output": "75025"
+    },
+    {
+      "id": "classic.fib_rec_count",
+      "path": "cases/classic/fib_rec_count.c",
+      "times": {
+        "linear_no_accel": 0.044352760999998964,
+        "linear_accel": 0.04723704700001008,
+        "bytecode_no_accel": 0.22090443899998036,
+        "bytecode_accel": 0.22947526699999798
+      },
+      "samples_s": {
+        "linear_no_accel": [
+          0.05279644800000938,
+          0.044352760999998964,
+          0.04356710999999791,
+          0.0529071379999948,
+          0.04391676299999858
+        ],
+        "linear_accel": [
+          0.04400460800002293,
+          0.043604019000014205,
+          0.048559548000014274,
+          0.04723704700001008,
+          0.04876036499999259
+        ],
+        "bytecode_no_accel": [
+          0.22374512799999025,
+          0.22021218700001555,
+          0.22090443899998036,
+          0.22043025199999988,
+          0.22428934900000286
+        ],
+        "bytecode_accel": [
+          0.23055349999998498,
+          0.22997632900001008,
+          0.2266308780000088,
+          0.22947526699999798,
+          0.22800294399999643
+        ]
+      },
+      "mad_s": {
+        "linear_no_accel": 0.000785651000001053,
+        "linear_accel": 0.0015233179999825097,
+        "bytecode_no_accel": 0.0006922519999648102,
+        "bytecode_accel": 0.0010782329999869944
+      },
+      "paired_order": {
+        "linear_no_accel": [
+          "parent_first",
+          "candidate_first",
+          "candidate_first",
+          "parent_first",
+          "parent_first"
+        ],
+        "linear_accel": [
+          "candidate_first",
+          "parent_first",
+          "parent_first",
+          "parent_first",
+          "candidate_first"
+        ],
+        "bytecode_no_accel": [
+          "candidate_first",
+          "candidate_first",
+          "parent_first",
+          "parent_first",
+          "parent_first"
+        ],
+        "bytecode_accel": [
+          "parent_first",
+          "candidate_first",
+          "candidate_first",
+          "parent_first",
+          "parent_first"
+        ]
+      },
+      "warmup_order": {
+        "linear_no_accel": [
+          "parent",
+          "candidate"
+        ],
+        "linear_accel": [
+          "candidate",
+          "parent"
+        ],
+        "bytecode_no_accel": [
+          "candidate",
+          "parent"
+        ],
+        "bytecode_accel": [
+          "parent",
+          "candidate"
+        ]
+      },
+      "status": "OK",
+      "output": "75025\n242785"
+    },
+    {
+      "id": "classic.isort",
+      "path": "cases/classic/isort.c",
+      "times": {
+        "linear_no_accel": 0.05338939000000664,
+        "linear_accel": 0.061774603999992905,
+        "bytecode_no_accel": 0.20422564800000487,
+        "bytecode_accel": 0.20507915299998558
+      },
+      "samples_s": {
+        "linear_no_accel": [
+          0.05338939000000664,
+          0.0537153319999959,
+          0.06287625100000582,
+          0.051886924999990924,
+          0.05166530700000749
+        ],
+        "linear_accel": [
+          0.06106790999999134,
+          0.0731995980000022,
+          0.061774603999992905,
+          0.05780536800000391,
+          0.06339371199999277
+        ],
+        "bytecode_no_accel": [
+          0.20530603700001393,
+          0.20422564800000487,
+          0.20088622300002612,
+          0.20387402899999074,
+          0.20471426900002143
+        ],
+        "bytecode_accel": [
+          0.20507915299998558,
+          0.209716310999994,
+          0.2071504369999957,
+          0.19864050900000052,
+          0.200786523000005
+        ]
+      },
+      "mad_s": {
+        "linear_no_accel": 0.001502465000015718,
+        "linear_accel": 0.0016191079999998692,
+        "bytecode_no_accel": 0.0004886210000165647,
+        "bytecode_accel": 0.004292629999980591
+      },
+      "paired_order": {
+        "linear_no_accel": [
+          "parent_first",
+          "parent_first",
+          "candidate_first",
+          "parent_first",
+          "candidate_first"
+        ],
+        "linear_accel": [
+          "parent_first",
+          "candidate_first",
+          "parent_first",
+          "parent_first",
+          "candidate_first"
+        ],
+        "bytecode_no_accel": [
+          "parent_first",
+          "parent_first",
+          "candidate_first",
+          "parent_first",
+          "candidate_first"
+        ],
+        "bytecode_accel": [
+          "parent_first",
+          "parent_first",
+          "candidate_first",
+          "candidate_first",
+          "parent_first"
+        ]
+      },
+      "warmup_order": {
+        "linear_no_accel": [
+          "parent",
+          "candidate"
+        ],
+        "linear_accel": [
+          "parent",
+          "candidate"
+        ],
+        "bytecode_no_accel": [
+          "candidate",
+          "parent"
+        ],
+        "bytecode_accel": [
+          "parent",
+          "candidate"
+        ]
+      },
+      "status": "OK",
+      "output": "8 65515 652681"
+    },
+    {
+      "id": "classic.matmul",
+      "path": "cases/classic/matmul.c",
+      "times": {
+        "linear_no_accel": 0.08989293000001908,
+        "linear_accel": 0.09540633800000364,
+        "bytecode_no_accel": 0.2318325800000025,
+        "bytecode_accel": 0.2348572660000059
+      },
+      "samples_s": {
+        "linear_no_accel": [
+          0.08819172799999819,
+          0.09061599500000739,
+          0.09182366099997807,
+          0.08989293000001908,
+          0.0889613450000013
+        ],
+        "linear_accel": [
+          0.09031725699998105,
+          0.09250684799999931,
+          0.0957528329999775,
+          0.10155720500000598,
+          0.09540633800000364
+        ],
+        "bytecode_no_accel": [
+          0.23458088800001065,
+          0.22626424800000677,
+          0.22751415099997985,
+          0.23948168999999098,
+          0.2318325800000025
+        ],
+        "bytecode_accel": [
+          0.23181833299997834,
+          0.22936781699999642,
+          0.23601377800000023,
+          0.2348572660000059,
+          0.2394726199999866
+        ]
+      },
+      "mad_s": {
+        "linear_no_accel": 0.0009315850000177761,
+        "linear_accel": 0.0028994900000043344,
+        "bytecode_no_accel": 0.004318429000022661,
+        "bytecode_accel": 0.003038933000027555
+      },
+      "paired_order": {
+        "linear_no_accel": [
+          "candidate_first",
+          "parent_first",
+          "parent_first",
+          "parent_first",
+          "candidate_first"
+        ],
+        "linear_accel": [
+          "parent_first",
+          "candidate_first",
+          "parent_first",
+          "candidate_first",
+          "parent_first"
+        ],
+        "bytecode_no_accel": [
+          "parent_first",
+          "parent_first",
+          "candidate_first",
+          "candidate_first",
+          "parent_first"
+        ],
+        "bytecode_accel": [
+          "candidate_first",
+          "parent_first",
+          "candidate_first",
+          "parent_first",
+          "parent_first"
+        ]
+      },
+      "warmup_order": {
+        "linear_no_accel": [
+          "parent",
+          "candidate"
+        ],
+        "linear_accel": [
+          "parent",
+          "candidate"
+        ],
+        "bytecode_no_accel": [
+          "parent",
+          "candidate"
+        ],
+        "bytecode_accel": [
+          "parent",
+          "candidate"
+        ]
+      },
+      "status": "OK",
+      "output": "295327"
+    },
+    {
+      "id": "classic.sieve",
+      "path": "cases/classic/sieve.c",
+      "times": {
+        "linear_no_accel": 0.1973034739999946,
+        "linear_accel": 0.17836724399998616,
+        "bytecode_no_accel": 0.5283360159999972,
+        "bytecode_accel": 0.531482928999992
+      },
+      "samples_s": {
+        "linear_no_accel": [
+          0.1972579469999971,
+          0.20144554099999823,
+          0.1971720210000001,
+          0.1973034739999946,
+          0.20183636899997737
+        ],
+        "linear_accel": [
+          0.16992166299999667,
+          0.17836724399998616,
+          0.1657859660000156,
+          0.17947723000000337,
+          0.1826774040000032
+        ],
+        "bytecode_no_accel": [
+          0.5403924950000203,
+          0.531111922000008,
+          0.5283360159999972,
+          0.5245776790000036,
+          0.5247087839999836
+        ],
+        "bytecode_accel": [
+          0.532149406000002,
+          0.5258719189999965,
+          0.5344277739999939,
+          0.5269328290000033,
+          0.531482928999992
+        ]
+      },
+      "mad_s": {
+        "linear_no_accel": 0.000131452999994508,
+        "linear_accel": 0.004310160000017049,
+        "bytecode_no_accel": 0.0036272320000136915,
+        "bytecode_accel": 0.0029448450000018056
+      },
+      "paired_order": {
+        "linear_no_accel": [
+          "parent_first",
+          "parent_first",
+          "parent_first",
+          "candidate_first",
+          "candidate_first"
+        ],
+        "linear_accel": [
+          "parent_first",
+          "candidate_first",
+          "parent_first",
+          "parent_first",
+          "candidate_first"
+        ],
+        "bytecode_no_accel": [
+          "candidate_first",
+          "candidate_first",
+          "parent_first",
+          "parent_first",
+          "parent_first"
+        ],
+        "bytecode_accel": [
+          "candidate_first",
+          "candidate_first",
+          "parent_first",
+          "parent_first",
+          "parent_first"
+        ]
+      },
+      "warmup_order": {
+        "linear_no_accel": [
+          "parent",
+          "candidate"
+        ],
+        "linear_accel": [
+          "candidate",
+          "parent"
+        ],
+        "bytecode_no_accel": [
+          "candidate",
+          "parent"
+        ],
+        "bytecode_accel": [
+          "candidate",
+          "parent"
+        ]
+      },
+      "status": "OK",
+      "output": "41538"
+    },
+    {
+      "id": "classic.structs",
+      "path": "cases/classic/structs.c",
+      "times": {
+        "linear_no_accel": 0.145400450000011,
+        "linear_accel": 0.14423400100000094,
+        "bytecode_no_accel": 0.23476270300000124,
+        "bytecode_accel": 0.2318690940000181
+      },
+      "samples_s": {
+        "linear_no_accel": [
+          0.145400450000011,
+          0.14686133799997947,
+          0.1410003049999773,
+          0.13996939800000519,
+          0.14958185800000479
+        ],
+        "linear_accel": [
+          0.14423400100000094,
+          0.14384863399999404,
+          0.149115471000016,
+          0.14105141199999593,
+          0.15052380800000265
+        ],
+        "bytecode_no_accel": [
+          0.23217019200001232,
+          0.24128584599998248,
+          0.26070157899999913,
+          0.23476270300000124,
+          0.2308444280000117
+        ],
+        "bytecode_accel": [
+          0.2317411180000022,
+          0.23165207500002793,
+          0.23945811699999808,
+          0.2318690940000181,
+          0.23471542800001544
+        ]
+      },
+      "mad_s": {
+        "linear_no_accel": 0.00418140799999378,
+        "linear_accel": 0.0031825890000050094,
+        "bytecode_no_accel": 0.003918274999989535,
+        "bytecode_accel": 0.0002170189999901595
+      },
+      "paired_order": {
+        "linear_no_accel": [
+          "candidate_first",
+          "parent_first",
+          "candidate_first",
+          "parent_first",
+          "parent_first"
+        ],
+        "linear_accel": [
+          "parent_first",
+          "parent_first",
+          "candidate_first",
+          "parent_first",
+          "candidate_first"
+        ],
+        "bytecode_no_accel": [
+          "candidate_first",
+          "candidate_first",
+          "parent_first",
+          "parent_first",
+          "parent_first"
+        ],
+        "bytecode_accel": [
+          "parent_first",
+          "parent_first",
+          "candidate_first",
+          "candidate_first",
+          "parent_first"
+        ]
+      },
+      "warmup_order": {
+        "linear_no_accel": [
+          "candidate",
+          "parent"
+        ],
+        "linear_accel": [
+          "candidate",
+          "parent"
+        ],
+        "bytecode_no_accel": [
+          "parent",
+          "candidate"
+        ],
+        "bytecode_accel": [
+          "parent",
+          "candidate"
+        ]
+      },
+      "status": "OK",
+      "output": "894781"
+    },
+    {
+      "id": "classic.tri",
+      "path": "cases/classic/tri.c",
+      "times": {
+        "linear_no_accel": 0.07730087699999899,
+        "linear_accel": 0.003458870999992314,
+        "bytecode_no_accel": 0.3675728670000069,
+        "bytecode_accel": 0.003191119999996772
+      },
+      "samples_s": {
+        "linear_no_accel": [
+          0.08768293200000699,
+          0.07373220799999558,
+          0.08272884499999122,
+          0.07387433700000656,
+          0.07730087699999899
+        ],
+        "linear_accel": [
+          0.003458870999992314,
+          0.0028524999999888223,
+          0.002882647000006955,
+          0.004525596999997106,
+          0.004724226999996972
+        ],
+        "bytecode_no_accel": [
+          0.3650042909999911,
+          0.37251831500000776,
+          0.3675728670000069,
+          0.3656466359999797,
+          0.3780590430000075
+        ],
+        "bytecode_accel": [
+          0.002829852000019173,
+          0.003469924999990326,
+          0.003191119999996772,
+          0.0031036340000127893,
+          0.0055356010000195965
+        ]
+      },
+      "mad_s": {
+        "linear_no_accel": 0.0035686690000034105,
+        "linear_accel": 0.0006063710000034916,
+        "bytecode_no_accel": 0.0025685760000158098,
+        "bytecode_accel": 0.0002788049999935538
+      },
+      "paired_order": {
+        "linear_no_accel": [
+          "candidate_first",
+          "parent_first",
+          "parent_first",
+          "candidate_first",
+          "parent_first"
+        ],
+        "linear_accel": [
+          "candidate_first",
+          "candidate_first",
+          "parent_first",
+          "parent_first",
+          "parent_first"
+        ],
+        "bytecode_no_accel": [
+          "parent_first",
+          "parent_first",
+          "candidate_first",
+          "candidate_first",
+          "parent_first"
+        ],
+        "bytecode_accel": [
+          "candidate_first",
+          "parent_first",
+          "candidate_first",
+          "parent_first",
+          "parent_first"
+        ]
+      },
+      "warmup_order": {
+        "linear_no_accel": [
+          "candidate",
+          "parent"
+        ],
+        "linear_accel": [
+          "parent",
+          "candidate"
+        ],
+        "bytecode_no_accel": [
+          "candidate",
+          "parent"
+        ],
+        "bytecode_accel": [
+          "candidate",
+          "parent"
+        ]
+      },
+      "status": "OK",
+      "output": "55667"
+    }
+  ]
+}
