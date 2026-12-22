@@ -92,7 +92,7 @@ def verify_payloads(parent, candidate, schedule, binary_hashes,
             batches = detail.get("paired_batches", {})
             if batches.get("paired_order") != ORDER:
                 raise ValueError("unbalanced paired order")
-            if set(batches.get("a", [])) == set() or len(batches.get("a", [])) != 5:
+            if len(batches.get("a", [])) != 5:
                 raise ValueError("missing five A paired batches")
             if len(batches.get("b", [])) != 5:
                 raise ValueError("missing five B paired batches")
