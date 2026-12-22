@@ -1,0 +1,7 @@
+{
+  "candidate_sha": "1dff8f8c84f91a9138443130e54109bfad740238",
+  "parent_sha": "5f95a79874a55acab388d77bf3010a44bf16d069",
+  "reason": "PLAN 001.C paired PERF after distinct host intrinsic predicate correction",
+  "gate": "paired-perf",
+  "threshold_pct": 5
+}
