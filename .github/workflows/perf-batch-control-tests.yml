@@ -13,6 +13,7 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+  actions: read
 jobs:
   unit-tests:
     runs-on: ubuntu-latest
@@ -69,3 +70,32 @@ jobs:
           name: ci-c049-diagnostic-only
           path: diagnostic/
           if-no-files-found: warn
+
+  verify-ci-c049-artifact:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download exact CI-C049 diagnostic artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: ci-c049-diagnostic-only
+          run-id: 51177789498
+          github-token: ${{ github.token }}
+          path: diagnostic
+      - name: Verify the actual 36-cell evidence
+        run: |
+          python3 tools/verify_diagnostic_pair.py \
+            --parent diagnostic/diagnostic-parent.json \
+            --candidate diagnostic/diagnostic-candidate.json \
+            --schedule diagnostic/diagnostic-paired-schedule.json \
+            --binaries diagnostic/binaries.sha256 \
+            --parent-sha feaaa02202bc68ddf97c8367de7e4a999b106303 \
+            --candidate-sha 11e96d3017c2dd2d3d74e9e27df78567f618f937 \
+            --output diagnostic/verification.json
+          cat diagnostic/verification.json
+      - name: Publish independent verification report
+        uses: actions/upload-artifact@v4
+        with:
+          name: ci-c049-diagnostic-verification
+          path: diagnostic/verification.json
+          if-no-files-found: error
