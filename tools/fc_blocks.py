@@ -86,3 +86,25 @@ def save_blocks_local(registry):
         json.dump(registry, f, indent=2)
         f.write("\n")
     return local
+
+
+def auto_resolve_policy_blocks(blocks_registry, baselines_registry):
+    """Automatically resolve administrative blocks whose release condition is satisfied by the canonical baselines registry.
+
+    Currently handles LINE1-FC009-CONTRADICTION when line_alignment_policy.1.mode == INCREMENTAL.
+    Returns True if any block was updated.
+    """
+    updated = False
+    policy = baselines_registry.get("line_alignment_policy", {}).get("1", {})
+    if policy.get("mode") == "INCREMENTAL":
+        for b in blocks_registry.get("blocks", []):
+            if b.get("block_id") == "LINE1-FC009-CONTRADICTION" and b.get("status") == "ACTIVE":
+                b["status"] = "RESOLVED"
+                b["resolved_at"] = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+                b["description"] = (b.get("description", "") +
+                                    " Auto-resolved: incremental policy active.")
+                blocks_registry["generation"] = blocks_registry.get("generation", 0) + 1
+                blocks_registry["updated_at"] = b["resolved_at"]
+                updated = True
+                print("BLOCKS_AUTO_RESOLVED LINE1-FC009-CONTRADICTION")
+    return updated
