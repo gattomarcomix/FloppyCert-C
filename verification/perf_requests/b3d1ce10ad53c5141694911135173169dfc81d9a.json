@@ -1,0 +1,5 @@
+{
+  "candidate_sha": "b3d1ce10ad53c5141694911135173169dfc81d9a",
+  "parent_sha": "69f66e41f9afc1cac8f8a973d06427dad0cce367",
+  "reason": "FCP v1.7 paired canonical four-axis PERF request for LINE 0 CI-001 Rev 2 exact SHA; immediate parent includes LINE 6 R67/R69 build fixes. Strict >5% per-cell HARD FAIL."
+}
