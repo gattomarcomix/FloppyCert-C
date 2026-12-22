@@ -39,7 +39,32 @@ jobs:
         run: |
           set -euo pipefail
           if [[ "$EVENT_NAME" == "push" ]]; then
-            mapfile -t request_files < <(git show --format= --name-only "$GITHUB_SHA" | grep -E '^verification/perf_requests/[^/]+\.json      - name: Checkout exact FloppyC candidate
+            mapfile -t request_files < <(git show --format= --name-only "$GITHUB_SHA" | awk '/^verification\/perf_requests\/.*[.]json$/ {print}')
+            [[ "${#request_files[@]}" -eq 1 ]] || { echo BLOCKED_EXPECT_EXACTLY_ONE_PERF_REQUEST_FILE; exit 1; }
+            python3 - "${request_files[0]}" >> "$GITHUB_ENV" <<'PY'
+          import json, re, sys
+          from pathlib import Path
+          request = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
+          candidate = request.get("candidate_sha", "")
+          parent = request.get("parent_sha", "")
+          if not isinstance(candidate, str) or not re.fullmatch(r"[0-9a-f]{40}", candidate):
+              raise SystemExit("BLOCKED_INVALID_REQUEST_CANDIDATE_SHA")
+          if parent and (not isinstance(parent, str) or not re.fullmatch(r"[0-9a-f]{40}", parent)):
+              raise SystemExit("BLOCKED_INVALID_REQUEST_PARENT_SHA")
+          print("CANDIDATE_SHA=" + candidate)
+          print("PARENT_SHA=" + parent)
+          PY
+          else
+            CANDIDATE_SHA="$SOURCE_SHA_INPUT"
+            PARENT_SHA="$PARENT_SHA_INPUT"
+            [[ "$CANDIDATE_SHA" =~ ^[0-9a-f]{40}$ ]] || { echo BLOCKED_INVALID_CANDIDATE_SHA; exit 1; }
+            if [[ -n "$PARENT_SHA" ]]; then
+              [[ "$PARENT_SHA" =~ ^[0-9a-f]{40}$ ]] || { echo BLOCKED_INVALID_PARENT_SHA; exit 1; }
+            fi
+            echo "CANDIDATE_SHA=$CANDIDATE_SHA" >> "$GITHUB_ENV"
+            echo "PARENT_SHA=$PARENT_SHA" >> "$GITHUB_ENV"
+          fi
+      - name: Checkout exact FloppyC candidate
         uses: actions/checkout@v5
         with:
           repository: gattomarcomix/FloppyC
