@@ -4,6 +4,7 @@ on:
     branches:
       - plan-002c/perf-aa-batch
     paths:
+      - tools/run_diagnostic_batched_perf.py
       - tools/perf_batch_control.py
       - tools/test_perf_batch_control.py
       - .github/workflows/perf-batch-control-tests.yml
@@ -22,3 +23,44 @@ jobs:
         run: python3 -m unittest discover -s tools -p 'test_perf_batch_control.py' -v
       - name: Verify optimized Python mode
         run: python3 -O -m unittest discover -s tools -p 'test_perf_batch_control.py' -v
+  diagnostic-ci-c049:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: gattomarcomix/FloppyC
+          ref: feaaa02202bc68ddf97c8367de7e4a999b106303
+          token: ${{ secrets.FLOPPYC_REPO_TOKEN }}
+          path: work/parent
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: gattomarcomix/FloppyC
+          ref: 11e96d3017c2dd2d3d74e9e27df78567f618f937
+          token: ${{ secrets.FLOPPYC_REPO_TOKEN }}
+          path: work/candidate
+          persist-credentials: false
+          fetch-depth: 2
+      - name: Verify pair and compile
+        run: |
+          set -euo pipefail
+          test "$(git -C work/parent rev-parse HEAD)" = feaaa02202bc68ddf97c8367de7e4a999b106303
+          test "$(git -C work/candidate rev-parse HEAD^)" = feaaa02202bc68ddf97c8367de7e4a999b106303
+          test "$(git -C work/candidate rev-parse HEAD)" = 11e96d3017c2dd2d3d74e9e27df78567f618f937
+          for side in parent candidate; do
+            make -C work/$side -j2 WITH_SQLITE=0 WITH_INIH=1 GCC_OPT=-O2 BABYC_ENABLE_TOKEN=0 BABYC_ENABLE_TREE=0
+          done
+      - name: Run diagnostic measurements
+        run: |
+          mkdir -p diagnostic
+          sha256sum work/parent/babyc work/candidate/babyc > diagnostic/binaries.sha256
+          python3 tools/run_diagnostic_batched_perf.py --parent-root work/parent --candidate-root work/candidate --parent-babyc work/parent/babyc --candidate-babyc work/candidate/babyc --output-dir diagnostic --seed "$GITHUB_RUN_ID"
+      - name: Publish diagnostic evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ci-c049-diagnostic-only
+          path: diagnostic/
+          if-no-files-found: warn
