@@ -1,0 +1,94 @@
+{
+  "median_s_linear_accel": {
+    "fibc": 0.04921154299995578,
+    "isort": 0.07049981999989541,
+    "structs": 0.14364166000018486,
+    "sieve": 0.18242726200014658,
+    "collatz": 0.10945160699998269,
+    "tri": 0.0047150959999271436,
+    "matmul": 0.09690186300008463,
+    "isort_micro": 0.6357303909999246,
+    "isort_v2": 0.6321107169999323,
+    "string_proc": 0.7195092850001856,
+    "string_proc_v2": 0.8281729990001168
+  },
+  "median_s_linear_noaccel": {
+    "fibc": 0.049275050999995074,
+    "isort": 0.06776350500012995,
+    "structs": 0.14934978499991303,
+    "sieve": 0.21659989399995538,
+    "collatz": 0.1137853840000389,
+    "tri": 0.07740151899997727,
+    "matmul": 0.0941406189999725,
+    "isort_micro": 0.639059621999877,
+    "isort_v2": 0.6302926890000435,
+    "string_proc": 0.7216317799998251,
+    "string_proc_v2": 0.8268441620000431
+  },
+  "median_s_bytecode_accel": {
+    "fibc": 0.23789031899991642,
+    "isort": 0.2140498009998737,
+    "structs": 0.2510792970001603,
+    "sieve": 0.5509790099999918,
+    "collatz": 0.1664336439998806,
+    "tri": 0.0052905009999904,
+    "matmul": 0.2293631049999476,
+    "isort_micro": 1.7264772630001062,
+    "isort_v2": 1.7601026659999661,
+    "string_proc": 0.974220662000107,
+    "string_proc_v2": 1.120001712999965
+  },
+  "median_s_bytecode_noaccel": {
+    "fibc": 0.23243936399990162,
+    "isort": 0.21132076699996105,
+    "structs": 0.2520371759999307,
+    "sieve": 0.5477992250000625,
+    "collatz": 0.16541336999989653,
+    "tri": 0.38850578899996435,
+    "matmul": 0.23161685900004159,
+    "isort_micro": 1.726970410000149,
+    "isort_v2": 1.7355371410001226,
+    "string_proc": 0.968697463999888,
+    "string_proc_v2": 1.1136360970001533
+  },
+  "median_s_python": {
+    "fibc": 0.030351951000056943,
+    "isort": 0.06601133799995296,
+    "structs": 0.056452065000030416,
+    "sieve": 0.11347679000004973,
+    "collatz": 0.08991509299994505,
+    "tri": 0.03237575400021342,
+    "matmul": 0.06054501999983586,
+    "isort_micro": 0.4544876260001729,
+    "isort_v2": null,
+    "string_proc": 0.2800890089999939,
+    "string_proc_v2": null
+  },
+  "median_s": {
+    "fibc": 0.04921154299995578,
+    "isort": 0.07049981999989541,
+    "structs": 0.14364166000018486,
+    "sieve": 0.18242726200014658,
+    "collatz": 0.10945160699998269,
+    "tri": 0.0047150959999271436,
+    "matmul": 0.09690186300008463,
+    "isort_micro": 0.6357303909999246,
+    "isort_v2": 0.6321107169999323,
+    "string_proc": 0.7195092850001856,
+    "string_proc_v2": 0.8281729990001168
+  },
+  "meta": {
+    "date": "2026-12-21",
+    "runs": 5,
+    "modes": {
+      "linear_accel": "BABYC_PATH=linear, BABYC_ACCEL=1",
+      "linear_noaccel": "BABYC_PATH=linear, BABYC_ACCEL=0",
+      "bytecode_accel": "BABYC_PATH=bytecode, BABYC_ACCEL=1",
+      "bytecode_noaccel": "BABYC_PATH=bytecode, BABYC_ACCEL=0",
+      "python": "python3 .py"
+    },
+    "policy": "Canonical LINEAR/BYTECODE x ACCEL OFF/ON; TREE executor excluded",
+    "machine": "runnervmee2he",
+    "babyc": "/home/runner/work/FloppyCert-C/FloppyCert-C/work/parent/babyc"
+  }
+}

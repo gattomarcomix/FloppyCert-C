@@ -1,0 +1,32 @@
+perf_gate BABYC=/home/runner/work/FloppyCert-C/FloppyCert-C/work/parent/babyc runs=5
+  LINEAR / BYTECODE x BABYC_ACCEL=0/1 (TREE executor is never selected)
+
+prog             lin_on  lin_off    bc_on   bc_off   python
+-----------------------------------------------------------
+fibc              0.049    0.049    0.238    0.232    0.030
+isort             0.070    0.068    0.214    0.211    0.066
+structs           0.144    0.149    0.251    0.252    0.056
+sieve             0.182    0.217    0.551    0.548    0.113
+collatz           0.109    0.114    0.166    0.165    0.090
+tri               0.005    0.077    0.005    0.389    0.032
+matmul            0.097    0.094    0.229    0.232    0.061
+--- micro (shape-sensitive: expect ast_acc≈vm_acc << *_noa) ---
+isort_micro       0.636    0.639    1.726    1.727    0.454
+isort_v2          0.632    0.630    1.760    1.736      -
+string_proc       0.720    0.722    0.974    0.969    0.280
+string_proc_v2    0.828    0.827    1.120    1.114      -
+
+prog           ast_a/noa vm_a/noa vm_noa/ast_noa
+--------------------------------------------------
+fibc               1.0x     1.0x    4.72x
+isort              1.0x     1.0x    3.12x
+structs            1.0x     1.0x    1.69x
+sieve              1.2x     1.0x    2.53x
+collatz            1.0x     1.0x    1.45x
+tri               16.4x    73.4x    5.02x
+matmul             1.0x     1.0x    2.46x
+isort_micro        1.0x     1.0x    2.70x
+isort_v2           1.0x     1.0x    2.75x
+string_proc        1.0x     1.0x    1.34x
+string_proc_v2     1.0x     1.0x    1.35x
+wrote /home/runner/work/FloppyCert-C/FloppyCert-C/staging-ci-c033/parent-four-axis-baseline.json
