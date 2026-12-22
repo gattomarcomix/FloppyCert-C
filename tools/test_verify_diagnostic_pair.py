@@ -51,7 +51,7 @@ class DiagnosticVerifierTest(unittest.TestCase):
 
     def test_output_mismatch_rejected(self):
         p,c,s,h=fixture(False); c["cases"][0]["output"]="different"
-        with self.assertRaises(RuntimeError):
+        with self.assertRaises(ValueError):
             verify_payloads(p,c,s,h,"1"*40,"2"*40)
 
     def test_missing_workload_rejected(self):
