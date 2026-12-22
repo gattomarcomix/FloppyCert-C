@@ -22,7 +22,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 360
     env:
-      TOOLS_SHA: ce0f5daa701256eaae807bf0f8b4e63bd6cfd75e
+      TOOLS_SHA: d932c912a6bccc1cc408644a9415aedfebdcca30
       STAGING: ${{ github.workspace }}/staging-paired-perf
     steps:
       - name: Checkout FloppyCert evidence repository
@@ -94,16 +94,25 @@ jobs:
           persist-credentials: false
       - name: Initialize evidence staging
         run: mkdir -p "$STAGING"
-      - name: Run paired PERF verifier unit tests
+      - name: Initialize evidence staging
+        run: mkdir -p "$STAGING"
+      - name: Run paired PERF runner and verifier unit tests
         shell: bash
         run: |
           set +e
+          python3 work/tools/verification/perf/test_run_paired_perf.py > "$STAGING/runner-tests.log" 2>&1
+          runner_test_rc=$?
           python3 work/tools/verification/perf/test_verify_paired_perf.py > "$STAGING/verifier-tests.log" 2>&1
-          rc=$?
-          echo "UNIT_TEST_RC=$rc" >> "$GITHUB_ENV"
+          verifier_test_rc=$?
+          unit_rc=0
+          if [ "$runner_test_rc" -ne 0 ] || [ "$verifier_test_rc" -ne 0 ]; then unit_rc=1; fi
+          echo "RUNNER_TEST_RC=$runner_test_rc" >> "$GITHUB_ENV"
+          echo "VERIFIER_TEST_RC=$verifier_test_rc" >> "$GITHUB_ENV"
+          echo "UNIT_TEST_RC=$unit_rc" >> "$GITHUB_ENV"
+          cat "$STAGING/runner-tests.log"
           cat "$STAGING/verifier-tests.log"
           exit 0
-      - name: Run canonical paired PERF (nine workloads, four modes, five runs plus warm-up)
+      - name: Build exact parent and candidate executors
         shell: bash
         run: |
           set +e
@@ -117,29 +126,26 @@ jobs:
           make -C work/parent clean > "$STAGING/perf-parent-build.log" 2>&1
           make -C work/parent -j2 all $flags >> "$STAGING/perf-parent-build.log" 2>&1
           parent_build_rc=$?
-          if [ "$parent_build_rc" -eq 0 ]; then
-            python3 work/parent/bench/runners/run_bench.py --gate perf --runs 5 --timeout 120 --babyc "$GITHUB_WORKSPACE/work/parent/babyc" --tag parent > "$STAGING/perf-parent.log" 2>&1
-            parent_perf_rc=$?
-          else
-            parent_perf_rc=90
-          fi
           make -C work/candidate clean > "$STAGING/perf-candidate-build.log" 2>&1
           make -C work/candidate -j2 all $flags >> "$STAGING/perf-candidate-build.log" 2>&1
           candidate_build_rc=$?
-          if [ "$candidate_build_rc" -eq 0 ]; then
-            python3 work/candidate/bench/runners/run_bench.py --gate perf --runs 5 --timeout 120 --babyc "$GITHUB_WORKSPACE/work/candidate/babyc" --tag candidate > "$STAGING/perf-candidate.log" 2>&1
-            candidate_perf_rc=$?
-          else
-            candidate_perf_rc=90
-          fi
-          [ -f work/parent/bench/results/parent.json ] && cp work/parent/bench/results/parent.json "$STAGING/parent.json"
-          [ -f work/candidate/bench/results/candidate.json ] && cp work/candidate/bench/results/candidate.json "$STAGING/candidate.json"
-          echo "PARENT_BUILD_RC=$parent_build_rc" >> "$GITHUB_ENV"
-          echo "PARENT_PERF_RC=$parent_perf_rc" >> "$GITHUB_ENV"
-          echo "CANDIDATE_BUILD_RC=$candidate_build_rc" >> "$GITHUB_ENV"
-          echo "CANDIDATE_PERF_RC=$candidate_perf_rc" >> "$GITHUB_ENV"
+          paired_runner_rc=90
           perf_rc=2
-          if [ "$same_manifest" -eq 0 ] && [ "$same_runner" -eq 0 ] && [ "$parent_build_rc" -eq 0 ] && [ "$parent_perf_rc" -eq 0 ] && [ "$candidate_build_rc" -eq 0 ] && [ "$candidate_perf_rc" -eq 0 ]; then
+          if [ "$same_manifest" -eq 0 ] && [ "$same_runner" -eq 0 ] && [ "$parent_build_rc" -eq 0 ] && [ "$candidate_build_rc" -eq 0 ]; then
+            python3 work/tools/verification/perf/run_paired_perf.py \
+              --parent-root work/parent --candidate-root work/candidate \
+              --parent-babyc "$GITHUB_WORKSPACE/work/parent/babyc" \
+              --candidate-babyc "$GITHUB_WORKSPACE/work/candidate/babyc" \
+              --output-dir "$STAGING" --timeout 120 --seed "$GITHUB_RUN_ID" \
+              > "$STAGING/paired-runner.log" 2>&1
+            paired_runner_rc=$?
+            cat "$STAGING/paired-runner.log"
+          fi
+          echo "PARENT_BUILD_RC=$parent_build_rc" >> "$GITHUB_ENV"
+          echo "PARENT_PERF_RC=$paired_runner_rc" >> "$GITHUB_ENV"
+          echo "CANDIDATE_BUILD_RC=$candidate_build_rc" >> "$GITHUB_ENV"
+          echo "CANDIDATE_PERF_RC=$paired_runner_rc" >> "$GITHUB_ENV"
+          if [ "$paired_runner_rc" -eq 0 ]; then
             export MANIFEST_SHA256="$(sha256sum work/candidate/bench/MANIFEST.yml | cut -d' ' -f1)"
             export RUNNER_SHA="$(git -C work/candidate hash-object bench/runners/run_bench.py)"
             export PARENT_RESULTS_SHA256="$(sha256sum "$STAGING/parent.json" | cut -d' ' -f1)"
@@ -166,7 +172,7 @@ jobs:
               "executions": {"parent": record, "candidate": record.copy()}
           }
           with open(os.path.join(os.environ["STAGING"], "metadata.json"), "w", encoding="utf-8") as f:
-              json.dump(metadata, f, indent=2); f.write("\n")
+              json.dump(metadata, f, indent=2); f.write("\\n")
           PY
             python3 work/tools/verification/perf/verify_paired_perf.py \
               --manifest work/candidate/bench/MANIFEST.yml --parent-json "$STAGING/parent.json" \
