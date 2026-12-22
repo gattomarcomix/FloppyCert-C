@@ -1,0 +1,5 @@
+{
+  "candidate_sha": "ef5b2e6c0b55df0e4409ca923dfaf238889b79f3",
+  "parent_sha": "339c59e9f4f6ca3110d2dccae8febefd6f86fec4",
+  "reason": "FCP v1.7 and user-directed exact-SHA paired canonical four-axis PERF for LINE7 DOC-085 documentation/audit delivery; product source and benchmark corpus unchanged; retain raw evidence and >5% per-cell hard threshold."
+}
