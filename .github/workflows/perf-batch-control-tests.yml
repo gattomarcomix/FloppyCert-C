@@ -24,6 +24,7 @@ jobs:
       - name: Verify optimized Python mode
         run: python3 -O -m unittest discover -s tools -p 'test_perf_batch_control.py' -v
   diagnostic-ci-c049:
+    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 180
     steps:
