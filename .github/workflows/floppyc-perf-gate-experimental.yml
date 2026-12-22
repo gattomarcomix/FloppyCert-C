@@ -94,8 +94,6 @@ jobs:
           persist-credentials: false
       - name: Initialize evidence staging
         run: mkdir -p "$STAGING"
-      - name: Initialize evidence staging
-        run: mkdir -p "$STAGING"
       - name: Run paired PERF runner and verifier unit tests
         shell: bash
         run: |
