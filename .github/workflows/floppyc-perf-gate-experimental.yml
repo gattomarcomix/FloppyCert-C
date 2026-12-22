@@ -170,7 +170,7 @@ jobs:
               "executions": {"parent": record, "candidate": record.copy()}
           }
           with open(os.path.join(os.environ["STAGING"], "metadata.json"), "w", encoding="utf-8") as f:
-              json.dump(metadata, f, indent=2); f.write("\\n")
+              json.dump(metadata, f, indent=2); f.write("\n")
           PY
             python3 work/tools/verification/perf/verify_paired_perf.py \
               --manifest work/candidate/bench/MANIFEST.yml --parent-json "$STAGING/parent.json" \
