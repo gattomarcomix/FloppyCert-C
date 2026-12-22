@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
-"""Canonical qualified baselines registry reader.
+"""Canonical qualified baselines registry reader and updater.
 
 All pollers must read this from FloppyCert (the single source of truth).
-No independent local copies of dynamic SHA state.
+Updates are performed only by the hub process with contents:write.
 """
 import json
 import os
 import urllib.request
+from datetime import datetime, timezone
 
 HUB = "gattomarcomix/FloppyCert"
 REGISTRY_PATH = "registry/qualified_baselines.json"
@@ -51,3 +52,23 @@ def qualified_sha_for_plan(registry, plan_key):
     if isinstance(sha, str) and len(sha) >= 7:
         return sha
     return None
+
+
+def update_plan(registry, plan_key, **fields):
+    """Update a plan entry in-memory. Returns the mutated registry."""
+    plans = registry.setdefault("plans", {})
+    entry = plans.setdefault(plan_key, {})
+    entry.update(fields)
+    registry["generation"] = registry.get("generation", 0) + 1
+    registry["updated_at"] = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    return registry
+
+
+def save_registry_local(registry):
+    """Write the registry to the local path (hub only)."""
+    local = os.path.join(os.path.dirname(__file__), "..", REGISTRY_PATH)
+    os.makedirs(os.path.dirname(local), exist_ok=True)
+    with open(local, "w", encoding="utf-8") as f:
+        json.dump(registry, f, indent=2)
+        f.write("\n")
+    return local
