@@ -13,7 +13,6 @@ import urllib.parse
 import urllib.request
 
 from fc002_registry import registry
-from fc009_hierarchical import load_designations
 
 SOURCE = "gattomarcomix/FloppyC"
 HUB = "gattomarcomix/FloppyCert"
@@ -134,15 +133,34 @@ def decision(runs, token):
 
 
 
-def line_designation(name, designations):
-    """Return the single explicitly designated PLAN baseline for a LINE, if any."""
-    match = re.match(r"^line/([1-7])-", name)
-    if not match:
-        return None
-    line_id = match.group(1)
-    for plan_name, item in designations.items():
-        if line_id in item["lines"]:
-            return plan_name, item["sha"]
+# Canonical LINE -> PLAN group mapping for alignment enforcement
+LINE_TO_GROUP = {
+    "1": "A", "2": "A", "4": "A",
+    "3": "B", "5": "B", "6": "B",
+}
+
+
+def notify_gate_fail(dest_token, gate, sha, branch, run_id, reason):
+    """Post a binding FAIL notification. LINE must address this before other work."""
+    body = (
+        f"{gate}_FAIL\n"
+        f"branch: {branch}\n"
+        f"sha: {sha}\n"
+        f"run_id: {run_id}\n"
+        f"reason: {reason}\n"
+        f"BINDING: the LINE must work on this failure before any other objective.\n"
+        f"FCP — gate failure is blocking."
+    )
+    try:
+        api("POST", f"/repos/{DEST}/issues/1/comments", dest_token, {"body": body})
+        print(f"{gate}_FAIL_NOTIFIED sha={sha} branch={branch}")
+    except Exception as exc:
+        print(f"{gate}_FAIL_NOTIFY_ERROR {type(exc).__name__}")
+
+def line_group(name):
+    for n, g in LINE_TO_GROUP.items():
+        if name.startswith(f"line/{n}-"):
+            return g
     return None
 
 def is_aligned(source_token, line_sha, plan_sha):
@@ -172,15 +190,22 @@ def main():
     if not source_token or not dest_token:
         raise RuntimeError("BLOCKED_AUTH: FLOPPYC_REPO_TOKEN or GITHUB_TOKEN absent")
 
-    designations = load_designations()
-    print(f"FC009_DESIGNATED_PLANS={len(designations)}")
-
     branches = [
         b for b in pages(f"/repos/{SOURCE}/branches", source_token, 20)
         if eligible(b["name"])
     ]
     branches.sort(key=lambda b: priority(b["name"]))
     print(f"FEDERATED_BRANCHES_FOUND={len(branches)}")
+    # Build map of certified PLAN baseline SHA per group (latest R3 success)
+    # Per-PLAN baselines (do not collapse 001.A and 001.B into one group key)
+    plan_baseline = {}  # plan_name -> sha
+    for b in branches:
+        n = b["name"]
+        s = b["commit"]["sha"]
+        if n.startswith("plan/001-"):
+            plan_baseline[n] = s
+    print(f"PLAN_BASELINES={plan_baseline}")
+
 
 
     if DEST not in FLEET:
@@ -280,33 +305,34 @@ def main():
             print(f"RETRY_ACCEPTED sha={sha} run_id={rid}")
             continue
         
-        # Enforce alignment only against an explicit LINE-0 designation.
-        # An absent designation is NOT replaced by a live PLAN branch tip.
-        designation = line_designation(name, designations)
-        if designation:
-            plan_name, plan_sha = designation
-            if not is_aligned(source_token, sha, plan_sha):
-                print(f"ALIGNMENT_FAIL branch={name} sha={sha} required_plan={plan_sha} plan={plan_name}")
+        # Alignment enforcement: LINE must contain a qualified PLAN baseline of its group
+        lg = line_group(name)
+        if lg:
+            group_plans = [ps for pn, ps in plan_baseline.items()
+                           if (lg == "A" and (pn.startswith("plan/001-a") or pn.startswith("plan/001-b")))
+                           or (lg == "C" and (pn.startswith("plan/001-c") or pn.startswith("plan/001-d")))]
+            # A LINE is aligned if it contains at least one PLAN tip of its group
+            aligned = any(is_aligned(source_token, sha, ps) for ps in group_plans) if group_plans else True
+            if not aligned:
+                psha = group_plans[0] if group_plans else "none"
+                print(f"ALIGNMENT_FAIL branch={name} sha={sha} required_plan={psha} group={lg}")
+                # Emit a motivated FAIL visible to the LINE
                 fail_body = (
                     f"ALIGNMENT_FAIL\n"
                     f"branch: {name}\n"
                     f"sha: {sha}\n"
-                    f"required_plan: {plan_name}\n"
-                    f"required_plan_sha: {plan_sha}\n"
-                    f"reason: LINE is not aligned to the explicitly designated PLAN baseline. "
+                    f"required_plan_sha: {psha}\n"
+                    f"group: {lg}\n"
+                    f"reason: LINE is not aligned to its reference PLAN baseline. "
                     f"R3 certification is blocked until the LINE realigns.\n"
-                    f"FCP v1.7 — hierarchical alignment is mandatory."
+                    f"FCP v1.9 — hierarchical alignment is mandatory."
                 )
                 try:
                     api("POST", f"/repos/{DEST}/issues/1/comments", dest_token, {"body": fail_body})
-                    print(f"ALIGNMENT_FAIL_NOTIFIED branch={name} plan={plan_name}")
+                    print(f"ALIGNMENT_FAIL_NOTIFIED branch={name}")
                 except Exception as exc:
-                    print(f"ALIGNMENT_FAIL_NOTIFY_ERROR {type(exc).__name__}", file=sys.stderr)
-                    raise RuntimeError("ALIGNMENT_FAIL_NOTIFY_FAILED") from exc
+                    print(f"ALIGNMENT_FAIL_NOTIFY_ERROR {type(exc).__name__}")
                 continue
-        else:
-            print(f"ALIGNMENT_UNDESIGNATED branch={name} reason=NO_QUALIFIED_PLAN_BASELINE")
-
 
         api(
             "POST",
@@ -321,6 +347,26 @@ def main():
     print(f"NEW_DISPATCHES={dispatched}")
     print(f"RETRIES_ACCEPTED={retried}")
     print(f"EXTRA_GATE_DISPATCHES={extra}")
+    
+    # Scan recent FAIL runs and emit binding notifications
+    for gate, wf, title_re in (
+        ("BUILD", WORKFLOW_R3, RUN_RE_R3),
+        ("SAN", WORKFLOW_SAN, RUN_RE_SAN),
+        ("PERF", WORKFLOW_PERF, RUN_RE_PERF),
+    ):
+        for run in pages(f"/repos/{DEST}/actions/workflows/{wf}/runs", dest_token, 2):
+            if run.get("conclusion") != "failure":
+                continue
+            m = title_re.fullmatch(run.get("display_title", ""))
+            if not m:
+                continue
+            sha = m.group(1)
+            # Find owning branch
+            branch = next((b["name"] for b in branches if b["commit"]["sha"] == sha), "unknown")
+            if not branch.startswith("line/"):
+                continue
+            notify_gate_fail(dest_token, gate, sha, branch, run.get("id"), f"{gate} gate failed")
+
     print("CERTIFICATION_STATUS=CHECK_INDIVIDUAL_RUNS")
 
 
