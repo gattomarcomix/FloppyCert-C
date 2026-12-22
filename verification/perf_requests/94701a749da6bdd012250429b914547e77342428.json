@@ -1,0 +1,5 @@
+{
+  "candidate_sha": "94701a749da6bdd012250429b914547e77342428",
+  "parent_sha": "fd198577d2ebac40d05913d672fdfe0b85a5d6d5",
+  "reason": "FCP v1.7 exact-SHA paired PERF trace for CI-C036 mission-only commit; no product source changes."
+}
