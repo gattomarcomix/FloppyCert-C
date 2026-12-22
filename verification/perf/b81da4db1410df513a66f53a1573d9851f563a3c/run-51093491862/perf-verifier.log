@@ -1,0 +1,14 @@
+Traceback (most recent call last):
+  File "/home/runner/work/FloppyCert-C/FloppyCert-C/work/tools/verification/perf/verify_paired_perf.py", line 310, in <module>
+    sys.exit(main())
+             ~~~~^^
+  File "/home/runner/work/FloppyCert-C/FloppyCert-C/work/tools/verification/perf/verify_paired_perf.py", line 300, in main
+    writer.writerows(report["cells"])
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/csv.py", line 228, in writerows
+    return self.writer.writerows(map(self._dict_to_list, rowdicts))
+           ~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/csv.py", line 220, in _dict_to_list
+    raise ValueError("dict contains fields not in fieldnames: "
+                     + ", ".join([repr(x) for x in wrong_fields]))
+ValueError: dict contains fields not in fieldnames: 'parent_samples_s', 'parent_mad_s', 'paired_order', 'candidate_mad_s', 'candidate_samples_s'
