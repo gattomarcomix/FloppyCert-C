@@ -1,0 +1,6 @@
+{
+  "candidate_sha": "cb7965ae62eda6b47d0cac3bfc417cfbd412afd9",
+  "parent_sha": "ba934be17ffdc5fd38344be93f7b3ed6da0d41bd",
+  "tools_sha": "b98ba60e812fc6afb7e6e77776eba67e615867eb",
+  "reason": "FCP v1.10 corrective follow-up for binding LINE7 PERF_FAIL ef5b2e6c0b55df0e4409ca923dfaf238889b79f3 (run 50962253175). Exact parent/candidate diff for the failed SHA contained only docs/live/coordination/SOURCE_CENSUS.json; four cells exceeded 5%. DOC-105 adds a fail-closed attribution audit, retains the original FAIL, and requests fresh exact-SHA paired evidence. Keep threshold 5.0% per cell; do not waive or promote."
+}
