@@ -1,0 +1,41 @@
+{
+  "schema": "ci-c032-full-gates/v1",
+  "parent_sha": "3a549c680bf2a17d5fbd7bb770759eead3dc017f",
+  "candidate_sha": "aaa5ffbcaee52e9ee51b0ac1abbda4e0bfdb2639",
+  "r3": {
+    "status": "PASS",
+    "run_id": "50918705344",
+    "job_id": "157181683948"
+  },
+  "paired_four_axis_perf": {
+    "status": "FAIL",
+    "runner": "tools/perf_gate.py",
+    "runner_sha": "23f61094654fc3000e423f6e7bc2ebfd079d5e9c",
+    "manifest_sha256": "cae95572f2fb641145a08e9157867e66fbde3ee371b327d1f346d50cfeabbd22",
+    "axes": 4,
+    "threshold_pct": 5.0,
+    "runs": 5,
+    "warmups": 1,
+    "parent_build_rc": 0,
+    "parent_perf_rc": 0,
+    "candidate_build_rc": 0,
+    "candidate_perf_rc": 1,
+    "manifest_match_rc": 0,
+    "corpus_match_rc": 0
+  },
+  "full_san": {
+    "status": "FAIL",
+    "build_rc": 0,
+    "suite_rc": 1,
+    "modes": [
+      "LINEAR_OFF",
+      "LINEAR_ON",
+      "BYTECODE_OFF",
+      "BYTECODE_ON"
+    ]
+  },
+  "overall_status": "FAIL",
+  "promotion": false,
+  "workflow_run_id": "50926702916",
+  "workflow_run_url": "https://github.com/gattomarcomix/FloppyCert-C/actions/runs/50926702916"
+}

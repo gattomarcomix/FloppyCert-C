@@ -1,0 +1,76 @@
+perf_gate BABYC=/home/runner/work/FloppyCert-C/FloppyCert-C/work/candidate/babyc runs=5
+  LINEAR / BYTECODE x BABYC_ACCEL=0/1 (TREE executor is never selected)
+
+prog             lin_on  lin_off    bc_on   bc_off   python
+-----------------------------------------------------------
+fibc              0.051    0.048    0.239    0.239    0.029
+isort             0.079    0.065    0.209    0.216    0.064
+structs           0.150    0.147    0.245    0.249    0.057
+sieve             0.178    0.215    0.538    0.544    0.112
+collatz           0.109    0.113    0.164    0.163    0.092
+tri               0.004    0.085    0.004    0.400    0.030
+matmul            0.097    0.100    0.232    0.235    0.058
+--- micro (shape-sensitive: expect ast_acc≈vm_acc << *_noa) ---
+isort_micro       0.643    0.637    1.733    1.730    0.461
+isort_v2          0.636    0.638    1.744    1.736      -
+string_proc       0.713    0.712    0.975    0.964    0.282
+string_proc_v2    0.828    0.833    1.120    1.118      -
+
+prog           ast_a/noa vm_a/noa vm_noa/ast_noa
+--------------------------------------------------
+fibc               1.0x     1.0x    4.94x
+isort              0.8x     1.0x    3.30x
+structs            1.0x     1.0x    1.70x
+sieve              1.2x     1.0x    2.53x
+collatz            1.0x     1.0x    1.45x
+tri               23.5x   107.0x    4.72x
+matmul             1.0x     1.0x    2.36x
+isort_micro        1.0x     1.0x    2.72x
+isort_v2           1.0x     1.0x    2.72x
+string_proc        1.0x     1.0x    1.35x
+string_proc_v2     1.0x     1.0x    1.34x
+--- FCP v1.7 per-cell baseline comparison (hard limit +5.0%) ---
+  LINEAR_ON    fibc             -1.0% PASS
+  LINEAR_ON    isort            +8.3% FAIL
+  LINEAR_ON    structs          +5.2% FAIL
+  LINEAR_ON    sieve            +2.0% PASS
+  LINEAR_ON    collatz          -6.4% PASS
+  LINEAR_ON    tri             -15.3% PASS
+  LINEAR_ON    matmul           +4.6% PASS
+  LINEAR_ON    isort_micro      +1.0% PASS
+  LINEAR_ON    isort_v2         +0.9% PASS
+  LINEAR_ON    string_proc      -0.0% PASS
+  LINEAR_ON    string_proc_v2   -0.2% PASS
+  LINEAR_OFF   fibc             -4.8% PASS
+  LINEAR_OFF   isort            +2.6% PASS
+  LINEAR_OFF   structs          +1.8% PASS
+  LINEAR_OFF   sieve            +3.8% PASS
+  LINEAR_OFF   collatz          +4.0% PASS
+  LINEAR_OFF   tri              -8.8% PASS
+  LINEAR_OFF   matmul           +2.9% PASS
+  LINEAR_OFF   isort_micro      +0.2% PASS
+  LINEAR_OFF   isort_v2         +0.8% PASS
+  LINEAR_OFF   string_proc      +0.2% PASS
+  LINEAR_OFF   string_proc_v2   +0.8% PASS
+  BYTECODE_ON  fibc             +0.8% PASS
+  BYTECODE_ON  isort            -1.4% PASS
+  BYTECODE_ON  structs          -0.9% PASS
+  BYTECODE_ON  sieve            -1.3% PASS
+  BYTECODE_ON  collatz          +1.5% PASS
+  BYTECODE_ON  tri             -18.4% PASS
+  BYTECODE_ON  matmul           -2.0% PASS
+  BYTECODE_ON  isort_micro      -0.2% PASS
+  BYTECODE_ON  isort_v2         +0.4% PASS
+  BYTECODE_ON  string_proc      -0.2% PASS
+  BYTECODE_ON  string_proc_v2   +0.3% PASS
+  BYTECODE_OFF fibc             +2.4% PASS
+  BYTECODE_OFF isort            +1.0% PASS
+  BYTECODE_OFF structs          +1.0% PASS
+  BYTECODE_OFF sieve            -0.9% PASS
+  BYTECODE_OFF collatz          -2.3% PASS
+  BYTECODE_OFF tri              +1.3% PASS
+  BYTECODE_OFF matmul           +2.1% PASS
+  BYTECODE_OFF isort_micro      -0.2% PASS
+  BYTECODE_OFF isort_v2         -0.3% PASS
+  BYTECODE_OFF string_proc      -1.7% PASS
+  BYTECODE_OFF string_proc_v2   +0.4% PASS

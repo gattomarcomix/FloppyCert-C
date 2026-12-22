@@ -1,0 +1,19 @@
+{
+  "runner_sha": "23f61094654fc3000e423f6e7bc2ebfd079d5e9c",
+  "manifest_sha256": "cae95572f2fb641145a08e9157867e66fbde3ee371b327d1f346d50cfeabbd22",
+  "compiler": "gcc",
+  "compiler_version": "gcc (Ubuntu 15.2.0-16ubuntu1) 15.2.0",
+  "host": "Ubuntu 26.04.1 LTS",
+  "build_flags": "WITH_SQLITE=0 WITH_INIH=1 GCC_OPT=-O2 BABYC_ENABLE_TOKEN=0 BABYC_ENABLE_TREE=0",
+  "runs": 5,
+  "warmups": 1,
+  "axes": [
+    "LINEAR_ON",
+    "LINEAR_OFF",
+    "BYTECODE_ON",
+    "BYTECODE_OFF"
+  ],
+  "memo_disabled": true,
+  "tree_executor_excluded": true,
+  "threshold_pct": 5.0
+}
