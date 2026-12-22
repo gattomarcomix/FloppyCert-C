@@ -1,0 +1,5 @@
+{
+  "candidate_sha": "3a8a3ec6dd851c6fb3779868e425d62452a01491",
+  "parent_sha": "a57ee458bd046fba983b10ce04c1d775adc27198",
+  "reason": "FCP v1.7 paired canonical four-axis PERF request for CI-C039 exact-SHA group-C candidate. Test/documentation-only delta; runtime and benchmark corpus unchanged, but retain exact paired evidence and hard >5% per-cell threshold."
+}
