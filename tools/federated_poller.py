@@ -13,6 +13,7 @@ import urllib.parse
 import urllib.request
 
 from fc002_registry import registry
+from fc_registry import load_registry, qualified_sha_for_plan
 
 SOURCE = "gattomarcomix/FloppyC"
 HUB = "gattomarcomix/FloppyCert"
@@ -190,23 +191,40 @@ def main():
     if not source_token or not dest_token:
         raise RuntimeError("BLOCKED_AUTH: FLOPPYC_REPO_TOKEN or GITHUB_TOKEN absent")
 
+    # Load canonical registry (single source of truth for qualified baselines)
+    try:
+        canon = load_registry(dest_token)
+        print(f"CANONICAL_REGISTRY generation={canon.get('generation')} plans={list(canon.get('plans', {}).keys())}")
+    except Exception as exc:
+        print(f"REGISTRY_ERROR {exc}", file=sys.stderr)
+        raise
+
     branches = [
         b for b in pages(f"/repos/{SOURCE}/branches", source_token, 20)
         if eligible(b["name"])
     ]
     branches.sort(key=lambda b: priority(b["name"]))
     print(f"FEDERATED_BRANCHES_FOUND={len(branches)}")
-    # Build map of certified PLAN baseline SHA per group (latest R3 success)
-    # Per-PLAN baselines (do not collapse 001.A and 001.B into one group key)
+
+    # Prefer canonical qualified SHA; fall back to current branch tip only if absent
     plan_baseline = {}  # plan_name -> sha
     for b in branches:
         n = b["name"]
         s = b["commit"]["sha"]
         if n.startswith("plan/001-"):
-            plan_baseline[n] = s
+            # Map branch prefix to registry key
+            key = None
+            if n.startswith("plan/001-a") or n.startswith("plan/001-b"):
+                key = "001.A"
+            elif n.startswith("plan/001-c") or n.startswith("plan/001-d"):
+                key = "001.C"
+            qsha = qualified_sha_for_plan(canon, key) if key else None
+            plan_baseline[n] = qsha if qsha else s
+            if qsha:
+                print(f"PLAN_BASELINE_CANONICAL plan={n} sha={qsha}")
+            else:
+                print(f"PLAN_BASELINE_TIP plan={n} sha={s}")
     print(f"PLAN_BASELINES={plan_baseline}")
-
-
 
     if DEST not in FLEET:
         raise RuntimeError("Unknown worker")
