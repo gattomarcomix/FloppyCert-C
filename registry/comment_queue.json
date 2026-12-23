@@ -488,6 +488,190 @@
     "7946671187": {
       "type": "FC008",
       "created_at": "2026-12-22T10:11:14Z"
+    },
+    "7946869335": {
+      "type": "FC008",
+      "created_at": "2026-12-22T10:17:37Z"
+    },
+    "7947564113": {
+      "type": "FC008",
+      "created_at": "2026-12-22T10:40:38Z"
+    },
+    "7948550053": {
+      "type": "FC008",
+      "created_at": "2026-12-22T11:14:25Z"
+    },
+    "7949636980": {
+      "type": "FC008",
+      "created_at": "2026-12-22T11:49:37Z"
+    },
+    "7952437046": {
+      "type": "FC008",
+      "created_at": "2026-12-22T13:19:33Z"
+    },
+    "7954194918": {
+      "type": "FC008",
+      "created_at": "2026-12-22T14:13:58Z"
+    },
+    "7956383049": {
+      "type": "FC008",
+      "created_at": "2026-12-22T15:17:42Z"
+    },
+    "7962266340": {
+      "type": "FC008",
+      "created_at": "2026-12-22T18:12:50Z"
+    },
+    "7962295932": {
+      "type": "FC008",
+      "created_at": "2026-12-22T18:13:46Z"
+    },
+    "7968199287": {
+      "type": "FC008",
+      "created_at": "2026-12-22T21:23:05Z"
+    },
+    "7968255927": {
+      "type": "FC008",
+      "created_at": "2026-12-22T21:24:59Z"
+    },
+    "7968290549": {
+      "type": "FC008",
+      "created_at": "2026-12-22T21:26:09Z"
+    },
+    "7969027340": {
+      "type": "FC008",
+      "created_at": "2026-12-22T21:51:02Z"
+    },
+    "7969367441": {
+      "type": "FC008",
+      "created_at": "2026-12-22T22:02:39Z"
+    },
+    "7969926759": {
+      "type": "FC008",
+      "created_at": "2026-12-22T22:21:42Z"
+    },
+    "7972079451": {
+      "type": "FC008",
+      "created_at": "2026-12-22T23:38:49Z"
+    },
+    "7972102958": {
+      "type": "FC008",
+      "created_at": "2026-12-22T23:39:40Z"
+    },
+    "7972154804": {
+      "type": "FC008",
+      "created_at": "2026-12-22T23:41:32Z"
+    },
+    "7972191934": {
+      "type": "FC008",
+      "created_at": "2026-12-22T23:42:55Z"
+    },
+    "7972892665": {
+      "type": "FC008",
+      "created_at": "2026-12-23T00:09:24Z"
+    },
+    "7972941218": {
+      "type": "FC008",
+      "created_at": "2026-12-23T00:11:10Z"
+    },
+    "7973021700": {
+      "type": "FC008",
+      "created_at": "2026-12-23T00:14:10Z"
+    },
+    "7973680527": {
+      "type": "FC008",
+      "created_at": "2026-12-23T00:38:31Z"
+    },
+    "7973763973": {
+      "type": "PERF_PASS",
+      "gate": null,
+      "branch": "line/7-docs",
+      "sha": "0b3352f18a1eba5ba84f8f416d5cd7e007817015",
+      "run_id": "51207265308",
+      "conclusion": null,
+      "created_at": "2026-12-23T00:41:43Z",
+      "body": "PERF_PASS\nbranch: line/7-docs\nsha: 0b3352f18a1eba5ba84f8f416d5cd7e007817015\nrun_id: 51207265308\nsupersedes the binding PERF_FAIL for ef5b2e6c0b55df0e4409ca923dfaf238889b79f3 (run 50962253175).\nEvidence: 36/36 cells; regressions_over_5pct=0; max A/B delta=2.6719%; A/A=36/36 PASS; max A/A delta=4.1378%; max A/A relative MAD=4.4849%; max A/B relative MAD=2.5824%; minimum measured batch=1.0339s. Paren"
+    },
+    "7973765611": {
+      "type": "FC008",
+      "created_at": "2026-12-23T00:41:47Z"
+    },
+    "7974579946": {
+      "type": "FC008",
+      "created_at": "2026-12-23T01:13:41Z"
+    },
+    "7975411523": {
+      "type": "FC008",
+      "created_at": "2026-12-23T01:47:02Z"
+    },
+    "7976089030": {
+      "type": "PERF_FAIL",
+      "gate": null,
+      "branch": "plan/001-c-abi-ffi",
+      "sha": "1f98876f99d57701131e0db03151610f32513e26",
+      "run_id": "51220780525",
+      "conclusion": null,
+      "created_at": "2026-12-23T02:14:35Z",
+      "body": "PERF_FAIL\nbranch: plan/001-c-abi-ffi\nsha: 1f98876f99d57701131e0db03151610f32513e26\nrun_id: 51220780525\nreason: paired canonical PERF failed on 2/36 cells; classic.collatz Bytecode OFF +12.2951%, Bytecode ON +10.3374%. Parent/candidate builds PASS; verifier unit tests PASS; A/A 36/36 PASS; minimum batch >=1.0s. classic.crc Bytecode OFF is +2.2335% (below threshold).\nEvidence: https://github.com/gattomarcomix/FloppyCert-C/actions/runs/51220780525\nBinding disposition: no integration or promotion. Corrective owner: PLAN 001.C (source change ir_lin_exec.c). Historical FAIL remains recorded."
+    },
+    "7976106223": {
+      "type": "FC008",
+      "created_at": "2026-12-23T02:15:16Z"
+    },
+    "7976185663": {
+      "type": "FC008",
+      "created_at": "2026-12-23T02:18:26Z"
+    },
+    "7976205490": {
+      "type": "FC008",
+      "created_at": "2026-12-23T02:19:14Z"
+    },
+    "7976226115": {
+      "type": "FC008",
+      "created_at": "2026-12-23T02:20:05Z"
+    },
+    "7976255935": {
+      "type": "FC008",
+      "created_at": "2026-12-23T02:21:17Z"
+    },
+    "7977085347": {
+      "type": "FC008",
+      "created_at": "2026-12-23T02:55:03Z"
+    },
+    "7977099046": {
+      "type": "FC008",
+      "created_at": "2026-12-23T02:55:37Z"
+    },
+    "7977233089": {
+      "type": "FC008",
+      "created_at": "2026-12-23T03:01:10Z"
+    },
+    "7977623569": {
+      "type": "PERF_FAIL",
+      "gate": null,
+      "branch": "plan/001-c-abi-ffi",
+      "sha": "b2026e24bbf470498716c607f7ffdcf8e5902430",
+      "run_id": "51232599096",
+      "conclusion": null,
+      "created_at": "2026-12-23T03:16:59Z",
+      "body": "PERF_FAIL\nbranch: plan/001-c-abi-ffi\nsha: b2026e24bbf470498716c607f7ffdcf8e5902430\nparent: 1f98876f99d57701131e0db03151610f32513e26\nrun_id: 51232599096\nreason: paired canonical PERF failed on 1/36 cells; classic.crc Bytecode ON +7.408605%. All builds and verifier/unit tests PASS; 9 workloads x 4 modes, five paired batches, min batch >=1.0s; A/A control required. Other 35 cells <=5%, including Collatz improved in all four modes.\nEvidence: https://github.com/gattomarcomix/FloppyCert-C/actions/runs/51232599096\nBinding disposition: no integration or promotion. Corrective owner: PLAN 001.C. Exact gate artifacts: verification/perf/b2026e24bbf470498716c607f7ffdcf8e5902430/run-51232599096/.\n"
+    },
+    "7977639613": {
+      "type": "FC008",
+      "created_at": "2026-12-23T03:17:38Z"
+    },
+    "7977758989": {
+      "type": "FC008",
+      "created_at": "2026-12-23T03:22:33Z"
+    },
+    "7979590632": {
+      "type": "PERF_PASS",
+      "gate": null,
+      "branch": "line/7-docs",
+      "sha": "d573f6695bdf91c73e3c73c3f24ce0c423bcc12b",
+      "run_id": "51216027572",
+      "conclusion": null,
+      "created_at": "2026-12-23T04:38:49Z",
+      "body": "PERF_PASS\nbranch: line/7-docs\nsha: d573f6695bdf91c73e3c73c3f24ce0c423bcc12b\nparent: 957a11025dab19748e27057f1b247456ceaee911\nrun_id: 51216027572\nresult: exact paired PERF PASS; 9 workloads \u00d7 4 canonical modes = 36/36 cells; five measured batches after one warm-up; minimum batch >=1.0s; threshold 5.0%; A/A controls required; unit tests PASS; parent and candidate builds PASS; promotion=false.\nEviden"
     }
   },
   "consumed_ids": [
@@ -612,7 +796,47 @@
     "7942169392",
     "7944842780",
     "7945016037",
-    "7946671187"
+    "7946671187",
+    "7946869335",
+    "7947564113",
+    "7948550053",
+    "7949636980",
+    "7952437046",
+    "7954194918",
+    "7956383049",
+    "7962266340",
+    "7962295932",
+    "7968199287",
+    "7968255927",
+    "7968290549",
+    "7969027340",
+    "7969367441",
+    "7969926759",
+    "7972079451",
+    "7972102958",
+    "7972154804",
+    "7972191934",
+    "7972892665",
+    "7972941218",
+    "7973021700",
+    "7973680527",
+    "7973763973",
+    "7973765611",
+    "7974579946",
+    "7975411523",
+    "7976089030",
+    "7976106223",
+    "7976185663",
+    "7976205490",
+    "7976226115",
+    "7976255935",
+    "7977085347",
+    "7977099046",
+    "7977233089",
+    "7977623569",
+    "7977639613",
+    "7977758989",
+    "7979590632"
   ],
-  "updated_at": "2026-12-23T23:15:14Z"
+  "updated_at": "2026-12-23T23:15:48Z"
 }
