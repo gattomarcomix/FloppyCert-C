@@ -1,0 +1,8 @@
+{
+  "schema_version": 1,
+  "source": "https://github.com/gattomarcomix/FloppyCert/blob/main/registry/fc011_requests.json",
+  "services": ["DEV_TEST", "CERT"],
+  "states": ["PENDING", "RUNNING", "PASS", "FAIL", "INFRA_FAIL", "CANCELLED"],
+  "group": "C",
+  "requests": []
+}
