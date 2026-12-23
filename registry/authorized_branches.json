@@ -15,6 +15,7 @@
     {"actor": "PLAN-001.B", "repository": "gattomarcomix/FloppyC", "authorized_branches": ["plan/001-b-jsonb100"]},
     {"actor": "PLAN-001.C", "repository": "gattomarcomix/FloppyC", "authorized_branches": ["plan/001-c-abi-ffi"]},
     {"actor": "PLAN-001.D", "repository": "gattomarcomix/FloppyC", "authorized_branches": ["plan/001-d-certification"]},
+    {"actor": "PLAN-002.A", "repository": "gattomarcomix/FloppyC", "authorized_branches": ["ci/group-a-core-executors"]},
     {"actor": "PLAN-002.B", "repository": "gattomarcomix/FloppyC", "authorized_branches": ["ci/group-b-platform-native"]},
     {"actor": "PLAN-002.C", "repository": "gattomarcomix/FloppyC", "authorized_branches": ["ci/group-c-abi-ffi"]}
   ]
