@@ -41,6 +41,13 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ github.token }}
         run: python3 tools/fc_comment_queue.py
+      - name: Retention and quarantine (local outboxes)
+        if: always()
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          FC_QUARANTINE_DAYS: "3"
+          FC_PURGE_DAYS: "7"
+        run: python3 tools/fc_retention.py
       - name: FC009 hierarchical baseline detection
         if: always()
         env:
