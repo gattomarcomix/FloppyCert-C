@@ -1,0 +1,6 @@
+{
+  "candidate_sha": "0b3352f18a1eba5ba84f8f416d5cd7e007817015",
+  "parent_sha": "c35a8d93ab4855cc52d33c215ffc0a08bd56b06b",
+  "tools_sha": "0b3352f18a1eba5ba84f8f416d5cd7e007817015",
+  "reason": "FCP v1.10 exact-SHA corrective paired PERF after DOC-107 run 51205728876 was BLOCKED (one batch aggregate below 1.0s; no product comparison). DOC-108 adds bounded adaptive calibration with a shared iteration count across A/B and same-parent-binary A/A batches, preserves raw under-target calibration attempts, and blocks explicitly on cap/exhaustion. Verifier checks A/B iteration parity and relative MAD <=5%. Product per-cell >5% threshold remains hard FAIL. No runtime source, benchmark corpus, .expect or sqlite3.c changed."
+}
