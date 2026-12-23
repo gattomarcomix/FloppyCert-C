@@ -1,0 +1,192 @@
+#!/usr/bin/env python3
+"""FC010 — Guaranteed Failure Reporting.
+
+Every certification request must produce a terminal diagnostic message.
+Absence of an outcome is itself an error that must be detected and reported.
+"""
+import json
+import os
+import re
+import sys
+import urllib.error
+import urllib.request
+
+SOURCE = "gattomarcomix/FloppyC"
+HUB = "gattomarcomix/FloppyCert"
+FLEET = [HUB] + [HUB + "-" + c for c in "ABC"]
+DEST = os.getenv("FC_WORKER", HUB)
+
+FAILURE_CONCLUSIONS = {
+    "failure",
+    "timed_out",
+    "cancelled",
+    "startup_failure",
+    "action_required",
+    "stale",
+}
+
+RUN_RE_R3 = re.compile(r"^R3 SHA ([0-9a-f]{40})$")
+RUN_RE_SAN = re.compile(r"^SAN SHA ([0-9a-f]{40})$")
+RUN_RE_PERF = re.compile(r"^PERF SHA ([0-9a-f]{40})$")
+
+WORKFLOWS = {
+    "BUILD": ("floppyc-private-pilot.yml", RUN_RE_R3),
+    "SAN": ("floppyc-san-gate-experimental.yml", RUN_RE_SAN),
+    "PERF": ("floppyc-perf-gate-experimental.yml", RUN_RE_PERF),
+}
+
+
+def api(method, url, token, body=None):
+    data = None if body is None else json.dumps(body).encode("utf-8")
+    req = urllib.request.Request(
+        "https://api.github.com" + url,
+        data=data,
+        method=method,
+        headers={
+            "Accept": "application/vnd.github+json",
+            "Authorization": "Bearer " + token,
+            "X-GitHub-Api-Version": "2022-11-28",
+            "User-Agent": "FloppyCert-FC010",
+            **({"Content-Type": "application/json"} if data is not None else {}),
+        },
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=30) as resp:
+            raw = resp.read()
+            return json.loads(raw) if raw else {}
+    except urllib.error.HTTPError as exc:
+        raise RuntimeError(f"GitHub API {method} {url}: HTTP {exc.code}") from exc
+
+
+def pages(url, token, limit=5):
+    for page in range(1, limit + 1):
+        sep = "&" if "?" in url else "?"
+        result = api("GET", f"{url}{sep}per_page=100&page={page}", token)
+        items = result if isinstance(result, list) else result.get("workflow_runs", [])
+        yield from items
+        if len(items) < 100:
+            break
+
+
+def classify_failure(run, token):
+    """Return a diagnostic code and details for a non-success run."""
+    conclusion = run.get("conclusion") or "unknown"
+    run_id = run.get("id")
+    details = {
+        "conclusion": conclusion,
+        "run_id": run_id,
+        "steps_available": 0,
+        "logs_available": False,
+        "api_error": None,
+        "source_failure": "UNDETERMINED",
+    }
+
+    if conclusion == "timed_out":
+        details["source_failure"] = "CERT_TIMEOUT"
+        return "CERT_TIMEOUT", details
+    if conclusion == "cancelled":
+        details["source_failure"] = "CERT_CANCELLED"
+        return "CERT_CANCELLED", details
+    if conclusion == "startup_failure":
+        details["source_failure"] = "RUNNER_FAIL"
+        return "RUNNER_FAIL", details
+    if conclusion == "action_required":
+        details["source_failure"] = "WORKFLOW_FAIL"
+        return "WORKFLOW_FAIL", details
+
+    # Try to inspect jobs for more detail
+    try:
+        jobs = api("GET", f"/repos/{DEST}/actions/runs/{run_id}/jobs", token)
+        job_list = jobs.get("jobs") or []
+        details["steps_available"] = sum(len(j.get("steps") or []) for j in job_list)
+        if not job_list:
+            details["source_failure"] = "RUNNER_FAIL"
+            return "RUNNER_FAIL", details
+        for job in job_list:
+            if job.get("runner_id") == 0 and not job.get("steps"):
+                details["source_failure"] = "RUNNER_FAIL"
+                details["api_error"] = "BlobNotFound or runner never started"
+                return "RUNNER_FAIL", details
+        details["source_failure"] = "WORKFLOW_FAIL"
+        return "WORKFLOW_FAIL", details
+    except Exception as exc:
+        details["api_error"] = f"{type(exc).__name__}: {exc}"
+        details["source_failure"] = "LOG_UNAVAILABLE"
+        return "CERT_UNKNOWN_FAIL", details
+
+
+def format_notification(code, gate, sha, branch, details):
+    lines = [
+        code,
+        f"gate: {gate}",
+        f"branch: {branch}",
+        f"sha: {sha}",
+        f"run_id: {details.get('run_id')}",
+        f"conclusion: {details.get('conclusion')}",
+        f"steps_available: {details.get('steps_available')}",
+        f"logs_available: {details.get('logs_available')}",
+        f"api_error: {details.get('api_error') or 'none'}",
+        f"source_failure: {details.get('source_failure')}",
+        "promotion: BLOCKED",
+        f"action_owner: {DEST}",
+        "BINDING: certification request ended without a clean success. Investigate before further promotion.",
+        "FCP FC010 — every certification request must have a terminal diagnostic.",
+    ]
+    return "\n".join(lines)
+
+
+def notify(token, body):
+    """Post the notification. Raise on failure so the caller can retry or record NOTIFICATION_FAIL."""
+    api("POST", f"/repos/{DEST}/issues/1/comments", token, {"body": body})
+
+
+def scan_and_report(token, branches, already_notified=None):
+    """Scan recent runs and emit a diagnostic for every non-success certification.
+
+    Returns the number of notifications issued.
+    """
+    already = already_notified or set()
+    issued = 0
+    sha_to_branch = {b["commit"]["sha"]: b["name"] for b in branches}
+
+    for gate, (wf, title_re) in WORKFLOWS.items():
+        for run in pages(f"/repos/{DEST}/actions/workflows/{wf}/runs", token, 5):
+            if run.get("status") != "completed":
+                continue
+            conclusion = run.get("conclusion")
+            if conclusion == "success" or conclusion not in FAILURE_CONCLUSIONS:
+                continue
+            m = title_re.fullmatch(run.get("display_title", ""))
+            if not m:
+                continue
+            sha = m.group(1)
+            run_id = run.get("id")
+            key = (gate, sha, run_id)
+            if key in already:
+                continue
+
+            # Resolve branch: prefer current HEAD match, fall back to any known branch or "unknown"
+            branch = sha_to_branch.get(sha, "unknown")
+            # Still report even if branch is unknown or not a line/ branch
+            code, details = classify_failure(run, token)
+            body = format_notification(code, gate, sha, branch, details)
+            try:
+                notify(token, body)
+                print(f"FC010_NOTIFIED {code} gate={gate} sha={sha} branch={branch} run={run_id}")
+                issued += 1
+                already.add(key)
+            except Exception as exc:
+                # Notification itself failed — record and re-raise so the poller does not silently succeed
+                print(f"FC010_NOTIFICATION_FAIL {code} gate={gate} sha={sha} error={type(exc).__name__}", file=sys.stderr)
+                raise RuntimeError(f"NOTIFICATION_FAIL for {gate} {sha}") from exc
+
+    print(f"FC010_ISSUED={issued}")
+    return issued
+
+
+if __name__ == "__main__":
+    token = os.environ.get("GITHUB_TOKEN", "")
+    if not token:
+        raise SystemExit("no token")
+    # Minimal standalone: report on recent runs without branch context
+    scan_and_report(token, [])
