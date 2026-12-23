@@ -1,10 +1,10 @@
 {
   "candidate_sha": "1f98876f99d57701131e0db03151610f32513e26",
   "parent_sha": "b81da4db1410df513a66f53a1573d9851f563a3c",
-  "reason": "PLAN 001.C corrective hoisted host-intrinsic predicate restoration after paired PERF HARD FAIL +7.3201% on parent b81da4db, classic.crc / bytecode_no_accel. Require exact immediate-parent paired PERF across canonical four modes and strict per-cell >5% threshold; preserve raw samples/MAD/order and do not waive historical FAIL unless new SHA passes. Corrective retry: previous request was blocked before source checkout because tools_sha did not match active verifier tools SHA 0b3352f18a1eba5ba84f8f416d5cd7e007817015; this retry changes only request metadata, preserving exact candidate/parent pair.",
+  "reason": "PLAN 001.C corrective hoisted host-intrinsic predicate restoration after paired PERF HARD FAIL +7.3201% on parent b81da4db, classic.crc / bytecode_no_accel. Require exact immediate-parent paired PERF across canonical four modes and strict per-cell >5% threshold; preserve raw samples/MAD/order and do not waive historical FAIL unless new SHA passes. Corrective retry: previous request was blocked before source checkout because tools_sha did not match active verifier tools SHA 0b3352f18a1eba5ba84f8f416d5cd7e007817015; this retry changes only request metadata, preserving exact candidate/parent pair. Retry 3: workflow run 51216453213 shows verifier's active TOOLS_SHA had advanced again to d573f6695bdf91c73e3c73c3f24ce0c423bcc12b. Previous attempt never checked out source; this revision updates only verifier pin, preserving candidate and immediate parent.",
   "gate": "paired-perf",
   "threshold_pct": 5,
-  "tools_sha": "0b3352f18a1eba5ba84f8f416d5cd7e007817015",
+  "tools_sha": "d573f6695bdf91c73e3c73c3f24ce0c423bcc12b",
   "measurement_contract": "interleaved-balanced-paired-v1",
-  "request_revision": 2
+  "request_revision": 3
 }
