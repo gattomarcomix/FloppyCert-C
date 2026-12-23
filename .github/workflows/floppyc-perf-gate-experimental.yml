@@ -22,7 +22,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 360
     env:
-      TOOLS_SHA: 0b3352f18a1eba5ba84f8f416d5cd7e007817015
+      TOOLS_SHA: d573f6695bdf91c73e3c73c3f24ce0c423bcc12b
       STAGING: ${{ github.workspace }}/staging-paired-perf
     steps:
       - name: Checkout FloppyCert evidence repository
