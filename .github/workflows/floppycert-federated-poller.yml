@@ -48,6 +48,12 @@ jobs:
           FC_QUARANTINE_DAYS: "3"
           FC_PURGE_DAYS: "7"
         run: python3 tools/fc_retention.py
+      - name: FC011 process pending remote execution requests
+        if: always()
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          GITHUB_REPOSITORY: gattomarcomix/FloppyCert-C
+        run: python3 tools/fc011_remote_exec.py process
       - name: FC009 hierarchical baseline detection
         if: always()
         env:
