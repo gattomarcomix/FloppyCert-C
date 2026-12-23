@@ -1,0 +1,10 @@
+{
+  "candidate_sha": "0ca58f104b0d46f19f4242cb5022fce8bf2292ba",
+  "parent_sha": "db5046e73913b5145ca000533a724e640389ac91",
+  "reason": "Exact immediate-parent paired PERF for PLAN 001.C F4 call-boundary micro-optimization. Candidate 0ca58f1 hoists the guarded host_intrinsic predicate from the per-argument loop to once per call on the typed slow path after callee resolution. The FV/Typ/TypeFunction/Val guards remain in place before accessing FuncDef.Intrinsic, preserving ASan 1744/1745 union-access safety; no argument conversion, ABI, admission, or fallback semantics change. Parent db5046e7 is the immediately preceding exact source candidate with canonical paired PERF PASS (36/36, zero >5% cells). Measure all 36 cells, four canonical modes, five paired measured batches after one warm-up, A/A, raw samples/order and minimum batch >=1.0s. Any per-cell regression >5% is HARD FAIL; do not infer performance gain from reduced predicate count.",
+  "gate": "paired-perf",
+  "threshold_pct": 5,
+  "tools_sha": "d573f6695bdf91c73e3c73c3f24ce0c423bcc12b",
+  "measurement_contract": "interleaved-balanced-paired-v1",
+  "request_revision": 1
+}
