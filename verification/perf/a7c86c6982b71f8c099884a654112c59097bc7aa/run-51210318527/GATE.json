@@ -1,0 +1,30 @@
+{
+  "schema": "paired-perf-gate/v1",
+  "candidate_sha": "a7c86c6982b71f8c099884a654112c59097bc7aa",
+  "parent_sha": "591f98dfd8d4f9deb5df2291f7658165fb7715dc",
+  "verifier_tools_sha": "0b3352f18a1eba5ba84f8f416d5cd7e007817015",
+  "unit_tests": {
+    "rc": 0,
+    "status": "PASS"
+  },
+  "paired_perf": {
+    "rc": 0,
+    "status": "PASS",
+    "workloads": 9,
+    "modes": 4,
+    "cells": 36,
+    "warmups": 1,
+    "measured_runs": 5,
+    "threshold_pct": 5.0,
+    "aa_control_required": true,
+    "minimum_batch_duration_s": 1.0,
+    "parent_build_rc": 0,
+    "parent_perf_rc": 0,
+    "candidate_build_rc": 0,
+    "candidate_perf_rc": 0
+  },
+  "overall_status": "PASS",
+  "promotion": false,
+  "workflow_run_id": "51210318527",
+  "workflow_run_url": "https://github.com/gattomarcomix/FloppyCert-C/actions/runs/51210318527"
+}
