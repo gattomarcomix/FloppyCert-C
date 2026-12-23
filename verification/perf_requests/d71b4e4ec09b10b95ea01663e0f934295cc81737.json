@@ -1,0 +1,10 @@
+{
+  "candidate_sha": "d71b4e4ec09b10b95ea01663e0f934295cc81737",
+  "parent_sha": "0ca58f104b0d46f19f4242cb5022fce8bf2292ba",
+  "reason": "Exact immediate-parent paired PERF for PLAN 001.C F4 call-boundary classification follow-up. Candidate d71b4e4 reuses a guarded callee_function_value predicate once per call for ParamType lookup in the argument loop; the TypeFunction/Val guard remains before FuncDef union access. The derived host_intrinsic predicate and all ABI/conversion/admission/fallback semantics remain unchanged. Parent 0ca58f1 has exact canonical paired PERF PASS (36/36, zero cells >5%). Measure all 36 cells, four canonical modes, five paired measured batches after one warm-up, A/A, raw samples/order and minimum batch >=1.0s. Any per-cell regression >5% is HARD FAIL; no inference of benefit from reduced guard count.",
+  "gate": "paired-perf",
+  "threshold_pct": 5,
+  "tools_sha": "d573f6695bdf91c73e3c73c3f24ce0c423bcc12b",
+  "measurement_contract": "interleaved-balanced-paired-v1",
+  "request_revision": 1
+}
