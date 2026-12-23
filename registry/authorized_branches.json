@@ -1,0 +1,19 @@
+{
+  "schema_version": 1,
+  "source": "https://github.com/gattomarcomix/FloppyCert/blob/main/registry/authorized_branches.json",
+  "reserved": ["main", "integration", "master"],
+  "associations": [
+    {"actor": "LINE-0", "repository": "gattomarcomix/FloppyC", "authorized_branches": ["line/0", "line/LINE-0"]},
+    {"actor": "LINE-1", "repository": "gattomarcomix/FloppyC", "authorized_branches": ["line/1", "line/LINE-1"]},
+    {"actor": "LINE-2", "repository": "gattomarcomix/FloppyC", "authorized_branches": ["line/2", "line/LINE-2"]},
+    {"actor": "LINE-3", "repository": "gattomarcomix/FloppyC", "authorized_branches": ["line/3", "line/LINE-3"]},
+    {"actor": "LINE-4", "repository": "gattomarcomix/FloppyC", "authorized_branches": ["line/4", "line/LINE-4"]},
+    {"actor": "LINE-5", "repository": "gattomarcomix/FloppyC", "authorized_branches": ["line/5", "line/LINE-5"]},
+    {"actor": "LINE-6", "repository": "gattomarcomix/FloppyC", "authorized_branches": ["line/6", "line/LINE-6"]},
+    {"actor": "LINE-7", "repository": "gattomarcomix/FloppyC", "authorized_branches": ["line/7", "line/LINE-7"]},
+    {"actor": "PLAN-001.A", "repository": "gattomarcomix/FloppyC", "authorized_branches": ["plan/001.A", "plan/PLAN-A"]},
+    {"actor": "PLAN-001.B", "repository": "gattomarcomix/FloppyC", "authorized_branches": ["plan/001.B", "plan/PLAN-B"]},
+    {"actor": "PLAN-002.B", "repository": "gattomarcomix/FloppyC", "authorized_branches": ["plan/002.B"]},
+    {"actor": "PLAN-002.C", "repository": "gattomarcomix/FloppyC", "authorized_branches": ["plan/002.C"]}
+  ]
+}
