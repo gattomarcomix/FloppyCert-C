@@ -1,0 +1,108 @@
+#!/usr/bin/env python3
+"""Gate applicability: blocks follow the code that contains the regression.
+
+A certification failure blocks a chat only if:
+- the failure belongs to a certification the chat itself requested, or
+- the chat has received (via Git ancestry or IHR) the modifications responsible for the failure.
+
+Otherwise development continues.
+"""
+import json
+import urllib.error
+import urllib.request
+
+SOURCE = "gattomarcomix/FloppyC"
+
+
+def api(method, url, token, body=None):
+    data = None if body is None else json.dumps(body).encode("utf-8")
+    req = urllib.request.Request(
+        "https://api.github.com" + url,
+        data=data,
+        method=method,
+        headers={
+            "Accept": "application/vnd.github+json",
+            "Authorization": "Bearer " + token,
+            "X-GitHub-Api-Version": "2022-11-28",
+            "User-Agent": "FloppyCert-applicability",
+            **({"Content-Type": "application/json"} if data is not None else {}),
+        },
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=30) as resp:
+            raw = resp.read()
+            return json.loads(raw) if raw else {}
+    except urllib.error.HTTPError as exc:
+        raise RuntimeError(f"GitHub API {method} {url}: HTTP {exc.code}") from exc
+
+
+def is_ancestor(token, candidate_sha, line_sha):
+    """Return True if candidate_sha is an ancestor of (or equal to) line_sha."""
+    if candidate_sha == line_sha:
+        return True
+    try:
+        cmp = api("GET", f"/repos/{SOURCE}/compare/{candidate_sha}...{line_sha}", token)
+        return cmp.get("status") in ("ahead", "identical")
+    except Exception:
+        return False
+
+
+def ihr_received(acks, ready_events, line, candidate_sha):
+    """Return True if the line has acknowledged any IHR unit that originated from candidate_sha."""
+    for ready in ready_events:
+        if ready.get("source_commit") != candidate_sha:
+            continue
+        if ready.get("event") != "RECONCILIATION_READY":
+            continue
+        for ack in acks:
+            if (ack.get("event") == "RECONCILIATION_ACK"
+                    and ack.get("id") == ready.get("id")
+                    and ack.get("recipient") == line):
+                return True
+    return False
+
+
+def applicability(token, line_sha, candidate_sha, acks=None, ready_events=None, line=None):
+    """Determine whether a failure on candidate_sha applies to line_sha.
+
+    Returns one of:
+      OWN          — the line itself owns the failing certification
+      RECEIVED     — the responsible modifications were received (ancestry or IHR)
+      NOT_RECEIVED — the modifications were not received
+      UNKNOWN      — could not determine (API error or incomplete data)
+    """
+    if line_sha == candidate_sha:
+        return "OWN"
+
+    # Genealogy check
+    try:
+        if is_ancestor(token, candidate_sha, line_sha):
+            return "RECEIVED"
+    except Exception:
+        return "UNKNOWN"
+
+    # IHR receipts
+    if acks and ready_events and line:
+        if ihr_received(acks, ready_events, line, candidate_sha):
+            return "RECEIVED"
+
+    return "NOT_RECEIVED"
+
+
+def should_block(applicability_result):
+    """Return True if the applicability result requires a HOLD."""
+    return applicability_result in ("OWN", "RECEIVED")
+
+
+def format_applicability_notice(owner, sha, gate, result, affected_lines, reason):
+    """Produce a structured notification that includes applicability."""
+    return "\n".join([
+        f"{gate}_FAIL",
+        f"owner: {owner}",
+        f"sha: {sha}",
+        f"applicability: {result}",
+        f"affected_lines: {', '.join(affected_lines) or 'none'}",
+        f"reason: {reason}",
+        "promotion: BLOCKED" if should_block(result) else "promotion: NOT_BLOCKED_FOR_THIS_LINE",
+        "FCP — blocks follow the code, not the hierarchy.",
+    ])
