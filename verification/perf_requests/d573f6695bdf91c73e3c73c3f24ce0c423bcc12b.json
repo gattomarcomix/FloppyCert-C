@@ -1,0 +1,6 @@
+{
+  "candidate_sha": "d573f6695bdf91c73e3c73c3f24ce0c423bcc12b",
+  "parent_sha": "957a11025dab19748e27057f1b247456ceaee911",
+  "tools_sha": "d573f6695bdf91c73e3c73c3f24ce0c423bcc12b",
+  "reason": "DOC-109 verifier regression validation. Candidate adds a binding cross-check that same-parent-binary A/A control batches use the identical per-cell iteration count as both parent and candidate A/B batches; otherwise evidence is BLOCKED. Unit test specifically proves mismatched A/A vs A/B batch sizes cannot pass. This paired run validates the pinned verifier/test suite; candidate and parent contain no runtime source changes and are expected to build identical executables. No performance threshold relaxation; >5% remains hard FAIL. Promotion=false."
+}
