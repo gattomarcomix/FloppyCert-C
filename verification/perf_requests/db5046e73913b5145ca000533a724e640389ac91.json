@@ -1,0 +1,10 @@
+{
+  "candidate_sha": "db5046e73913b5145ca000533a724e640389ac91",
+  "parent_sha": "f515bac55070e4b78ce71d506231ac703fdc56c8",
+  "reason": "Exact paired PERF for PLAN 001.C source correction. Candidate db5046e7 shares the host_intrinsic predicate once per argument iteration, removing duplicate FV/Typ/Val/Intrinsic evaluation between skip and FP-conversion paths while retaining the narrow per-argument lifetime. Parent f515bac5 is comment-only atop b2026e24, so its runtime source/binary baseline is the failed candidate that had 35/36 cells pass and classic.crc Bytecode ON +7.408605%. Test all 36 cells, four canonical modes, 5 paired batches, A/A, raw samples/order, min batch >=1.0s. Any per-cell >5% is HARD FAIL.",
+  "gate": "paired-perf",
+  "threshold_pct": 5,
+  "tools_sha": "d573f6695bdf91c73e3c73c3f24ce0c423bcc12b",
+  "measurement_contract": "interleaved-balanced-paired-v1",
+  "request_revision": 1
+}
