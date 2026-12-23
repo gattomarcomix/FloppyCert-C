@@ -1,0 +1,6 @@
+{
+  "candidate_sha": "c35a8d93ab4855cc52d33c215ffc0a08bd56b06b",
+  "parent_sha": "107dadc770ef6b09b9b4769094c07744277f6e36",
+  "tools_sha": "c35a8d93ab4855cc52d33c215ffc0a08bd56b06b",
+  "reason": "FCP v1.10 corrective exact-SHA paired PERF rerun for LINE7 binding failures ef5b2e6c/run50962253175 and 107dadc7/run51199730161. DOC-107 wires canonical five equal-iteration >=1.0s batches with raw samples, and a 36-cell same-parent-binary A/A control into the actual gate runner and verifier. Measurement-unreliability is BLOCKED; product per-cell >5% regression remains hard FAIL. No runtime source, benchmark corpus, .expect or sqlite3.c changed."
+}
