@@ -1,5 +1,17 @@
 {
   "acquired": {},
-  "archived": {},
-  "consumed_ids": []
+  "archived": {
+    "7937408229": {
+      "body_preview": "PERF_FAIL\nbranch: line/7-docs\nsha: ef5b2e6c0b55df0e4409ca923dfaf238889b79f3\nrun_id: 50962253175\nreason: PERF gate failed",
+      "archived_at": "2026-12-22T04:44:29Z"
+    },
+    "7937418567": {
+      "body_preview": "PERF_FAIL\nbranch: line/7-docs\nsha: ef5b2e6c0b55df0e4409ca923dfaf238889b79f3\nrun_id: 50962253175\nreason: PERF gate failed",
+      "archived_at": "2026-12-22T04:44:58Z"
+    }
+  },
+  "consumed_ids": [
+    "7937408229",
+    "7937418567"
+  ]
 }
