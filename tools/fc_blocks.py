@@ -108,3 +108,21 @@ def auto_resolve_policy_blocks(blocks_registry, baselines_registry):
                 updated = True
                 print("BLOCKS_AUTO_RESOLVED LINE1-FC009-CONTRADICTION")
     return updated
+
+
+def ihr_enabled(registry):
+    """Return True if the IHR mechanism is marked enabled in the blocks registry."""
+    return registry.get("ihr", {}).get("enabled", False)
+
+
+def may_develop_under_ihr(registry, line, alignment_state):
+    """Return True if DEVELOP is allowed under the current IHR alignment state.
+
+    ALIGNMENT_IN_PROGRESS and FULLY_RECONCILED allow DEVELOP on acquired units.
+    UNRECONCILED still respects ordinary blocks.
+    """
+    if not ihr_enabled(registry):
+        return not is_operation_blocked(registry, line, "DEVELOP")
+    if alignment_state in ("ALIGNMENT_IN_PROGRESS", "FULLY_RECONCILED"):
+        return True
+    return not is_operation_blocked(registry, line, "DEVELOP")
