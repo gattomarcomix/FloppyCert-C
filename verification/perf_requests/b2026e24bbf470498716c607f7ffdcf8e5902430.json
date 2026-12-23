@@ -1,0 +1,10 @@
+{
+  "candidate_sha": "b2026e24bbf470498716c607f7ffdcf8e5902430",
+  "parent_sha": "1f98876f99d57701131e0db03151610f32513e26",
+  "reason": "Valid exact-parent paired PERF for PLAN 001.C source correction. Candidate b2026 changes ir_lin_exec.c relative to failed parent 1f98876f. The later f515 commit is comment-only atop b2026; its previous PASS against b2026 is not valid evidence for this source fix. Original failure 51220780525 measured Collatz Bytecode OFF +12.2951%, ON +10.3374%. Test all 36 cells, four canonical modes, 5 paired batches, A/A, raw samples and order. Any per-cell >5% remains HARD FAIL.",
+  "gate": "paired-perf",
+  "threshold_pct": 5,
+  "tools_sha": "d573f6695bdf91c73e3c73c3f24ce0c423bcc12b",
+  "measurement_contract": "interleaved-balanced-paired-v1",
+  "request_revision": 1
+}
