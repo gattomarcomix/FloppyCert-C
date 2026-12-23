@@ -1,0 +1,10 @@
+{
+  "candidate_sha": "f515bac55070e4b78ce71d506231ac703fdc56c8",
+  "parent_sha": "b2026e24bbf470498716c607f7ffdcf8e5902430",
+  "reason": "PLAN 001.C corrective isolated PERF experiment after paired PERF HARD FAIL on previous candidate 1f98876f99d57701131e0db03151610f32513e26: classic.collatz Bytecode OFF +12.2951%, Bytecode ON +10.3374%; classic.crc Bytecode OFF improved to +2.2335%. New source SHA f515bac55070e4b78ce71d506231ac703fdc56c8 retains the direct-callee predicate but moves broad host-intrinsic evaluation back to its original use sites. This isolates the broad-predicate hoist; causality is a hypothesis, not a proven fact. Test exact immediate parent b2026e24bbf470498716c607f7ffdcf8e5902430, all 36 cells, five paired measured batches, A/A, raw samples and paired order. Per-cell >5% remains hard FAIL.",
+  "gate": "paired-perf",
+  "threshold_pct": 5,
+  "tools_sha": "d573f6695bdf91c73e3c73c3f24ce0c423bcc12b",
+  "measurement_contract": "interleaved-balanced-paired-v1",
+  "request_revision": 1
+}
