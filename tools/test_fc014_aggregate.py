@@ -6,7 +6,7 @@ import tempfile
 import unittest
 
 from fc014_aggregate import main
-from fc014_receipt import verify, persist
+from fc014_receipt import verify, persist, classify_terminal_run
 from fc013_coverage_validator import CONFIGS
 
 SHA = "a" * 40
@@ -32,6 +32,14 @@ class AggregateTests(unittest.TestCase):
                             summary=dict(pass_=2, fail=0, timeout=0))
                 cell["summary"]["pass"] = cell["summary"].pop("pass_")
                 (folder / "cell.json").write_text(json.dumps(cell))
+
+    def test_terminal_classification(self):
+        for conclusion, expected in (("success", "VERIFY_REQUIRED"), ("failure", "FAIL"),
+                                     ("cancelled", "CERT_CANCELLED"), ("timed_out", "CERT_TIMEOUT"),
+                                     ("unexpected", "CERT_UNKNOWN_FAIL"), (None, "CERT_UNKNOWN_FAIL")):
+            with self.subTest(conclusion=conclusion):
+                self.assertEqual(classify_terminal_run(dict(status="completed", conclusion=conclusion)), expected)
+        self.assertEqual(classify_terminal_run(dict(status="in_progress")), "PENDING")
 
     def test_receipt_contract(self):
         main(self.root, self.out, SHA)
