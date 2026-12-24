@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""FC011 worker. Classify, dispatch, associate run_id. Handles 204 and missing SHA."""
+"""FC011 worker. Classify, dispatch once, associate run_id. Idempotent."""
 import json
 import os
 import sys
@@ -10,7 +10,6 @@ import urllib.error
 REGISTRY = "registry/fc011_requests.json"
 
 def api(method, path, token, payload=None):
-    """API call that tolerates 204 No Content."""
     url = "https://api.github.com" + path
     data = json.dumps(payload).encode() if payload is not None else None
     req = urllib.request.Request(url, data=data, method=method, headers={
@@ -40,26 +39,12 @@ def persist(data, token, repo):
         pass
     api("PUT", f"/repos/{repo}/contents/{REGISTRY}", token, body)
 
-def find_new_run(token, repo, workflow, sha, before_ids):
-    for _ in range(10):
-        time.sleep(3)
-        runs = api("GET", f"/repos/{repo}/actions/workflows/{workflow}/runs?per_page=10", token)
-        for r in runs.get("workflow_runs", []):
-            if r["id"] not in before_ids and sha in (r.get("display_title") or ""):
-                return r["id"]
+def find_run(token, repo, workflow, sha):
+    runs = api("GET", f"/repos/{repo}/actions/workflows/{workflow}/runs?per_page=15", token)
+    for r in runs.get("workflow_runs", []):
+        if sha in (r.get("display_title") or ""):
+            return r["id"]
     return None
-
-def dispatch(token, repo, workflow, sha, extra_inputs=None):
-    before = api("GET", f"/repos/{repo}/actions/workflows/{workflow}/runs?per_page=10", token)
-    before_ids = {r["id"] for r in before.get("workflow_runs", [])}
-    inputs = {"source_sha": sha}
-    if extra_inputs:
-        inputs.update(extra_inputs)
-    api("POST", f"/repos/{repo}/actions/workflows/{workflow}/dispatches", token, {
-        "ref": "main",
-        "inputs": inputs
-    })
-    return find_new_run(token, repo, workflow, sha, before_ids)
 
 def main():
     if len(sys.argv) < 2 or sys.argv[1] != "process":
@@ -77,44 +62,49 @@ def main():
         print(f"FC011_FAIL: cannot read registry: {exc}", file=sys.stderr)
         return 2
 
-    pending = [r for r in data.get("requests") or [] if r.get("state") == "PENDING"]
-    print(f"FC011_PENDING={len(pending)}")
+    # Only process PENDING that have never been dispatched
+    candidates = [r for r in data.get("requests") or []
+                  if r.get("state") == "PENDING" and not r.get("dispatched_at")]
+    print(f"FC011_CANDIDATES={len(candidates)}")
     changed = False
-    for r in pending:
+    for r in candidates:
         sha = r.get("sha")
-        service = r.get("service", "DEV_TEST")
-        test_name = r.get("test")  # optional specific test
         if not sha:
             print(f"FC011_HOLD id={r.get('id')} reason=missing_sha")
             r["hold_reason"] = "missing_sha"
             changed = True
             continue
-        # Choose workflow / inputs based on service
-        if service == "CERT":
-            wf = "floppyc-private-pilot.yml"
-            extra = {}
-        else:
-            # DEV_TEST: still R3 for now, but pass test name if present
-            wf = "floppyc-private-pilot.yml"
-            extra = {"test": test_name} if test_name else {}
-        print(f"FC011_DISPATCHING id={r.get('id')} sha={sha} service={service} workflow={wf}")
+        service = r.get("service", "DEV_TEST")
+        # For now both use R3; test-specific routing is not yet supported by the workflow
+        wf = "floppyc-private-pilot.yml"
+        print(f"FC011_DISPATCHING id={r.get('id')} sha={sha} service={service}")
+        # Mark as dispatched BEFORE the call to prevent duplicates even if we crash
+        r["dispatched_at"] = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
+        r["dispatch_workflow"] = wf
+        changed = True
         try:
-            run_id = dispatch(token, repo, wf, sha, extra)
+            api("POST", f"/repos/{repo}/actions/workflows/{wf}/dispatches", token, {
+                "ref": "main",
+                "inputs": {"source_sha": sha}
+            })
         except Exception as exc:
-            print(f"FC011_DISPATCH_ERROR id={r.get('id')} error={type(exc).__name__}: {exc}")
+            print(f"FC011_DISPATCH_ERROR id={r.get('id')} error={exc}")
             r["last_error"] = str(exc)
-            changed = True
             continue
+        # Try to observe the run (best effort, longer window)
+        run_id = None
+        for _ in range(12):
+            time.sleep(5)
+            run_id = find_run(token, repo, wf, sha)
+            if run_id:
+                break
         if run_id:
             r["state"] = "RUNNING"
             r["run_id"] = run_id
-            r["dispatched_at"] = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
             print(f"FC011_DISPATCHED id={r.get('id')} run_id={run_id}")
-            changed = True
         else:
-            print(f"FC011_DISPATCH_NO_RUN id={r.get('id')}")
-            r["last_error"] = "dispatch_accepted_but_no_run_observed"
-            changed = True
+            print(f"FC011_DISPATCHED_NO_RUN_YET id={r.get('id')} (will not re-dispatch)")
+            r["state"] = "DISPATCHED_UNCONFIRMED"
     if changed:
         persist(data, token, repo)
     print("FC011_PROCESS_DONE")
