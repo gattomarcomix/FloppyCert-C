@@ -33,7 +33,7 @@
       "classification": "USE_FC008",
       "repository": "gattomarcomix/FloppyC",
       "branch": "plan/001-d-certification",
-      "sha": "f4707acd36a8ac333e5fc04eb09db53be0295148",
+      "sha": "0cb0495cfd4e4edd9cc7b7c4dd1c28699606b50b",
       "gates": [
         "R3",
         "SAN",
