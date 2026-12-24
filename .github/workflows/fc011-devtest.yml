@@ -67,7 +67,7 @@ jobs:
           set -euo pipefail
           if [[ "$TEST" == "F0_REACHABLE_RECIPE_CENSUS" ]]; then
             test -f verification/abi_ffi_d003/run_reachable_recipe_census.py
-            python3 verification/abi_ffi_d003/run_reachable_recipe_census.py
+            python3 verification/abi_ffi_d003/run_reachable_recipe_census.py --out "$RUNNER_TEMP/census.json"
           else
             printf '%s\n' '#include <stdio.h>' 'int main(void) { printf("FC011_OK\n"); return 0; }' > fc011_smoke.c
             timeout 60 ./babyc fc011_smoke.c > "$RUNNER_TEMP/smoke" 2>&1
