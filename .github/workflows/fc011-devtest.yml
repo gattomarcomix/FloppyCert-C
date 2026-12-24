@@ -22,26 +22,49 @@ jobs:
   dev-test:
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    if: github.ref == 'refs/heads/main' && github.repository == 'gattomarcomix/FloppyCert-C'
+    env:
+      RID: ${{ inputs.request_id }}
+      SHA: ${{ inputs.source_sha }}
+      TEST: ${{ inputs.test }}
     steps:
-      - name: Record request
-        run: |
-          echo "REQUEST_ID=${{ inputs.request_id }}"
-          echo "SHA=${{ inputs.source_sha }}"
-          echo "TEST=${{ inputs.test }}"
-      - name: Checkout FloppyCert
-        uses: actions/checkout@v5
+      - uses: actions/checkout@v5
         with:
           persist-credentials: false
-      - name: Execute requested test
+      - name: Validate authorized request
+        env:
+          MARKER: ${{ secrets.FLOPPYC }}
         run: |
           set -euo pipefail
-          TEST="${{ inputs.test }}"
-          if [[ -z "$TEST" ]]; then
-            echo "DEV_TEST_SMOKE: no specific test requested, running smoke"
-            echo "SMOKE_OK"
-          else
-            echo "DEV_TEST_SPECIFIC: $TEST"
-            # Placeholder: real test invocation would go here
-            echo "TEST_EXECUTED=$TEST"
-          fi
-          echo "DEV_TEST_DONE request_id=${{ inputs.request_id }} sha=${{ inputs.source_sha }}"
+          test "$MARKER" = FLOPPYC
+          [[ "$SHA" =~ ^[0-9a-f]{40}$ ]]
+          [[ "$RID" =~ ^[A-Za-z0-9][A-Za-z0-9_.-]{0,99}$ ]]
+          case "$TEST" in ""|smoke|build) ;; *) exit 2 ;; esac
+          jq -e --arg id "$RID" --arg sha "$SHA" --arg test "$TEST" '
+            [.requests[] | select(.id == $id)] |
+            length == 1 and (.[0] | .service == "DEV_TEST" and .sha == $sha
+            and (.test // "") == $test and .state == "PENDING" and .dispatched_at != null)
+          ' registry/fc011_requests.json >/dev/null
+      - uses: actions/checkout@v5
+        with:
+          repository: gattomarcomix/FloppyC
+          ref: ${{ inputs.source_sha }}
+          token: ${{ secrets.FLOPPYC_REPO_TOKEN }}
+          path: candidate
+          persist-credentials: false
+      - name: Verify SHA and build
+        working-directory: candidate
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$SHA"
+          make clean >/dev/null 2>&1
+          make -j2 all WITH_SQLITE=0 WITH_INIH=1 GCC_OPT=-O2 >/dev/null 2>&1
+          test -x babyc
+      - name: Execute smoke
+        if: inputs.test != 'build'
+        working-directory: candidate
+        run: |
+          set -euo pipefail
+          printf '%s\n' '#include <stdio.h>' 'int main(void) { printf("FC011_OK\n"); return 0; }' > fc011_smoke.c
+          timeout 60 ./babyc fc011_smoke.c > "$RUNNER_TEMP/smoke" 2>&1
+          grep -Fxq FC011_OK "$RUNNER_TEMP/smoke"
