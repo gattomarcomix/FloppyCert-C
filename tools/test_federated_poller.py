@@ -64,6 +64,7 @@ class PollerTest(unittest.TestCase):
                 patch.object(p, "DEST", p.HUB + "-C"), \
                 patch.object(p, "load_registry", return_value=registry), \
                 patch.object(p, "pages", side_effect=[branches, [], [], [], [RUN], [], [], [], [], []]), \
+                patch.object(p, "fc010_scan", create=True), \
                 patch.object(p.time, "sleep"), patch.object(p, "api", side_effect=api), \
                 patch("builtins.print"):
             p.main()
