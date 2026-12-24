@@ -158,6 +158,24 @@ def notify_gate_fail(dest_token, gate, sha, branch, run_id, reason):
     except Exception as exc:
         print(f"{gate}_FAIL_NOTIFY_ERROR {type(exc).__name__}")
 
+
+def line_designation(name, designated):
+    """Return (plan, sha) only from an explicit designation. No implicit mapping."""
+    if not isinstance(name, str) or not name.startswith("line/"):
+        return None
+    number = name.split("/", 1)[1].split("-", 1)[0]
+    if not isinstance(designated, dict):
+        return None
+    for plan, entry in designated.items():
+        if not isinstance(entry, dict):
+            continue
+        lines = entry.get("lines") or []
+        if number in lines:
+            sha = entry.get("sha")
+            return (plan, sha) if isinstance(sha, str) and len(sha) == 40 else None
+    return None
+
+
 def line_group(name):
     for n, g in LINE_TO_GROUP.items():
         if name.startswith(f"line/{n}-"):
