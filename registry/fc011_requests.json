@@ -27,7 +27,8 @@
       "authorized_manifest": "outbox/PLAN-001-C/20261224T082500Z-092-MANIFEST.json",
       "authorized_request_id": "PLAN-001-C-092-F0",
       "note": "Invocation fixed (--out). Ready for real execution.",
-      "classification": "DISPATCH_REQUIRED"
+      "classification": "DISPATCHED_UNCONFIRMED",
+      "dispatched_at": "2026-12-24T11:51:35Z"
     },
     {
       "id": "FORCE-PLAN001D-CERT-001",
