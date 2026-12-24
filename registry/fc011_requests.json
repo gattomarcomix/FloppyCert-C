@@ -21,7 +21,8 @@
       "service": "DEV_TEST",
       "state": "PENDING",
       "note": "Force-submitted by Marco to unblock. Worker should pick up.",
-      "classification": "DISPATCH_REQUIRED"
+      "classification": "DISPATCH_REQUIRED",
+      "hold_reason": "missing_or_invalid_sha"
     },
     {
       "id": "FORCE-PLAN001D-CERT-001",
