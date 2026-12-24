@@ -45,7 +45,8 @@
       ],
       "authorized_manifest": "outbox/PLAN-001-D/2026-12-24T11-09-00Z-076.json",
       "note": "Bound to PLAN-001-D turn 076 resubmit of this request_id. SHA is not current HEAD.",
-      "classification": "USE_FC008"
+      "classification": "USE_FC008",
+      "hold_reason": "owner_token_required"
     }
   ]
 }
