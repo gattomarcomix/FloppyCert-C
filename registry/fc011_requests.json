@@ -66,8 +66,8 @@
           "run_id": 51579006778,
           "url": "https://github.com/gattomarcomix/FloppyCert-C/actions/runs/51579006778",
           "attempt": 1,
-          "status": "in_progress",
-          "conclusion": null,
+          "status": "completed",
+          "conclusion": "success",
           "revision": "3e92627ccff79e6eb3c697a26e71c5de5add7afe"
         },
         {
@@ -75,8 +75,8 @@
           "run_id": 51579009879,
           "url": "https://github.com/gattomarcomix/FloppyCert-C/actions/runs/51579009879",
           "attempt": 1,
-          "status": "in_progress",
-          "conclusion": null,
+          "status": "completed",
+          "conclusion": "success",
           "revision": "3e92627ccff79e6eb3c697a26e71c5de5add7afe"
         },
         {
