@@ -197,22 +197,21 @@ def process():
                 if commit.get("sha") != sha:
                     r["hold_reason"] = "source_sha_not_found"
                     continue
+            r.pop("hold_reason", None)
+            r.update(state="PENDING", classification="DISPATCHED_UNCONFIRMED",
+                     dispatched_at=time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()))
+            version = write(REGISTRY, data, version)
+            response = dispatch(r)
+            status = response.get("_status", 0)
+            if status in (400, 401, 403, 404, 422):
+                r.pop("dispatched_at")
+                r.update(classification="REJECTED", last_error=status)
+            elif cert and response.get("body") == "/fc008 poll":
+                r["comment_id"] = response["id"]
+            elif not cert and status == 204:
+                r["classification"] = "DISPATCH_ACCEPTED"
             else:
-                r.pop("hold_reason", None)
-                r.update(state="PENDING", classification="DISPATCHED_UNCONFIRMED",
-                         dispatched_at=time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()))
-                version = write(REGISTRY, data, version)
-                response = dispatch(r)
-                status = response.get("_status", 0)
-                if status in (400, 401, 403, 404, 422):
-                    r.pop("dispatched_at")
-                    r.update(classification="REJECTED", last_error=status)
-                elif cert and response.get("body") == "/fc008 poll":
-                    r["comment_id"] = response["id"]
-                elif not cert and status == 204:
-                    r["classification"] = "DISPATCH_ACCEPTED"
-                else:
-                    continue
+                continue
         if before != r:
             version = write(REGISTRY, data, version)
 
