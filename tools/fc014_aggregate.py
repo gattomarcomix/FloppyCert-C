@@ -6,6 +6,10 @@ from fc013_coverage_validator import CONFIGS, sha256_file, validate
 
 
 def main(root, out, sha):
+    expected_folders = {f"fc014-{suite}-{config}" for suite in ("functional", "san") for config in CONFIGS}
+    actual_folders = {p.name for p in root.iterdir()}
+    if actual_folders != expected_folders or any(not (root / name).is_dir() for name in expected_folders):
+        raise ValueError("FC014 artifact matrix mismatch")
     out.mkdir()
     manifest = out / "manifest.json"
     for suite in ("functional", "san"):
