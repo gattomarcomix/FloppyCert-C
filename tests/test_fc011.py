@@ -53,3 +53,21 @@ class Worker(unittest.TestCase):
     def test_prefix(self):
         with patch.object(w,"api",return_value={"workflow_runs":[{"display_title":"DEV_TEST xy SHA a"}]}):
             self.assertEqual(w.runs(w.DEV,["DEV_TEST x SHA a"],""),[])
+
+    @patch.dict(os.environ,GITHUB_SHA="head")
+    def test_receipt_readback_mismatch(self):
+        with patch.object(w,"api",side_effect=[{"name":"main","commit":{"sha":"head"}},{"content":{"sha":"blob"}}]), patch.object(w,"remote",side_effect=[(None,None),({"wrong":1},"blob")]), self.assertRaises(RuntimeError):
+            w.publish({"request_id":"r"})
+
+    def test_immutable_receipt(self):
+        with patch.object(w,"remote",return_value=({"request_id":"r"},"blob")), patch.object(w,"write") as put:
+            w.publish({"request_id":"r"})
+            with self.assertRaises(RuntimeError):
+                w.publish({"request_id":"r","sha":"b"*40})
+            put.assert_not_called()
+
+    def test_failed_gate(self):
+        self.rows[-1]["conclusion"]="failure"
+        with patch.object(w,"publish"), patch.object(w,"evidence",return_value=self.rows):
+            w.reconcile(self.r)
+        self.assertEqual(self.r["state"],"FAIL")
