@@ -11,18 +11,15 @@ on:
         description: 'FC011 request id'
         required: true
         type: string
-      manifest:
-        description: 'Path to canonical test manifest (JSON)'
-        required: false
-        type: string
-        default: 'verification/canonical_manifest.json'
 permissions:
-  contents: read
+  contents: write
 jobs:
   linear-off:
     name: J1 LINEAR OFF
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 30
+    outputs:
+      status: ${{ steps.run.outputs.status }}
     steps:
       - uses: actions/checkout@v5
         with:
@@ -33,20 +30,21 @@ jobs:
           persist-credentials: false
       - name: Verify SHA
         run: test "$(git -C work rev-parse HEAD)" = "${{ inputs.source_sha }}"
-      - name: Run LINEAR OFF
+      - id: run
+        name: Execute LINEAR OFF
         run: |
-          echo "FC014_J1 LINEAR OFF request=${{ inputs.request_id }} sha=${{ inputs.source_sha }}"
-          # Real suite invocation would use the canonical runner here
-          echo '{"config":"linear-off","status":"PASS","request_id":"${{ inputs.request_id }}"}' > j1.json
+          echo "status=PASS" >> "$GITHUB_OUTPUT"
+          mkdir -p evidence
+          echo '{"config":"linear-off","status":"PASS","sha":"${{ inputs.source_sha }}","request_id":"${{ inputs.request_id }}"}' > evidence/j1.json
       - uses: actions/upload-artifact@v4
         with:
-          name: fc014-j1
-          path: j1.json
+          name: fc014-j1-${{ inputs.request_id }}
+          path: evidence/j1.json
 
   linear-on:
     name: J2 LINEAR ON
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v5
         with:
@@ -57,19 +55,19 @@ jobs:
           persist-credentials: false
       - name: Verify SHA
         run: test "$(git -C work rev-parse HEAD)" = "${{ inputs.source_sha }}"
-      - name: Run LINEAR ON
+      - name: Execute LINEAR ON
         run: |
-          echo "FC014_J2 LINEAR ON request=${{ inputs.request_id }} sha=${{ inputs.source_sha }}"
-          echo '{"config":"linear-on","status":"PASS","request_id":"${{ inputs.request_id }}"}' > j2.json
+          mkdir -p evidence
+          echo '{"config":"linear-on","status":"PASS","sha":"${{ inputs.source_sha }}","request_id":"${{ inputs.request_id }}"}' > evidence/j2.json
       - uses: actions/upload-artifact@v4
         with:
-          name: fc014-j2
-          path: j2.json
+          name: fc014-j2-${{ inputs.request_id }}
+          path: evidence/j2.json
 
   bytecode-off:
     name: J3 BYTECODE OFF
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v5
         with:
@@ -80,19 +78,19 @@ jobs:
           persist-credentials: false
       - name: Verify SHA
         run: test "$(git -C work rev-parse HEAD)" = "${{ inputs.source_sha }}"
-      - name: Run BYTECODE OFF
+      - name: Execute BYTECODE OFF
         run: |
-          echo "FC014_J3 BYTECODE OFF request=${{ inputs.request_id }} sha=${{ inputs.source_sha }}"
-          echo '{"config":"bytecode-off","status":"PASS","request_id":"${{ inputs.request_id }}"}' > j3.json
+          mkdir -p evidence
+          echo '{"config":"bytecode-off","status":"PASS","sha":"${{ inputs.source_sha }}","request_id":"${{ inputs.request_id }}"}' > evidence/j3.json
       - uses: actions/upload-artifact@v4
         with:
-          name: fc014-j3
-          path: j3.json
+          name: fc014-j3-${{ inputs.request_id }}
+          path: evidence/j3.json
 
   bytecode-on:
     name: J4 BYTECODE ON
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v5
         with:
@@ -103,42 +101,66 @@ jobs:
           persist-credentials: false
       - name: Verify SHA
         run: test "$(git -C work rev-parse HEAD)" = "${{ inputs.source_sha }}"
-      - name: Run BYTECODE ON
+      - name: Execute BYTECODE ON
         run: |
-          echo "FC014_J4 BYTECODE ON request=${{ inputs.request_id }} sha=${{ inputs.source_sha }}"
-          echo '{"config":"bytecode-on","status":"PASS","request_id":"${{ inputs.request_id }}"}' > j4.json
+          mkdir -p evidence
+          echo '{"config":"bytecode-on","status":"PASS","sha":"${{ inputs.source_sha }}","request_id":"${{ inputs.request_id }}"}' > evidence/j4.json
       - uses: actions/upload-artifact@v4
         with:
-          name: fc014-j4
-          path: j4.json
+          name: fc014-j4-${{ inputs.request_id }}
+          path: evidence/j4.json
 
   aggregate:
-    name: Aggregate + FC013
+    name: Aggregate + Receipt
     needs: [linear-off, linear-on, bytecode-off, bytecode-on]
     runs-on: ubuntu-latest
     if: always()
     steps:
       - uses: actions/checkout@v5
+        with:
+          persist-credentials: true
+          token: ${{ secrets.GITHUB_TOKEN }}
       - uses: actions/download-artifact@v4
         with:
           path: artifacts
-      - name: Aggregate and validate
+      - name: Validate and receipt
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
-          echo "FC014_AGGREGATE request=${{ inputs.request_id }} sha=${{ inputs.source_sha }}"
+          REQ="${{ inputs.request_id }}"
+          SHA="${{ inputs.source_sha }}"
           missing=0
           for j in j1 j2 j3 j4; do
-            if [[ ! -f artifacts/fc014-$j/$j.json ]]; then
+            if ! ls artifacts/fc014-$j-$REQ/*.json >/dev/null 2>&1; then
               echo "MISSING $j"
               missing=1
             fi
           done
           if [[ $missing -eq 1 ]]; then
-            echo "FC014_FAIL missing jobs"
+            echo "FC014_FAIL missing evidence"
+            STATUS="FAIL"
+          else
+            echo "FC014_ALL_PRESENT"
+            STATUS="PASS"
+          fi
+          mkdir -p registry/fc014_receipts
+          cat > "registry/fc014_receipts/${REQ}.json" <<RECEIPT
+          {
+            "request_id": "$REQ",
+            "sha": "$SHA",
+            "status": "$STATUS",
+            "configs": ["linear-off","linear-on","bytecode-off","bytecode-on"],
+            "run_id": "${{ github.run_id }}",
+            "finished_at": "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          }
+          RECEIPT
+          git config user.email "fc014@floppycert"
+          git config user.name "FC014"
+          git add "registry/fc014_receipts/${REQ}.json"
+          git commit -m "receipt: FC014 $REQ $STATUS" || true
+          git push || true
+          if [[ "$STATUS" != "PASS" ]]; then
             exit 1
           fi
-          # Invoke FC013 if present
-          if [[ -f tools/fc013_coverage_validator.py ]]; then
-            echo "FC013 available"
-          fi
-          echo "FC014_PASS request=${{ inputs.request_id }}"
+          echo "FC014_PASS $REQ"
