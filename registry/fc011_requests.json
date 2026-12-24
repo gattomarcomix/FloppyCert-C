@@ -19,7 +19,7 @@
       "id": "FORCE-PLAN001C-DEVTEST-001",
       "requester": "PLAN-001-C",
       "service": "DEV_TEST",
-      "state": "PENDING",
+      "state": "FAIL",
       "repository": "gattomarcomix/FloppyC",
       "branch": "plan/001-c-abi-ffi",
       "sha": "d3e8c5519df5413aad0ebcc2539f0a799f34d13e",
@@ -27,8 +27,20 @@
       "authorized_manifest": "outbox/PLAN-001-C/20261224T082500Z-092-MANIFEST.json",
       "authorized_request_id": "PLAN-001-C-092-F0",
       "note": "Invocation fixed (--out). Ready for real execution.",
-      "classification": "DISPATCH_ACCEPTED",
-      "dispatched_at": "2026-12-24T11:51:35Z"
+      "classification": "RECEIPT_VERIFIED",
+      "dispatched_at": "2026-12-24T11:51:35Z",
+      "run_id": 51579145589,
+      "evidence": [
+        {
+          "gate": "DEV_TEST",
+          "run_id": 51579145589,
+          "url": "https://github.com/gattomarcomix/FloppyCert-C/actions/runs/51579145589",
+          "attempt": 1,
+          "status": "completed",
+          "conclusion": "failure",
+          "revision": "e6c3c81f7301ed0b7d1239c5d351bfa17334b516"
+        }
+      ]
     },
     {
       "id": "FORCE-PLAN001D-CERT-001",
