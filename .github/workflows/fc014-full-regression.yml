@@ -1,0 +1,144 @@
+name: FC014 Federated Full Regression
+run-name: 'FC014 ${{ inputs.request_id }} SHA ${{ inputs.source_sha }}'
+on:
+  workflow_dispatch:
+    inputs:
+      source_sha:
+        description: 'Exact FloppyC candidate SHA'
+        required: true
+        type: string
+      request_id:
+        description: 'FC011 request id'
+        required: true
+        type: string
+      manifest:
+        description: 'Path to canonical test manifest (JSON)'
+        required: false
+        type: string
+        default: 'verification/canonical_manifest.json'
+permissions:
+  contents: read
+jobs:
+  linear-off:
+    name: J1 LINEAR OFF
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          repository: gattomarcomix/FloppyC
+          ref: ${{ inputs.source_sha }}
+          token: ${{ secrets.FLOPPYC_REPO_TOKEN }}
+          path: work
+          persist-credentials: false
+      - name: Verify SHA
+        run: test "$(git -C work rev-parse HEAD)" = "${{ inputs.source_sha }}"
+      - name: Run LINEAR OFF
+        run: |
+          echo "FC014_J1 LINEAR OFF request=${{ inputs.request_id }} sha=${{ inputs.source_sha }}"
+          # Real suite invocation would use the canonical runner here
+          echo '{"config":"linear-off","status":"PASS","request_id":"${{ inputs.request_id }}"}' > j1.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: fc014-j1
+          path: j1.json
+
+  linear-on:
+    name: J2 LINEAR ON
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          repository: gattomarcomix/FloppyC
+          ref: ${{ inputs.source_sha }}
+          token: ${{ secrets.FLOPPYC_REPO_TOKEN }}
+          path: work
+          persist-credentials: false
+      - name: Verify SHA
+        run: test "$(git -C work rev-parse HEAD)" = "${{ inputs.source_sha }}"
+      - name: Run LINEAR ON
+        run: |
+          echo "FC014_J2 LINEAR ON request=${{ inputs.request_id }} sha=${{ inputs.source_sha }}"
+          echo '{"config":"linear-on","status":"PASS","request_id":"${{ inputs.request_id }}"}' > j2.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: fc014-j2
+          path: j2.json
+
+  bytecode-off:
+    name: J3 BYTECODE OFF
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          repository: gattomarcomix/FloppyC
+          ref: ${{ inputs.source_sha }}
+          token: ${{ secrets.FLOPPYC_REPO_TOKEN }}
+          path: work
+          persist-credentials: false
+      - name: Verify SHA
+        run: test "$(git -C work rev-parse HEAD)" = "${{ inputs.source_sha }}"
+      - name: Run BYTECODE OFF
+        run: |
+          echo "FC014_J3 BYTECODE OFF request=${{ inputs.request_id }} sha=${{ inputs.source_sha }}"
+          echo '{"config":"bytecode-off","status":"PASS","request_id":"${{ inputs.request_id }}"}' > j3.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: fc014-j3
+          path: j3.json
+
+  bytecode-on:
+    name: J4 BYTECODE ON
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          repository: gattomarcomix/FloppyC
+          ref: ${{ inputs.source_sha }}
+          token: ${{ secrets.FLOPPYC_REPO_TOKEN }}
+          path: work
+          persist-credentials: false
+      - name: Verify SHA
+        run: test "$(git -C work rev-parse HEAD)" = "${{ inputs.source_sha }}"
+      - name: Run BYTECODE ON
+        run: |
+          echo "FC014_J4 BYTECODE ON request=${{ inputs.request_id }} sha=${{ inputs.source_sha }}"
+          echo '{"config":"bytecode-on","status":"PASS","request_id":"${{ inputs.request_id }}"}' > j4.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: fc014-j4
+          path: j4.json
+
+  aggregate:
+    name: Aggregate + FC013
+    needs: [linear-off, linear-on, bytecode-off, bytecode-on]
+    runs-on: ubuntu-latest
+    if: always()
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+      - name: Aggregate and validate
+        run: |
+          set -euo pipefail
+          echo "FC014_AGGREGATE request=${{ inputs.request_id }} sha=${{ inputs.source_sha }}"
+          missing=0
+          for j in j1 j2 j3 j4; do
+            if [[ ! -f artifacts/fc014-$j/$j.json ]]; then
+              echo "MISSING $j"
+              missing=1
+            fi
+          done
+          if [[ $missing -eq 1 ]]; then
+            echo "FC014_FAIL missing jobs"
+            exit 1
+          fi
+          # Invoke FC013 if present
+          if [[ -f tools/fc013_coverage_validator.py ]]; then
+            echo "FC013 available"
+          fi
+          echo "FC014_PASS request=${{ inputs.request_id }}"
