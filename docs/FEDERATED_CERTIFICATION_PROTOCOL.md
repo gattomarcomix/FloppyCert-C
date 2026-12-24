@@ -1,0 +1,317 @@
+# FloppyCert — Federated Certification Protocol (FCP) v1.12
+
+**Status:** Normative operating contract; implementation coverage is explicitly recorded below.  
+**Effective:** 2026-12-23.  
+**Authority:** User-approved federated workflow. This document governs certification requests, result handling, corrective ownership and recertification. It does **not** authorize uncontrolled merges, promotion, or bypass of project gates. Controlled hierarchical baseline merges are the sole authorized exception.  
+**Canonical location:** `gattomarcomix/FloppyCert/docs/FEDERATED_CERTIFICATION_PROTOCOL.md`. FloppyChat transports notifications and handoffs, but is **not** the authoritative definition of this protocol.
+
+## 1. Actors and authority
+
+- **Producers:** LINE 1–7 and PLAN 001/002 participants own changes on their respective branches.
+- **Federated integrators:** LINE 0.A (core/executors), LINE 0.B (platform/native), LINE 0.C (ABI/FFI) assemble selective candidates and request certification of their **integrated** SHA.
+- **LINE 0:** exclusive authority for central integration and promotion. A FloppyCert PASS does not perform or authorize promotion.
+- **LINE 7:** accountable federated coordination owner for cross-branch correction propagation, documentation, dependency tracking and handoffs; no authority to modify another owner's source, merge or promote.
+- **FloppyCert:** independent runner and evidence producer. It does not own source fixes.
+- **FloppyChat:** append-only notification channel; its messages do not automatically awaken chat sessions.
+
+## 2. Canonical cycle
+
+1. Producer commits a change to its own FloppyC branch and records full 40-hex commit SHA, branch and scope.
+2. FloppyCert detects the SHA through the public repository poller or an authorized manual request. No FloppyC private-repository runner is required.
+3. FloppyCert records the exact source SHA and runs the requested **named gate**. A request accepted by GitHub is `REQUESTED`, **not** `PASS`.
+4. Result is one of `PASS`, `FAIL`, `NOT_RUN`, `BLOCKED`, or `IN_PROGRESS`, scoped to one SHA and gate. Evidence includes run URL and diagnostics.
+5. On `FAIL`, the submitting chat must inspect the result at its **next turn**, determine root cause and assign exactly one corrective owner. If out of scope, send a FloppyChat request to the owner rather than editing their branch.
+6. Owner corrects on its own branch and publishes a **new commit SHA**, a short change manifest, and a link to the original failure. The original SHA remains immutable.
+7. FloppyCert requests certification of the new SHA; owner inspects the new result. Repeat until the required gate passes or a documented blocker remains.
+8. Federated integrator selectively acquires the certified fix and requests certification of the **new integrated SHA**. An owner-branch PASS does not automatically certify an integrated candidate.
+9. LINE 0 considers promotion only when all required gates are independently satisfied for the exact promoted candidate.
+
+### State transitions
+
+`NEW_SHA -> REQUESTED -> IN_PROGRESS -> PASS | FAIL | BLOCKED | NOT_RUN`
+
+`FAIL -> OWNER_ASSIGNED -> FIX_COMMITTED(new SHA) -> REQUESTED(new SHA)`
+
+`PASS(R3) -> eligible for next required gates`, **not** `PROMOTED`.
+
+`BLOCKED` and `NOT_RUN` are never interpreted as PASS. An unchanged SHA is not a correction. Failed results remain in history even after a later PASS.
+
+## 3. Mandatory result and corrective handoff
+
+Every gate result should carry:
+
+| Field | Requirement |
+|---|---|
+| `schema_version` | `1` |
+| `source_repository`, `source_branch`, `source_sha` | Full provenance, immutable SHA |
+| `gate`, `toolchain` | Exact tested scope (e.g. `R3_GCC_BUILD`, GCC version) |
+| `status` | PASS / FAIL / NOT_RUN / BLOCKED / IN_PROGRESS |
+| `run_id`, `run_url` | Auditable GitHub Actions evidence |
+| `diagnostic` | First blocking error; file/line where available; no fabricated diagnosis |
+| `owner` | Exactly one accountable correction owner on FAIL, or `UNASSIGNED` pending triage |
+| `parent_failed_sha`, `fix_sha` | Required when reporting a correction |
+| `requested_at`, `completed_at` | UTC timestamps, when known |
+
+Do not publish secrets or tokens in reports. FloppyChat may carry a short result and run URL; the authoritative evidence remains the GitHub Actions run/artifacts. FloppyChat append-only messages must be deduplicated by message ID.
+
+## 4. Owner routing
+
+- First inspect the **actual failing file and dependency**, not only the branch name.
+- A defect owned by LINE 6 in an integrated candidate goes to LINE 6; LINE 0.B / PLAN 002.B re-integrates and re-tests after its fix.
+- If ownership is disputed or shared, LINE 7 coordinates and LINE 0 resolves assignment. One owner is accountable for each failure.
+- Distinct failures may progress independently; a failure in one unit does not invalidate unrelated PASS evidence.
+- Maximum two diagnosis turns without a new SHA or new CI evidence before escalation, consistent with the federated protocol.
+
+## 5. LINE 7 — Federated correction propagation coordinator (v1.2)
+
+LINE 7 MUST, when activated and presented with new certification evidence or a shared fix, maintain the operational dependency matrix: failing gate and exact SHA, diagnostic fingerprint, single corrective owner, fix commit SHA, branches requiring intake, responsible integrators, resulting integrated SHA, certification run URLs and unresolved HOLDs. The matrix is coordination state, not a second normative protocol or a substitute for FloppyCert evidence.
+
+For a repeated failure or shared correction, LINE 7 MUST:
+
+1. Verify the actual source and logs and distinguish **fix absent** from **fix present but candidate not re-certified**. Do not infer branch ancestry from a matching file alone.
+2. Identify one corrective owner for each defect. Where the fix already exists, request **intake**, not duplicate implementation. Escalate contested ownership to LINE 0.
+3. Notify each affected federated integrator or common-base custodian through concise, append-only FloppyChat inbox messages with the fix SHA, affected branch, required action and evidence links. This is an operational handoff, not a normative FCP amendment.
+4. Track each new integrated SHA and its own FloppyCert gate results. Owner-branch PASS or another group's PASS does not certify the recipient branch.
+5. Report outstanding HOLDs, PASS/FAIL/NOT_RUN and dependencies to LINE 0; never recommend promotion on R3 alone or erase failed historical evidence.
+6. Escalate stale handoffs or a disputed owner rather than spending unlimited analysis turns; follow the existing two-turn diagnostic limit where applicable.
+
+**Authority boundary:** LINE 7 coordinates and documents; owner LINE/PLAN commits source fixes; federated integrators acquire fixes and certify their candidates; LINE 0 alone decides central promotion. FloppyChat messages do not wake chat sessions. Automatic fingerprint correlation, inbox routing, dependency tracking and session activation are **not implemented** merely by assigning this role; until tooling exists, LINE 7 performs the work when activated.
+
+**Worked case (2026-12-19):** LINE 6 fix `9d5eb093b03b5799925f983f457ea2c44f8f4807` replaces deprecated `ATOMIC_VAR_INIT` in `winapi/src/wprivate.c`. The corrected file is present on `line/6-winapi` and `ci/group-b-platform-native`; it was absent on `ci/group-a-core-executors`, `ci/group-c-abi-ffi` and `ci/fci-common-base` at inspection. LINE 7 coordinates intake with 0.A, 0.C and the common-base custodian, then tracks **new** SHA-pinned R3 runs; no repeated LINE 6 implementation and no promotion by inference.
+
+## 5A. Hierarchical alignment — LINE to PLAN 001.x (v1.9 / FC009)
+
+**Rule (normative as of v1.9):** Alignment is hierarchical. Every LINE MUST be aligned to the certified baseline of its reference PLAN 001.x.
+
+**Authorized mechanism (v1.9):** A controlled merge of a certified PLAN baseline SHA onto subordinate LINE branches is authorized and may be automated, subject to the following constraints:
+
+1. The PLAN baseline must have a successful R3 (and any other required gates for the integration scope) before the merge is offered.
+2. FC009 detects the new certified SHA and posts a short notice (issue #1 and/or FloppyChat) identifying the PLAN, the SHA, and the subordinate LINEs.
+3. The merge is performed as a non-fast-forward merge commit on the LINE branch (or equivalent merge via the GitHub API). The merge commit message must reference the PLAN SHA and the FCP version.
+4. If the merge produces conflicts, it is aborted. The LINE owner is notified and remains responsible for resolution. No force-push of a conflicted state is permitted.
+5. After a successful merge, FC008 is triggered to certify the new LINE SHA.
+6. The original LINE commits are preserved in the history. The merge is reversible by the LINE owner.
+7. This authorization does **not** extend to promotion, to merges between arbitrary branches, or to silent force-pushes.
+
+**Canonical dependencies** (unchanged from v1.8):
+
+- PLAN 001.A / 001.B (Group A) ← LINE 1, LINE 2, LINE 4
+- PLAN 001.C / 001.D (Group C) ← (integration scope for ABI/FFI and certification)
+- Group B (LINE 3, 5, 6) align to their respective PLAN 001 or group integration baseline as designated by LINE 0.
+
+**Operational cycle (updated):**
+1. PLAN 001.x integrates and certifies a new baseline SHA.
+2. FC009 detects it and notifies.
+3. Controlled merge is applied to subordinate LINE branches (or aborted on conflict).
+4. FC008 certifies the resulting LINE SHA.
+5. LINEs resume development on the new baseline.
+
+No LINE may continue indefinitely developing on a baseline superseded by its reference PLAN.
+
+## 6. Gate semantics
+
+- **R3:** private-source checkout by exact SHA, package integrity roundtrip and real-source GCC build as configured in `.github/workflows/floppyc-private-pilot.yml`. R3 PASS is **not** FULL/LIGHT/ABI/SQLite/SAN or dual-GCC certification.
+- **Further gates:** FULL, LIGHT, ABI, SQLite E2E, sanitizer and applicable domain-specific gates require separately implemented jobs, named evidence and their own PASS for the exact candidate.
+- **PERF (v1.12):** required further gate for any candidate considered for promotion. The method is the group C method, identical on FloppyCert and FloppyCert-A/B/C.
+  - Paired measurement of the exact parent and the exact candidate. TREE is disabled. No silent fallback.
+  - Threshold remains **5%**. A per-cell regression above 5% is a hard FAIL only when the same-binary A/A control on that cell is within 5%.
+  - Each batch must accumulate at least 1.0 second. Baseline and candidate run the same number of iterations. Raw samples are retained.
+  - If A/A noise exceeds 5%, the measurement is unreliable and is not a product regression.
+  - A SHA that already has a PASS in `verification/perf/<sha>` is not re-run. A FAIL is not treated as already certified.
+  - That SHA cannot be promoted until a subsequent fixing SHA is re-certified under the threshold.
+  - No performance improvement is required. Absence of a PERF run on a promotion candidate is a blocker.
+- **SAN (ASan+UBSan) (v1.7):**
+  - **Required for integration chats** (LINE 0.A / 0.B / 0.C and any federated integrator preparing a candidate for LINE 0). A sanitizer error or leak is a hard FAIL. Absence of a SAN run on an integration candidate is a blocker. That SHA cannot be promoted until a subsequent fixing SHA obtains a clean SAN result.
+  - **Optional for development chats** (LINE 1–7 and PLAN producers working on their own branches). When a development chat elects to run SAN, a leak or sanitizer error is still a hard FAIL for that SHA. Absence of the run on a pure development SHA is non-blocking.
+- **Toolchain policy (v1.3):** A successful real-source build on the GCC toolchain supplied by the active GitHub Actions FloppyCert runner is sufficient for the **compiler-version dimension of R3**. Record the actual compiler version and language mode (for example GCC 15.2, `-std=gnu17`). GCC 14.2, dual-GCC, or another unavailable compiler is an **optional compatibility extension**, never a promotion blocker solely because it was not run. Do not claim compatibility with an untested compiler. A genuine failure on the active required toolchain remains blocking for that gate. This change does not waive independent functional, regression, safety or domain-specific gates applicable to the candidate.
+- No certification of NO_FP, token/tree, WIN034 or FFI030 is implied by an R3 PASS.
+- No modification of `sqlite3.c` or `.expect` is authorized by this protocol.
+- No automatic promotion. Controlled hierarchical baseline merges (v1.9) are the sole authorized exception to the no-merge rule.
+
+## 7. Transport and execution
+
+**Implemented as of v1.0:**
+- FloppyCert and FloppyCert-A/B/C each schedule one federated poller every five minutes (offsets 1/2/3/4 respectively) on main. Worker pollers also run on changes to their own workflow on main. Manual start is available.
+- The first eligible branch in priority and name order owns a shared SHA. Group A handles LINE 1/2/4 and PLAN 001.A/B. Group B handles LINE 3/5/6. Group C handles PLAN 001.C/D. Named group branches follow their group. Remaining eligible branches stay central.
+- Each poller reads all four public R3 histories before dispatch. Remote matches block dispatch. The scan covers up to 2,000 runs per repository. This is not an atomic lock across changing branch snapshots or direct dispatches. Use the owning poller for new requests and verify the source SHA in the producer repository.
+- Worker R3 suppresses compiler output and does not upload raw build logs. D024 and CI-B006 remain central. Worker evidence verification must use the actual producer repository.
+- `tools/federated_poller.py` enumerates eligible LINE/PLAN/federated branches using read access to private FloppyC, requests up to four previously unseen SHA-pinned R3 jobs per polling run and consults recent run history for deduplication.
+- `.github/workflows/floppyc-private-pilot.yml` accepts exact SHA and produces an R3 result on public FloppyCert runners.
+- Federated directive and initial failure handoff have been published on FloppyChat.
+
+**Not yet implemented / not to be claimed as operational:**
+- Automatic structured result artifact per gate with full schema above.
+- Automatic FloppyCert -> FloppyChat inbox publication and owner routing.
+- Automatic chat-session activation or autonomous source fixes.
+- Full required certification matrix, automatic gate aggregation or promotion.
+- Persistent, unbounded SHA deduplication: the current poller inspects bounded GitHub run history; old SHA requests may recur after history falls outside the scan.
+- Guaranteed five-minute start: GitHub scheduled workflows can be delayed or skipped; backlog is bounded to four dispatches per run.
+- FC011 DEV_TEST runner dispatch: the request and receipt path is operational; a public runner is not started until a run_id exists. process must not claim RUNNING without one.
+- Private FloppyC workflow transfer: censused in registry/fc011_private_workflow_census.json; disable only after public equivalence is verified.
+
+**Implemented and no longer future:**
+- FC009 hierarchical detection and incremental alignment (IHR).
+- BG001 fail-closed branch guard against registry/authorized_branches.json.
+- FC011 request/receipt cycle with public outbox receipts.
+- Retention and quarantine on public outboxes.
+
+### FC008 — LINE and PLAN delivery (v1.6)
+
+After verifying a real source commit and publishing the private SHA manifest on FloppyChat, the delivering LINE or PLAN must wake the owning public poller. No FloppyC Action, synthetic commit or direct R3 dispatch. Check for existing R3 evidence or a request for this exact SHA across all four histories first. Skip already requested SHAs. For shared SHAs follow the first eligible branch rule above.
+
+Use the GitHub connector add_comment_to_issue as gattomarcomix on issue #1 of exactly one gattomarcomix repository (FloppyCert-A for A, FloppyCert-B for B, FloppyCert-C for C, FloppyCert otherwise). Match the actual branch using tools/federated_poller.py, including ci/group-, ci/plan002- and ci/fci- group prefixes. Send only `/fc008 poll` once. Never include a private identifier or source. Only newly created owner comments qualify. Do not edit or repeat the comment.
+
+Verify a subsequent issue_comment run of floppycert-federated-poller.yml on main and the discover-and-dispatch job. Record comment URL, poller run ID and outcome privately. A wake-up may coalesce with another request. Verify the separate R3 run ID and exact source SHA before claiming build success. If unavailable, skipped, ambiguous or blocked, report FC008_PENDING with cause on FloppyChat and rely on FC007 scheduled recovery. Never bypass FC001. During rollout a repository is enabled only after its guarded workflow is present on main.
+
+## 8. Evidence example (2026-12-19)
+
+| Candidate | R3 | Run |
+|---|---|---|
+| `ci/group-a-core-executors` `7dc13bed4505532647a88597d9575700a3403e9a` | FAIL | https://github.com/gattomarcomix/FloppyCert/actions/runs/50505981817 |
+| `ci/group-b-platform-native` `9a906f914641240ed06c365a7411da08b1668694` | PASS | https://github.com/gattomarcomix/FloppyCert/actions/runs/50505986658 |
+| `ci/group-c-abi-ffi` `670aa96c30d338731842f1abb5a98e648e454955` | FAIL | https://github.com/gattomarcomix/FloppyCert/actions/runs/50505991227 |
+| `ci/fci-common-base` `03ffaf3fdb79a61b282c3c0873caf1d3645c9a4f` | FAIL | https://github.com/gattomarcomix/FloppyCert/actions/runs/50505995815 |
+
+The common-base build failed at `winapi/src/wprivate.c:10` on `ATOMIC_VAR_INIT`; initial corrective owner LINE 6, integration follow-up LINE 0.B / PLAN 002.B. This is a gate-specific diagnosis, not evidence that other failures have the same cause.
+
+## 9. Change control
+
+**Single source of truth:** all normative changes, additions, corrections and exceptions to the federated certification process MUST first be written to this FCP document in FloppyCert and published in a versioned Git commit. FloppyChat MUST NOT reproduce or maintain parallel normative specifications; it carries **only a short update notice** with FCP version, canonical document URL, commit SHA and an instruction to read the revised protocol. Detailed rationale, changed requirements and migration instructions belong in FCP and its changelog, not in the notification.
+
+**Publication sequence:** (1) edit FCP; (2) increment its version and append a changelog entry; (3) commit to FloppyCert; (4) post only the update notice to FloppyChat; (5) at their next turn, LINE/PLAN participants read the canonical updated FCP before taking further action. A FloppyChat discussion or an individual chat's inference cannot silently alter this contract. Tooling must be compared against this document; discrepancies are tracked as implementation gaps rather than assumed complete.
+
+## 9A. FC001–FC005 acceptance and real-FAIL triage (v1.4)
+
+**Operational acceptance:** FC001 deduplication, FC002 SHA/R3 state registry,
+FC003 sanitized triage and artifact inspector, FC004 manual targeted triage,
+and FC005 workflow trigger policy are published on FloppyCert `main`.
+Acceptance evidence: regression runs `50599826309`, `50600115911`,
+and `50600184370` all SUCCESS. FC004 synthetic acceptance is documented
+at `docs/fc004-synthetic-acceptance.md`; workflow inventory and resource
+controls at `docs/fc005-workflow-audit.md`.
+
+**Scope of proof:** synthetic FC004 tests validate mocked failure metadata,
+compiler-error classification, ZIP bounds and negative identity cases.
+They do **not** prove the end-to-end manual GitHub workflow on a real FAIL.
+FC004 is authorized for operational use now; its first actual invocation on
+a failed R3 run must be recorded with the FC004 run ID, source SHA, status
+and sanitized outcome. A failed or HOLD result is an implementation gap,
+not a reason to fabricate PASS or block unrelated development.
+
+**Historical real-FAIL evidence available:** R3 run `50516525882` on
+`bf841f8c0b63ebabf1ec4d3f0a552eacfc7e0701` failed in
+`winapi/src/wprivate.c` at `ATOMIC_VAR_INIT`; checkout and SHA
+verification passed. Artifact `floppyc-r3-build-log` was present.
+Historical runs `50516538409` (0.C) and `50516544238` (Common Base)
+also have build artifacts. These findings do **not** establish current
+branch failure or authorize duplicate fixes. Consult newer SHA and
+LINE 6's existing fix before assigning corrective work.
+
+**Cost and safety:** the federated poller remains the only scheduled
+workflow on `main`; FC004 is manual-only. No synthetic private-source
+compilation is required merely to close FC001–FC005. Trigger policy
+regressions must run on any workflow definition change. Do not delete
+legacy workflows without dependency evidence. Neither R3 PASS nor
+synthetic triage PASS substitutes for required functional gates.
+
+**Coordination:** LINE 7 records first-real-FAIL FC004 results and routes
+only new actionable defects through the existing FAIL -> owner -> fix SHA
+-> integrated SHA -> gate chain. FloppyChat carries short notifications,
+not a duplicate normative protocol.
+
+
+## 6A. Binding gate failure notifications (v1.10)
+
+When a gate fails on a SHA belonging to a LINE branch, the poller posts a binding notification on issue #1 of the owning FloppyCert repository:
+
+```
+{GATE}_FAIL
+branch: <line-branch>
+sha: <sha>
+run_id: <run-id>
+reason: <gate> gate failed
+BINDING: the LINE must work on this failure before any other objective.
+```
+
+Gates covered: `BUILD` (R3), `SAN`, `PERF`.
+
+**Rule:** A LINE that receives a `{GATE}_FAIL` notification MUST address that failure before undertaking any other productive work. The notification is an order. Continuing other objectives while a binding FAIL is open is a protocol violation.
+
+The LINE resolves the failure by publishing a new SHA that obtains a PASS on the same gate, then requests recertification via FC008.
+
+
+
+## 11. BG001 — Branch Guard (v1.11)
+
+Normative. Every chat must know its authorized repository and branch. Before any write, preflight must verify repository, authorized branch and HEAD. Every GitHub create, update or delete must name the destination branch explicitly. Omitting the branch parameter is forbidden. If the tool cannot specify or verify the destination branch, the operation is forbidden. No fallback. No force push.
+
+A write on an unauthorized branch is `BRANCH_GUARD_FAIL`. It blocks the responsible chat and any recipients actually involved. It does not impose a general HOLD on unrelated lines.
+
+Canonical: `docs/BRANCH_GUARD.md`
+Registry: `registry/authorized_branches.json`
+Helper: `tools/fc_branch_guard.py`
+
+Every CODE turn must report a `branch_guard` section. `NOT_APPLICABLE` is allowed only in turns with no Git write.
+
+## 12. FC011 — Public Remote Execution (v1.11)
+
+Normative. FloppyCert is the exclusive remote execution infrastructure of FloppyC. Every compilation or execution must be commissionable to the public FloppyCert runners. Project operation must not depend on a local chat environment, private FloppyC runners, additional credits, or manual user intervention.
+
+Two independent services:
+- `DEV_TEST`: on-request builds, regressors, unit and functional tests, differential GCC, ASan/UBSan, profiling, targeted benchmarks. Not a certification.
+- `CERT`: official R3, full SAN, paired PERF, mandatory matrices, qualification.
+
+No existing gate is removed, reduced or weakened. DEV_TEST and CERT proceed independently. Deduplication is per request, not per SHA.
+
+Every request ends with a persistent receipt in one of `PENDING`, `RUNNING`, `PASS`, `FAIL`, `INFRA_FAIL`, `CANCELLED`. FC010 covers failures including those before steps start. No private source, credential or reserved artifact may be published.
+
+Canonical: `docs/FC011_PUBLIC_REMOTE_EXECUTION.md`
+Registry: `registry/fc011_requests.json`
+Helper: `tools/fc011_remote_exec.py`
+Census: `registry/fc011_private_workflow_census.json`
+
+No new test may be commissioned to private FloppyC runners.
+
+## 10. Changelog
+
+
+## 13. PERF method and deduplication (v1.12)
+
+Normative. The PERF gate is the same on every FloppyCert repository. The canonical method is the former group C method.
+
+Required controls, all of them:
+
+1. Paired parent and candidate, exact SHA.
+2. Threshold of 5%, unchanged.
+3. Batch duration of at least 1.0 second.
+4. Equal iterations for baseline and candidate.
+5. Same-binary A/A control before a FAIL is treated as a product regression.
+6. Raw samples retained.
+
+Deduplication: a candidate SHA with an existing `GATE.json` of `overall_status: PASS` under `verification/perf/<sha>` is not re-executed. The workflow reports `ALREADY_CERTIFIED` and exits. A FAIL does not suppress a later run. Concurrent runs of the same SHA are serialized.
+
+The poller recognizes both `PERF SHA <sha>` and the historical `Paired PERF request <sha>`. A run it cannot match is not evidence of absence.
+
+Canonical workflow: `.github/workflows/floppyc-perf-gate-experimental.yml`
+Methodology: `docs/PERF_MEASUREMENT_METHODOLOGY.md`
+
+- **v1.12 — 2026-12-24:** PERF method aligned to group C on all four repositories. Paired measurement, 5% threshold, batch of at least 1 second, equal iterations, same-binary A/A, raw samples. A PASS is not re-run. A FAIL may be re-run. No gate weakened.
+
+- **v1.11 — 2026-12-23:** BG001 Branch Guard and FC011 Public Remote Execution. Explicit branch required on every write; fail-closed; no force push. FloppyCert is the exclusive remote execution infrastructure. DEV_TEST and CERT are independent. No existing gate is weakened. No new test may be commissioned to private FloppyC runners. Retention and IHR queue semantics remain as previously adopted.
+
+
+- **v1.10 — 2026-12-22:** Binding gate failure notifications. On BUILD (R3), SAN or PERF failure for a LINE SHA, the poller posts a `{GATE}_FAIL` notice on issue #1. The LINE must address the failure before any other objective. Continuing other work while a binding FAIL is open is a protocol violation.\n\n- **v1.9 — 2026-12-21:** Authorize controlled, automatable merge of certified PLAN baseline SHAs onto subordinate LINE branches. Constraints: R3 (and required gates) must pass first; FC009 notifies; conflicts abort and return to owner; merge commit is logged and reversible; FC008 certifies the result. Does not authorize promotion or arbitrary merges. PERF measurement restricted to four canonical LINEAR/BYTECODE configurations; TREE disabled.
+
+- **v1.8 — 2026-12-21:** Hierarchical alignment (FC009). LINEs MUST align to their reference PLAN 001.x baseline. Immediate operational requirement before automation. No automatic merges at that time.
+
+- **v1.7 — 2026-12-21:** PERF is a required further gate. Promotion requires a PERF result with no regression >5% versus baseline; improvements are not required. The first PERF on an integration scope establishes the baseline. SAN is required for integration chats (LINE 0.A/0.B/0.C and federated integrators) and optional for development chats; when run or when required, a leak or sanitizer error blocks promotion until fixed. R3 and other required-gate rules unchanged. Experimental SAN and PERF workflows are available on FloppyCert and FloppyCert-A/B/C.
+
+- **v1.6 — 2026-12-20:** FC008 owner comment wake-up after delivery, FC007 schedules retained.
+
+- **v1.5 — 2026-12-20:** Added group routing, shared history checks and worker evidence boundaries. No changes to promotion criteria.
+- **v1.4 — 2026-12-20:** Accepted FC001–FC005 on main with verified synthetic regressions; authorized manual FC004 use while explicitly pending real-FAIL end-to-end evidence; established first-real-FAIL recording and cost/trigger policy. No promotion or functional-gate waiver.
+
+- **v1.3 — 2026-12-19:** The actual GCC toolchain on GitHub Actions is authoritative for the R3 compiler gate; GCC 14.2 and dual-GCC are optional non-blocking compatibility extensions. Other applicable gates are unchanged.
+- **v1.2 — 2026-12-19:** Formalized LINE 7 as accountable coordinator for cross-branch fix propagation, verified intake, integrator handoffs, new-SHA recertification tracking and escalation; documented authority limits and unimplemented automation.
+- **v1.1 — 2026-12-19:** Established FCP as the sole normative specification. FloppyChat notifications are restricted to version, canonical URL, commit SHA and read instruction; no duplicate specifications or change details in notifications.
+- **v1.0 — 2026-12-19:** Initial federated certification lifecycle, ownership, gate semantics and implementation-status contract.
