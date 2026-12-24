@@ -31,7 +31,7 @@ MANUAL_ONLY = {
     "runner-diagnostic.yml",
 }
 R3 = "floppyc-private-pilot.yml"
-SCHEDULE_DISPATCH = {f"floppycert-poller-sched-{i:02d}.yml" for i in range(12)} | {"floppycert-poller-sched-b.yml", "floppycert-poller-sched-c.yml", "floppycert-poller-sched-d.yml"}
+SCHEDULE_DISPATCH = {f"floppycert-poller-sched-{i:02d}.yml" for i in range(12)} | {"floppycert-poller-sched-b.yml", "floppycert-poller-sched-c.yml"}
 MANUAL_ONLY |= {"fc013-coverage-validator.yml", "fc011-devtest.yml"}
 EXPECTED = SCHEDULED | PUSH_ALLOWED | MANUAL_ONLY | SCHEDULE_DISPATCH | {R3}
 
