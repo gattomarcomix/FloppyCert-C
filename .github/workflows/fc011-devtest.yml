@@ -39,7 +39,7 @@ jobs:
           test "$MARKER" = FLOPPYC
           [[ "$SHA" =~ ^[0-9a-f]{40}$ ]]
           [[ "$RID" =~ ^[A-Za-z0-9][A-Za-z0-9_.-]{0,99}$ ]]
-          case "$TEST" in ""|smoke|build) ;; *) exit 2 ;; esac
+          case "$TEST" in ""|smoke|build|F0_REACHABLE_RECIPE_CENSUS) ;; *) exit 2 ;; esac
           jq -e --arg id "$RID" --arg sha "$SHA" --arg test "$TEST" '
             [.requests[] | select(.id == $id)] |
             length == 1 and (.[0] | .service == "DEV_TEST" and .sha == $sha
@@ -60,11 +60,16 @@ jobs:
           make clean >/dev/null 2>&1
           make -j2 all WITH_SQLITE=0 WITH_INIH=1 GCC_OPT=-O2 >/dev/null 2>&1
           test -x babyc
-      - name: Execute smoke
+      - name: Execute requested test
         if: inputs.test != 'build'
         working-directory: candidate
         run: |
           set -euo pipefail
-          printf '%s\n' '#include <stdio.h>' 'int main(void) { printf("FC011_OK\n"); return 0; }' > fc011_smoke.c
-          timeout 60 ./babyc fc011_smoke.c > "$RUNNER_TEMP/smoke" 2>&1
-          grep -Fxq FC011_OK "$RUNNER_TEMP/smoke"
+          if [[ "$TEST" == "F0_REACHABLE_RECIPE_CENSUS" ]]; then
+            test -f verification/abi_ffi_d003/run_reachable_recipe_census.py
+            python3 verification/abi_ffi_d003/run_reachable_recipe_census.py
+          else
+            printf '%s\n' '#include <stdio.h>' 'int main(void) { printf("FC011_OK\n"); return 0; }' > fc011_smoke.c
+            timeout 60 ./babyc fc011_smoke.c > "$RUNNER_TEMP/smoke" 2>&1
+            grep -Fxq FC011_OK "$RUNNER_TEMP/smoke"
+          fi
