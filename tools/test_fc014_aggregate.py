@@ -6,6 +6,7 @@ import tempfile
 import unittest
 
 from fc014_aggregate import main
+from fc014_receipt import verify
 from fc013_coverage_validator import CONFIGS
 
 SHA = "a" * 40
@@ -31,6 +32,34 @@ class AggregateTests(unittest.TestCase):
                             summary=dict(pass_=2, fail=0, timeout=0))
                 cell["summary"]["pass"] = cell["summary"].pop("pass_")
                 (folder / "cell.json").write_text(json.dumps(cell))
+
+    def test_receipt_contract(self):
+        main(self.root, self.out, SHA)
+        run = dict(status="completed", conclusion="success", repository="owner/repo",
+                   head_sha="b" * 40, id=123, run_attempt=1)
+        receipt = dict(schema="fc014-run-evidence/v1", candidate_sha=SHA,
+                       request_id="REQ-1", event="workflow_dispatch",
+                       repository=run["repository"], infrastructure_sha=run["head_sha"],
+                       run_id="123", run_attempt="1",
+                       report_sha256={s: hashlib.sha256(
+                           (self.out / f"{s}-report.json").read_bytes()).hexdigest()
+                           for s in ("functional", "san")})
+        path = self.out / "run-evidence.json"
+        path.write_text(json.dumps(receipt))
+        self.assertEqual(verify(self.out, SHA, "REQ-1", run), receipt)
+        for key, value in (("request_id", "OTHER"), ("run_attempt", "2"),
+                           ("event", "push"), ("candidate_sha", "c" * 40)):
+            with self.subTest(key=key):
+                path.write_text(json.dumps(dict(receipt, **{key: value})))
+                with self.assertRaisesRegex(ValueError, "identity mismatch"):
+                    verify(self.out, SHA, "REQ-1", run)
+        path.write_text(json.dumps(receipt))
+        with self.assertRaisesRegex(ValueError, "Nonterminal"):
+            verify(self.out, SHA, "REQ-1", dict(run, status="in_progress"))
+        report = self.out / "san-report.json"
+        report.write_text("{}")
+        with self.assertRaisesRegex(ValueError, "hash mismatch"):
+            verify(self.out, SHA, "REQ-1", run)
 
     def test_complete(self):
         main(self.root, self.out, SHA)
