@@ -1,6 +1,9 @@
 name: FC014 Federated Full Regression
 run-name: 'FC014 ${{ inputs.request_id }} SHA ${{ inputs.source_sha }}'
 on:
+  push:
+    branches: [line/0-fc014-full-infra]
+    paths: ['.github/workflows/fc014-full-regression.yml']
   workflow_dispatch:
     inputs:
       source_sha:
@@ -11,146 +14,65 @@ on:
         description: 'FC011 request id'
         required: true
         type: string
-      manifest:
-        description: 'Path to canonical test manifest (JSON)'
-        required: false
-        type: string
-        default: 'verification/canonical_manifest.json'
 permissions:
   contents: read
+env:
+  SOURCE_SHA: ${{ inputs.source_sha || 'b267c049a45437072d7e9f1a887564b5cf7e2d3d' }}
 jobs:
-  linear-off:
-    name: J1 LINEAR OFF
+  cell:
+    strategy:
+      fail-fast: false
+      matrix:
+        config: [linear-off, linear-on, bytecode-off, bytecode-on]
+        suite: [functional, san]
     runs-on: ubuntu-latest
     timeout-minutes: 90
     steps:
+      - run: '[[ "$SOURCE_SHA" =~ ^[0-9a-f]{40}$ ]]'
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
       - uses: actions/checkout@v5
         with:
           repository: gattomarcomix/FloppyC
-          ref: ${{ inputs.source_sha }}
+          ref: ${{ env.SOURCE_SHA }}
           token: ${{ secrets.FLOPPYC_REPO_TOKEN }}
           path: work
           persist-credentials: false
-      - name: Verify SHA
-        run: test "$(git -C work rev-parse HEAD)" = "${{ inputs.source_sha }}"
-      - name: Run LINEAR OFF
+      - name: Run and verify full cell
         env:
-          SOURCE_SHA: ${{ inputs.source_sha }}
+          CONFIG: ${{ matrix.config }}
+          SUITE: ${{ matrix.suite }}
         run: |
           set -euo pipefail
-          python3 work/tools/run_full_regression_cell.py --sha "$SOURCE_SHA" --mode LINEAR --accel 0 --out "$PWD/cell-1"
-          cp cell-1/result.json j1.json
+          mode=${CONFIG%-*}
+          accel=0
+          if [[ $CONFIG == *-on ]]; then accel=1; fi
+          flags=()
+          if [[ $SUITE == san ]]; then flags+=(--san); fi
+          python3 work/tools/run_full_regression_cell.py --sha "$SOURCE_SHA" --mode "${mode^^}" --accel "$accel" --out "$PWD/raw" "${flags[@]}"
+          python3 tools/fc014_cell_evidence.py work raw evidence "$SOURCE_SHA" "$CONFIG" "${flags[@]}"
       - uses: actions/upload-artifact@v4
         with:
-          name: fc014-j1
-          path: j1.json
-
-  linear-on:
-    name: J2 LINEAR ON
-    runs-on: ubuntu-latest
-    timeout-minutes: 90
-    steps:
-      - uses: actions/checkout@v5
-        with:
-          repository: gattomarcomix/FloppyC
-          ref: ${{ inputs.source_sha }}
-          token: ${{ secrets.FLOPPYC_REPO_TOKEN }}
-          path: work
-          persist-credentials: false
-      - name: Verify SHA
-        run: test "$(git -C work rev-parse HEAD)" = "${{ inputs.source_sha }}"
-      - name: Run LINEAR ON
-        env:
-          SOURCE_SHA: ${{ inputs.source_sha }}
-        run: |
-          set -euo pipefail
-          python3 work/tools/run_full_regression_cell.py --sha "$SOURCE_SHA" --mode LINEAR --accel 1 --out "$PWD/cell-2"
-          cp cell-2/result.json j2.json
-      - uses: actions/upload-artifact@v4
-        with:
-          name: fc014-j2
-          path: j2.json
-
-  bytecode-off:
-    name: J3 BYTECODE OFF
-    runs-on: ubuntu-latest
-    timeout-minutes: 90
-    steps:
-      - uses: actions/checkout@v5
-        with:
-          repository: gattomarcomix/FloppyC
-          ref: ${{ inputs.source_sha }}
-          token: ${{ secrets.FLOPPYC_REPO_TOKEN }}
-          path: work
-          persist-credentials: false
-      - name: Verify SHA
-        run: test "$(git -C work rev-parse HEAD)" = "${{ inputs.source_sha }}"
-      - name: Run BYTECODE OFF
-        env:
-          SOURCE_SHA: ${{ inputs.source_sha }}
-        run: |
-          set -euo pipefail
-          python3 work/tools/run_full_regression_cell.py --sha "$SOURCE_SHA" --mode BYTECODE --accel 0 --out "$PWD/cell-3"
-          cp cell-3/result.json j3.json
-      - uses: actions/upload-artifact@v4
-        with:
-          name: fc014-j3
-          path: j3.json
-
-  bytecode-on:
-    name: J4 BYTECODE ON
-    runs-on: ubuntu-latest
-    timeout-minutes: 90
-    steps:
-      - uses: actions/checkout@v5
-        with:
-          repository: gattomarcomix/FloppyC
-          ref: ${{ inputs.source_sha }}
-          token: ${{ secrets.FLOPPYC_REPO_TOKEN }}
-          path: work
-          persist-credentials: false
-      - name: Verify SHA
-        run: test "$(git -C work rev-parse HEAD)" = "${{ inputs.source_sha }}"
-      - name: Run BYTECODE ON
-        env:
-          SOURCE_SHA: ${{ inputs.source_sha }}
-        run: |
-          set -euo pipefail
-          python3 work/tools/run_full_regression_cell.py --sha "$SOURCE_SHA" --mode BYTECODE --accel 1 --out "$PWD/cell-4"
-          cp cell-4/result.json j4.json
-      - uses: actions/upload-artifact@v4
-        with:
-          name: fc014-j4
-          path: j4.json
-
+          name: fc014-${{ matrix.suite }}-${{ matrix.config }}
+          path: evidence/
+          if-no-files-found: error
   aggregate:
-    name: Aggregate + FC013
-    needs: [linear-off, linear-on, bytecode-off, bytecode-on]
-    runs-on: ubuntu-latest
+    needs: cell
     if: always()
+    runs-on: ubuntu-latest
     steps:
+      - run: test "${{ needs.cell.result }}" = success
       - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
       - uses: actions/download-artifact@v4
         with:
+          pattern: fc014-*
           path: artifacts
-      - name: Aggregate and validate
-        run: |
-          set -euo pipefail
-          echo "FC014_AGGREGATE request=${{ inputs.request_id }} sha=${{ inputs.source_sha }}"
-          missing=0
-          for j in j1 j2 j3 j4; do
-            if [[ ! -f artifacts/fc014-$j/$j.json ]]; then
-              echo "MISSING $j"
-              missing=1
-            fi
-          done
-          if [[ $missing -eq 1 ]]; then
-            echo "FC014_FAIL missing jobs"
-            exit 1
-          fi
-          # Invoke FC013 if present
-          if [[ -f tools/fc013_coverage_validator.py ]]; then
-            echo "FC013 available"
-          fi
-          echo "FC014_BLOCKED: FC013 evidence adapter not yet implemented"
-          exit 1
+      - run: python3 tools/fc014_aggregate.py artifacts reports "$SOURCE_SHA"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: full-reports
+          path: reports/
+          if-no-files-found: error
