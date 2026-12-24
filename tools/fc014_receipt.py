@@ -78,3 +78,13 @@ def main(argv):
 if __name__ == "__main__":
     import sys
     main(sys.argv)
+
+
+def classify_terminal_run(run: dict):
+    """Fail closed: only a successful terminal run may enter PASS reconciliation."""
+    if run.get("status") != "completed":
+        return "PENDING"
+    conclusion = run.get("conclusion")
+    return {"success": "VERIFY_REQUIRED", "failure": "FAIL",
+            "cancelled": "CERT_CANCELLED", "timed_out": "CERT_TIMEOUT"}.get(
+                conclusion, "CERT_UNKNOWN_FAIL")
