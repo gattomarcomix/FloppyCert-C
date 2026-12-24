@@ -52,6 +52,23 @@ jobs:
           if [[ $SUITE == san ]]; then flags+=(--san); fi
           python3 work/tools/run_full_regression_cell.py --sha "$SOURCE_SHA" --mode "${mode^^}" --accel "$accel" --out "$PWD/raw" "${flags[@]}"
           python3 tools/fc014_cell_evidence.py work raw evidence "$SOURCE_SHA" "$CONFIG" "${flags[@]}"
+      - name: Summarize failed cases without raw output
+        if: failure()
+        run: |
+          python3 - <<'PY'
+          import json, pathlib, re
+          root = pathlib.Path("raw")
+          if (root/"result.json").exists():
+              result = json.loads((root/"result.json").read_text())
+              print("expected=%d observed=%d runner_rc=%d" % (result["expected"], result["observed"], result["runner_rc"]))
+          if (root/"cases.jsonl").exists():
+              for line in (root/"cases.jsonl").open():
+                  row = json.loads(line)
+                  diag = re.search(r"AddressSanitizer|LeakSanitizer|UndefinedBehaviorSanitizer|runtime error:", row.get("stderr") or "")
+                  if not row["matched"] or row["timed_out"] or diag:
+                      num = re.match(r"[0-9]+", row["test"])
+                      print("case=%s rc=%d timeout=%d diagnostic=%s" % (num[0] if num else "unknown", row["returncode"], row["timed_out"], diag[0] if diag else "none"))
+          PY
       - uses: actions/upload-artifact@v4
         with:
           name: fc014-${{ matrix.suite }}-${{ matrix.config }}
