@@ -1,8 +1,18 @@
 {
   "schema_version": 1,
   "updated_at": "2026-12-24T10:43:00Z",
-  "services": ["DEV_TEST", "CERT"],
-  "states": ["PENDING", "RUNNING", "PASS", "FAIL", "INFRA_FAIL", "CANCELLED"],
+  "services": [
+    "DEV_TEST",
+    "CERT"
+  ],
+  "states": [
+    "PENDING",
+    "RUNNING",
+    "PASS",
+    "FAIL",
+    "INFRA_FAIL",
+    "CANCELLED"
+  ],
   "group": "C",
   "requests": [
     {
@@ -10,14 +20,16 @@
       "requester": "PLAN-001-C",
       "service": "DEV_TEST",
       "state": "PENDING",
-      "note": "Force-submitted by Marco to unblock. Worker should pick up."
+      "note": "Force-submitted by Marco to unblock. Worker should pick up.",
+      "classification": "DISPATCH_REQUIRED"
     },
     {
       "id": "FORCE-PLAN001D-CERT-001",
       "requester": "PLAN-001-D",
       "service": "CERT",
       "state": "PENDING",
-      "note": "Force-submitted by Marco to unblock. Worker should pick up."
+      "note": "Force-submitted by Marco to unblock. Worker should pick up.",
+      "classification": "USE_FC008"
     }
   ]
 }
