@@ -1,0 +1,34 @@
+name: FC013 FULL coverage validator
+run-name: 'FC013 SHA ${{ inputs.source_sha || github.run_id }}'
+on:
+  workflow_dispatch:
+    inputs:
+      source_sha:
+        description: 'Full 40-character candidate SHA'
+        required: true
+        type: string
+      manifest_path:
+        description: 'Path to the canonical FULL manifest in the certified tree'
+        required: true
+        type: string
+      evidence_path:
+        description: 'Path to the submitted four-configuration evidence'
+        required: true
+        type: string
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - name: Validate FULL coverage
+        env:
+          SOURCE_SHA: ${{ inputs.source_sha }}
+          MANIFEST: ${{ inputs.manifest_path }}
+          EVIDENCE: ${{ inputs.evidence_path }}
+        run: |
+          set -euo pipefail
+          [[ "$SOURCE_SHA" =~ ^[0-9a-f]{40}$ ]] || { echo BLOCKED_INVALID_SHA; exit 1; }
+          python3 tools/fc013_coverage_validator.py "$MANIFEST" "$EVIDENCE" "$SOURCE_SHA"
