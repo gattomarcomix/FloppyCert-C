@@ -31,7 +31,9 @@ MANUAL_ONLY = {
     "runner-diagnostic.yml",
 }
 R3 = "floppyc-private-pilot.yml"
-EXPECTED = SCHEDULED | PUSH_ALLOWED | MANUAL_ONLY | {R3}
+SCHEDULE_DISPATCH = {f"floppycert-poller-sched-{i:02d}.yml" for i in range(12)} | {"floppycert-poller-sched-b.yml", "floppycert-poller-sched-c.yml", "floppycert-poller-sched-d.yml"}
+MANUAL_ONLY |= {"fc013-coverage-validator.yml", "fc011-devtest.yml"}
+EXPECTED = SCHEDULED | PUSH_ALLOWED | MANUAL_ONLY | SCHEDULE_DISPATCH | {R3}
 
 
 def check():
@@ -49,6 +51,7 @@ def check():
         required = ({"issue_comment", "schedule", "workflow_dispatch", "push"} if name in SCHEDULED else
                     {"push", "workflow_dispatch"} if name in PUSH_ALLOWED else
                     {"workflow_dispatch", "repository_dispatch"} if name == R3 else
+                    {"schedule", "workflow_dispatch"} if name in SCHEDULE_DISPATCH else
                     {"workflow_dispatch"})
         if triggers != required:
             raise ValueError("FC005_UNEXPECTED_TRIGGER:" + name)
