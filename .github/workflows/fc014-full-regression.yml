@@ -34,10 +34,12 @@ jobs:
       - name: Verify SHA
         run: test "$(git -C work rev-parse HEAD)" = "${{ inputs.source_sha }}"
       - name: Run LINEAR OFF
+        env:
+          SOURCE_SHA: ${{ inputs.source_sha }}
         run: |
-          echo "FC014_J1 LINEAR OFF request=${{ inputs.request_id }} sha=${{ inputs.source_sha }}"
-          # Real suite invocation would use the canonical runner here
-          echo '{"config":"linear-off","status":"PASS","request_id":"${{ inputs.request_id }}"}' > j1.json
+          set -euo pipefail
+          python3 work/tools/run_full_regression_cell.py --sha "$SOURCE_SHA" --mode LINEAR --accel 0 --out "$PWD/cell-1"
+          cp cell-1/result.json j1.json
       - uses: actions/upload-artifact@v4
         with:
           name: fc014-j1
@@ -58,9 +60,12 @@ jobs:
       - name: Verify SHA
         run: test "$(git -C work rev-parse HEAD)" = "${{ inputs.source_sha }}"
       - name: Run LINEAR ON
+        env:
+          SOURCE_SHA: ${{ inputs.source_sha }}
         run: |
-          echo "FC014_J2 LINEAR ON request=${{ inputs.request_id }} sha=${{ inputs.source_sha }}"
-          echo '{"config":"linear-on","status":"PASS","request_id":"${{ inputs.request_id }}"}' > j2.json
+          set -euo pipefail
+          python3 work/tools/run_full_regression_cell.py --sha "$SOURCE_SHA" --mode LINEAR --accel 1 --out "$PWD/cell-2"
+          cp cell-2/result.json j2.json
       - uses: actions/upload-artifact@v4
         with:
           name: fc014-j2
@@ -81,9 +86,12 @@ jobs:
       - name: Verify SHA
         run: test "$(git -C work rev-parse HEAD)" = "${{ inputs.source_sha }}"
       - name: Run BYTECODE OFF
+        env:
+          SOURCE_SHA: ${{ inputs.source_sha }}
         run: |
-          echo "FC014_J3 BYTECODE OFF request=${{ inputs.request_id }} sha=${{ inputs.source_sha }}"
-          echo '{"config":"bytecode-off","status":"PASS","request_id":"${{ inputs.request_id }}"}' > j3.json
+          set -euo pipefail
+          python3 work/tools/run_full_regression_cell.py --sha "$SOURCE_SHA" --mode BYTECODE --accel 0 --out "$PWD/cell-3"
+          cp cell-3/result.json j3.json
       - uses: actions/upload-artifact@v4
         with:
           name: fc014-j3
@@ -104,9 +112,12 @@ jobs:
       - name: Verify SHA
         run: test "$(git -C work rev-parse HEAD)" = "${{ inputs.source_sha }}"
       - name: Run BYTECODE ON
+        env:
+          SOURCE_SHA: ${{ inputs.source_sha }}
         run: |
-          echo "FC014_J4 BYTECODE ON request=${{ inputs.request_id }} sha=${{ inputs.source_sha }}"
-          echo '{"config":"bytecode-on","status":"PASS","request_id":"${{ inputs.request_id }}"}' > j4.json
+          set -euo pipefail
+          python3 work/tools/run_full_regression_cell.py --sha "$SOURCE_SHA" --mode BYTECODE --accel 1 --out "$PWD/cell-4"
+          cp cell-4/result.json j4.json
       - uses: actions/upload-artifact@v4
         with:
           name: fc014-j4
@@ -141,4 +152,5 @@ jobs:
           if [[ -f tools/fc013_coverage_validator.py ]]; then
             echo "FC013 available"
           fi
-          echo "FC014_PASS request=${{ inputs.request_id }}"
+          echo "FC014_BLOCKED: FC013 evidence adapter not yet implemented"
+          exit 1
