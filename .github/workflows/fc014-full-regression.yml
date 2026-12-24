@@ -19,7 +19,16 @@ permissions:
 env:
   SOURCE_SHA: ${{ inputs.source_sha || 'b267c049a45437072d7e9f1a887564b5cf7e2d3d' }}
 jobs:
+  contract:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - run: python3 -m unittest discover -s tools -p test_fc014_aggregate.py -v
   cell:
+    needs: contract
     strategy:
       fail-fast: false
       matrix:
