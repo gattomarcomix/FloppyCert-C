@@ -36,7 +36,7 @@ WORKFLOW_PERF = "floppyc-perf-gate-experimental.yml"
 SHA_RE = re.compile(r"^[0-9a-f]{40}$")
 RUN_RE_R3 = re.compile(r"^R3 SHA ([0-9a-f]{40})$")
 RUN_RE_SAN = re.compile(r"^SAN SHA ([0-9a-f]{40})$")
-RUN_RE_PERF = re.compile(r"^PERF SHA ([0-9a-f]{40})$")
+RUN_RE_PERF = re.compile(r"^(?:PERF SHA|Paired PERF request) ([0-9a-f]{40})$")
 MAX_NEW = 4
 MAX_EXTRA = 2
 
