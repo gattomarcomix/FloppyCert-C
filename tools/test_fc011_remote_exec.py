@@ -23,7 +23,8 @@ class FC011Test(unittest.TestCase):
         self.assertIn('"PERF"', SRC)
 
     def test_no_silent_dispatch_without_sha(self):
-        self.assertLess(SRC.find("missing_or_invalid_sha"), SRC.find("def dispatch"))
+        process = SRC.split("def process", 1)[1]
+        self.assertLess(process.find("missing_or_invalid_sha"), process.find("dispatch(r)"))
 
 
 if __name__ == "__main__":
