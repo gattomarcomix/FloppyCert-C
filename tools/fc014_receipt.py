@@ -25,3 +25,13 @@ def verify(root: Path, sha: str, request_id: str, run: dict):
         if report["overall_status"] != "PASS" or report != json.loads(path.read_text()):
             raise ValueError("FC013 revalidation failed")
     return receipt
+
+
+def reconcile(root: Path, request: dict, run: dict):
+    """Build a FULL gate receipt; never promote an existing CERT verdict."""
+    sha = request["sha"]
+    request_id = request["request_id"]
+    evidence = verify(root, sha, request_id, run)
+    return dict(schema="fc014-gate-receipt/v1", request_id=request_id,
+                sha=sha, requester=request["requester"], branch=request["branch"],
+                gate="FULL", state="PASS", evidence=evidence)
