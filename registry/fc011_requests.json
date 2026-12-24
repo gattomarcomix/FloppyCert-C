@@ -119,7 +119,7 @@
         "census.json if available",
         "CI logs"
       ],
-      "classification": "DISPATCHED_UNCONFIRMED",
+      "classification": "DISPATCH_ACCEPTED",
       "dispatched_at": "2026-12-24T21:14:45Z"
     }
   ]
