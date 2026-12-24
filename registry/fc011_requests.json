@@ -94,7 +94,7 @@
       "id": "PLAN-001-C-105-F0",
       "requester": "PLAN-001-C",
       "service": "DEV_TEST",
-      "state": "PENDING",
+      "state": "FAIL",
       "repository": "gattomarcomix/FloppyC",
       "branch": "plan/001-c-abi-ffi",
       "sha": "fd03b26a353c317a2f7b44d4051899283452095a",
@@ -119,8 +119,20 @@
         "census.json if available",
         "CI logs"
       ],
-      "classification": "DISPATCH_ACCEPTED",
-      "dispatched_at": "2026-12-24T21:14:45Z"
+      "classification": "RECEIPT_VERIFIED",
+      "dispatched_at": "2026-12-24T21:14:45Z",
+      "run_id": 51668205007,
+      "evidence": [
+        {
+          "gate": "DEV_TEST",
+          "run_id": 51668205007,
+          "url": "https://github.com/gattomarcomix/FloppyCert-C/actions/runs/51668205007",
+          "attempt": 1,
+          "status": "completed",
+          "conclusion": "failure",
+          "revision": "1a94abadf0f50e61aea819f88eca05d2b968da60"
+        }
+      ]
     }
   ]
 }
