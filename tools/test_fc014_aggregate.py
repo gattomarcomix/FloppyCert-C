@@ -6,7 +6,7 @@ import tempfile
 import unittest
 
 from fc014_aggregate import main
-from fc014_receipt import verify
+from fc014_receipt import verify, persist
 from fc013_coverage_validator import CONFIGS
 
 SHA = "a" * 40
@@ -56,6 +56,16 @@ class AggregateTests(unittest.TestCase):
         path.write_text(json.dumps(receipt))
         with self.assertRaisesRegex(ValueError, "Nonterminal"):
             verify(self.out, SHA, "REQ-1", dict(run, status="in_progress"))
+        request = dict(sha=SHA, request_id="REQ-1", requester="LINE-0",
+                       branch="line/0-ci001-fcpi-intake")
+        registry = self.root.parent / "registry"
+        target = persist(self.out, registry, request, run)
+        original = target.read_bytes()
+        self.assertEqual(persist(self.out, registry, request, run), target)
+        self.assertEqual(json.loads(original)["state"], "PASS")
+        with self.assertRaisesRegex(ValueError, "Conflicting immutable"):
+            persist(self.out, registry, dict(request, requester="OTHER"), run)
+        self.assertEqual(target.read_bytes(), original)
         report = self.out / "san-report.json"
         report.write_text("{}")
         with self.assertRaisesRegex(ValueError, "hash mismatch"):
