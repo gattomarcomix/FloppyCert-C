@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""FC011 worker. Classify, dispatch once, associate run_id. Idempotent."""
+"""FC011 worker v4. Early persist, re-examine unconfirmed, precise run match."""
 import json
 import os
 import sys
@@ -39,10 +39,14 @@ def persist(data, token, repo):
         pass
     api("PUT", f"/repos/{repo}/contents/{REGISTRY}", token, body)
 
-def find_run(token, repo, workflow, sha):
-    runs = api("GET", f"/repos/{repo}/actions/workflows/{workflow}/runs?per_page=15", token)
+def find_recent_run(token, repo, workflow, sha, after_ts):
+    """Return run_id of a run for this SHA created after after_ts, or None."""
+    runs = api("GET", f"/repos/{repo}/actions/workflows/{workflow}/runs?per_page=20", token)
     for r in runs.get("workflow_runs", []):
-        if sha in (r.get("display_title") or ""):
+        if sha not in (r.get("display_title") or ""):
+            continue
+        created = r.get("created_at", "")
+        if created >= after_ts:
             return r["id"]
     return None
 
@@ -62,26 +66,44 @@ def main():
         print(f"FC011_FAIL: cannot read registry: {exc}", file=sys.stderr)
         return 2
 
-    # Only process PENDING that have never been dispatched
-    candidates = [r for r in data.get("requests") or []
-                  if r.get("state") == "PENDING" and not r.get("dispatched_at")]
-    print(f"FC011_CANDIDATES={len(candidates)}")
+    requests = data.get("requests") or []
     changed = False
-    for r in candidates:
+
+    # 1. Re-examine DISPATCHED_UNCONFIRMED
+    for r in requests:
+        if r.get("state") != "DISPATCHED_UNCONFIRMED":
+            continue
+        sha = r.get("sha")
+        after = r.get("dispatched_at", "")
+        wf = r.get("dispatch_workflow", "floppyc-private-pilot.yml")
+        if not sha or not after:
+            continue
+        run_id = find_recent_run(token, repo, wf, sha, after)
+        if run_id:
+            r["state"] = "RUNNING"
+            r["run_id"] = run_id
+            print(f"FC011_CONFIRMED id={r.get('id')} run_id={run_id}")
+            changed = True
+        else:
+            print(f"FC011_STILL_UNCONFIRMED id={r.get('id')}")
+
+    # 2. Process never-dispatched PENDING
+    for r in requests:
+        if r.get("state") != "PENDING" or r.get("dispatched_at"):
+            continue
         sha = r.get("sha")
         if not sha:
             print(f"FC011_HOLD id={r.get('id')} reason=missing_sha")
             r["hold_reason"] = "missing_sha"
             changed = True
             continue
-        service = r.get("service", "DEV_TEST")
-        # For now both use R3; test-specific routing is not yet supported by the workflow
         wf = "floppyc-private-pilot.yml"
-        print(f"FC011_DISPATCHING id={r.get('id')} sha={sha} service={service}")
-        # Mark as dispatched BEFORE the call to prevent duplicates even if we crash
+        # Stamp and persist BEFORE dispatch
         r["dispatched_at"] = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
         r["dispatch_workflow"] = wf
-        changed = True
+        r["state"] = "DISPATCHED_UNCONFIRMED"
+        persist(data, token, repo)  # early persist
+        print(f"FC011_STAMPED id={r.get('id')} sha={sha}")
         try:
             api("POST", f"/repos/{repo}/actions/workflows/{wf}/dispatches", token, {
                 "ref": "main",
@@ -90,12 +112,13 @@ def main():
         except Exception as exc:
             print(f"FC011_DISPATCH_ERROR id={r.get('id')} error={exc}")
             r["last_error"] = str(exc)
+            persist(data, token, repo)
             continue
-        # Try to observe the run (best effort, longer window)
+        # Observe
         run_id = None
-        for _ in range(12):
-            time.sleep(5)
-            run_id = find_run(token, repo, wf, sha)
+        for _ in range(8):
+            time.sleep(4)
+            run_id = find_recent_run(token, repo, wf, sha, r["dispatched_at"])
             if run_id:
                 break
         if run_id:
@@ -103,8 +126,10 @@ def main():
             r["run_id"] = run_id
             print(f"FC011_DISPATCHED id={r.get('id')} run_id={run_id}")
         else:
-            print(f"FC011_DISPATCHED_NO_RUN_YET id={r.get('id')} (will not re-dispatch)")
-            r["state"] = "DISPATCHED_UNCONFIRMED"
+            print(f"FC011_UNCONFIRMED id={r.get('id')}")
+        persist(data, token, repo)
+        changed = True
+
     if changed:
         persist(data, token, repo)
     print("FC011_PROCESS_DONE")
