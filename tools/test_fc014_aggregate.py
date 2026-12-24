@@ -106,14 +106,14 @@ class AggregateTests(unittest.TestCase):
     def test_nonpass_zero_summary(self):
         path = self.root / "fc014-san-linear-off" / "cell.json"
         original = json.loads(path.read_text())
-        for status in ("SKIP", "ERROR", "UNKNOWN", "", "CANCELLED"):
+        for index, status in enumerate(("SKIP", "ERROR", "UNKNOWN", "", "CANCELLED")):
             with self.subTest(status=status):
                 cell = json.loads(json.dumps(original))
                 cell["results"][0]["status"] = status
                 cell["summary"].update({"pass": 1, "fail": 0, "timeout": 0})
                 path.write_text(json.dumps(cell))
                 with self.assertRaisesRegex(ValueError, "FC013 failed"):
-                    main(self.root, self.out, SHA)
+                    main(self.root, self.out.with_name(f"reports-{index}"), SHA)
 
     def test_failed_case(self):
         path = self.root / "fc014-san-linear-off" / "cell.json"
