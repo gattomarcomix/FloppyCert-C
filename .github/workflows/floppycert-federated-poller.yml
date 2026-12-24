@@ -52,7 +52,8 @@ jobs:
         if: always()
         env:
           GITHUB_TOKEN: ${{ github.token }}
-          GITHUB_REPOSITORY: gattomarcomix/FloppyCert-C
+          FC008_OWNER_TOKEN: ${{ secrets.FC008_OWNER_TOKEN }}
+          FLOPPYC_REPO_TOKEN: ${{ secrets.FLOPPYC_REPO_TOKEN }}
         run: python3 tools/fc011_remote_exec.py process
       - name: FC009 hierarchical baseline detection
         if: always()
