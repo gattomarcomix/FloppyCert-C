@@ -30,7 +30,8 @@
       "service": "CERT",
       "state": "PENDING",
       "note": "Force-submitted by Marco to unblock. Worker should pick up.",
-      "classification": "USE_FC008"
+      "classification": "USE_FC008",
+      "hold_reason": "missing_or_invalid_sha"
     }
   ]
 }
