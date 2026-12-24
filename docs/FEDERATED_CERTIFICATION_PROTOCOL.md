@@ -1,4 +1,4 @@
-# FloppyCert — Federated Certification Protocol (FCP) v1.12
+# FloppyCert — Federated Certification Protocol (FCP) v1.13
 
 **Status:** Normative operating contract; implementation coverage is explicitly recorded below.  
 **Effective:** 2026-12-23.  
@@ -294,6 +294,23 @@ The poller recognizes both `PERF SHA <sha>` and the historical `Paired PERF requ
 
 Canonical workflow: `.github/workflows/floppyc-perf-gate-experimental.yml`
 Methodology: `docs/PERF_MEASUREMENT_METHODOLOGY.md`
+
+
+## 14. FC013 — FULL coverage (v1.13)
+
+Normative. A FULL coverage PASS requires four distinct configurations: Linear OFF, Linear ON, Bytecode OFF, Bytecode ON.
+
+The expected test set comes only from the canonical manifest. It is not hardcoded in the validator and not derived from the submitted logs.
+
+The validator checks SHA identity, manifest integrity, exact expected-versus-executed correspondence, absence of missing, duplicate or extraneous tests, absence of FAIL, TIMEOUT and invalidating ASan/UBSan diagnostics, summary consistency, and distinct evidence for all four configurations.
+
+A reduced suite with no errors is FAIL. A single passing test per configuration is FAIL. A FC013 PASS does not replace R3, SAN or PERF.
+
+Canonical: `docs/FC013_COVERAGE_ACCELERATION.md`
+Validator: `tools/fc013_coverage_validator.py`
+
+
+- **v1.13 — 2026-12-24:** FC013 FULL coverage validator. Four configurations required. Expected set from the canonical manifest only. A reduced suite is FAIL. No existing gate weakened.
 
 - **v1.12 — 2026-12-24:** PERF method aligned to group C on all four repositories. Paired measurement, 5% threshold, batch of at least 1 second, equal iterations, same-binary A/A, raw samples. A PASS is not re-run. A FAIL may be re-run. No gate weakened.
 
