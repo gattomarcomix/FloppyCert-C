@@ -46,7 +46,7 @@
       "id": "FORCE-PLAN001D-CERT-001",
       "requester": "PLAN-001-D",
       "service": "CERT",
-      "state": "RUNNING",
+      "state": "FAIL",
       "repository": "gattomarcomix/FloppyC",
       "branch": "plan/001-d-certification",
       "sha": "ef48697b7468484b062a14984427a6469fd0685f",
@@ -57,7 +57,7 @@
       ],
       "authorized_manifest": "outbox/PLAN-001-D/2026-12-24T11-09-00Z-076.json",
       "note": "Gates dispatched directly on authorized SHA; owner token absent so worker cannot post /fc008. Exact SHA retained.",
-      "classification": "AWAITING_RESULTS",
+      "classification": "RECEIPT_VERIFIED",
       "dispatched_at": "2026-12-24T11:50:42Z",
       "run_id": 51579006778,
       "evidence": [
@@ -84,8 +84,8 @@
           "run_id": 51579012755,
           "url": "https://github.com/gattomarcomix/FloppyCert-C/actions/runs/51579012755",
           "attempt": 1,
-          "status": "in_progress",
-          "conclusion": null,
+          "status": "completed",
+          "conclusion": "failure",
           "revision": "3e92627ccff79e6eb3c697a26e71c5de5add7afe"
         }
       ]
