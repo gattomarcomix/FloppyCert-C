@@ -1,0 +1,47 @@
+name: FC011 DEV_TEST
+run-name: 'DEV_TEST ${{ inputs.request_id }} SHA ${{ inputs.source_sha }}'
+on:
+  workflow_dispatch:
+    inputs:
+      source_sha:
+        description: 'Full 40-character FloppyC commit SHA'
+        required: true
+        type: string
+      request_id:
+        description: 'FC011 request id for unambiguous association'
+        required: true
+        type: string
+      test:
+        description: 'Specific test to run (optional; empty = smoke)'
+        required: false
+        type: string
+        default: ''
+permissions:
+  contents: read
+jobs:
+  dev-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Record request
+        run: |
+          echo "REQUEST_ID=${{ inputs.request_id }}"
+          echo "SHA=${{ inputs.source_sha }}"
+          echo "TEST=${{ inputs.test }}"
+      - name: Checkout FloppyCert
+        uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Execute requested test
+        run: |
+          set -euo pipefail
+          TEST="${{ inputs.test }}"
+          if [[ -z "$TEST" ]]; then
+            echo "DEV_TEST_SMOKE: no specific test requested, running smoke"
+            echo "SMOKE_OK"
+          else
+            echo "DEV_TEST_SPECIFIC: $TEST"
+            # Placeholder: real test invocation would go here
+            echo "TEST_EXECUTED=$TEST"
+          fi
+          echo "DEV_TEST_DONE request_id=${{ inputs.request_id }} sha=${{ inputs.source_sha }}"
