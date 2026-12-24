@@ -1,8 +1,18 @@
 {
   "schema_version": 1,
   "updated_at": "2026-12-24T11:20:00Z",
-  "services": ["DEV_TEST", "CERT"],
-  "states": ["PENDING", "RUNNING", "PASS", "FAIL", "INFRA_FAIL", "CANCELLED"],
+  "services": [
+    "DEV_TEST",
+    "CERT"
+  ],
+  "states": [
+    "PENDING",
+    "RUNNING",
+    "PASS",
+    "FAIL",
+    "INFRA_FAIL",
+    "CANCELLED"
+  ],
   "group": "C",
   "requests": [
     {
@@ -17,7 +27,8 @@
       "authorized_manifest": "outbox/PLAN-001-C/20261224T082500Z-092-MANIFEST.json",
       "authorized_request_id": "PLAN-001-C-092-F0",
       "note": "Bound to authorized DEV_TEST manifest PLAN-001-C-092-F0. Exact SHA, not branch tip.",
-      "classification": "DISPATCH_REQUIRED"
+      "classification": "DISPATCHED_UNCONFIRMED",
+      "dispatched_at": "2026-12-24T11:42:25Z"
     },
     {
       "id": "FORCE-PLAN001D-CERT-001",
@@ -27,7 +38,11 @@
       "repository": "gattomarcomix/FloppyC",
       "branch": "plan/001-d-certification",
       "sha": "ef48697b7468484b062a14984427a6469fd0685f",
-      "gates": ["R3", "SAN", "PERF"],
+      "gates": [
+        "R3",
+        "SAN",
+        "PERF"
+      ],
       "authorized_manifest": "outbox/PLAN-001-D/2026-12-24T11-09-00Z-076.json",
       "note": "Bound to PLAN-001-D turn 076 resubmit of this request_id. SHA is not current HEAD.",
       "classification": "USE_FC008"
