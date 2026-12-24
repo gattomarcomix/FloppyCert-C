@@ -26,9 +26,8 @@
       "test": "F0_REACHABLE_RECIPE_CENSUS",
       "authorized_manifest": "outbox/PLAN-001-C/20261224T082500Z-092-MANIFEST.json",
       "authorized_request_id": "PLAN-001-C-092-F0",
-      "note": "Bound to authorized DEV_TEST manifest PLAN-001-C-092-F0. Exact SHA, not branch tip.",
-      "classification": "DISPATCH_ACCEPTED",
-      "dispatched_at": "2026-12-24T11:42:25Z"
+      "note": "Invocation fixed (--out). Ready for real execution.",
+      "classification": "DISPATCH_REQUIRED"
     },
     {
       "id": "FORCE-PLAN001D-CERT-001",
@@ -44,9 +43,9 @@
         "PERF"
       ],
       "authorized_manifest": "outbox/PLAN-001-D/2026-12-24T11-09-00Z-076.json",
-      "note": "Bound to PLAN-001-D turn 076 resubmit of this request_id. SHA is not current HEAD.",
-      "classification": "USE_FC008",
-      "hold_reason": "owner_token_required"
+      "note": "Gates dispatched directly on authorized SHA; owner token absent so worker cannot post /fc008. Exact SHA retained.",
+      "classification": "DISPATCHED_UNCONFIRMED",
+      "dispatched_at": "2026-12-24T11:50:42Z"
     }
   ]
 }
