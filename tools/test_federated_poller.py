@@ -59,9 +59,11 @@ class PollerTest(unittest.TestCase):
                 return dict(total_count=1, jobs=[JOB])
             return live
 
+        registry = {"generation": 1, "plans": {}}
         with patch.dict(os.environ, FLOPPYC_REPO_TOKEN="mock", GITHUB_TOKEN="mock"), \
                 patch.object(p, "DEST", p.HUB + "-C"), \
-                patch.object(p, "pages", side_effect=[branches, [], [], [], [RUN], [], []]), \
+                patch.object(p, "load_registry", return_value=registry), \
+                patch.object(p, "pages", side_effect=[branches, [], [], [], [RUN], [], [], [], [], []]), \
                 patch.object(p.time, "sleep"), patch.object(p, "api", side_effect=api), \
                 patch("builtins.print"):
             p.main()
