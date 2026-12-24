@@ -1,5 +1,5 @@
 name: FloppyC paired PERF gate (canonical nine workloads)
-run-name: 'Paired PERF request ${{ inputs.source_sha || github.run_id }}'
+run-name: 'PERF SHA ${{ inputs.source_sha || github.run_id }}'
 on:
   workflow_dispatch:
     inputs:
@@ -19,6 +19,9 @@ permissions:
   contents: write
 jobs:
   paired-perf:
+    concurrency:
+      group: perf-${{ inputs.source_sha || github.run_id }}
+      cancel-in-progress: false
     runs-on: ubuntu-latest
     timeout-minutes: 360
     env:
@@ -67,7 +70,27 @@ jobs:
             echo "CANDIDATE_SHA=$CANDIDATE_SHA" >> "$GITHUB_ENV"
             echo "PARENT_SHA=$PARENT_SHA" >> "$GITHUB_ENV"
           fi
+      - name: Skip if this SHA already has a PERF PASS
+        shell: bash
+        run: |
+          set -euo pipefail
+          found=""
+          for gate in verification/perf/"$CANDIDATE_SHA"/*/GATE.json; do
+            [[ -f "$gate" ]] || continue
+            status=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1])).get("overall_status",""))' "$gate")
+            if [[ "$status" == "PASS" ]]; then
+              found="$gate"
+              break
+            fi
+          done
+          if [[ -n "$found" ]]; then
+            echo "ALREADY_CERTIFIED sha=$CANDIDATE_SHA evidence=$found"
+            echo "PERF_ALREADY_CERTIFIED=1" >> "$GITHUB_ENV"
+            exit 0
+          fi
+          echo "PERF_ALREADY_CERTIFIED=0" >> "$GITHUB_ENV"
       - name: Checkout exact FloppyC candidate
+        if: env.PERF_ALREADY_CERTIFIED != '1'
         uses: actions/checkout@v5
         with:
           repository: gattomarcomix/FloppyC
@@ -77,6 +100,7 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
       - name: Resolve immediate parent and verify identity
+        if: env.PERF_ALREADY_CERTIFIED != '1'
         shell: bash
         run: |
           set -euo pipefail
@@ -90,6 +114,7 @@ jobs:
           actual_parent="$(git -C work/candidate rev-parse "$CANDIDATE_SHA^")"
           [[ "$actual_parent" == "$PARENT_SHA" ]] || { echo BLOCKED_NOT_IMMEDIATE_PARENT; exit 1; }
       - name: Checkout exact FloppyC parent
+        if: env.PERF_ALREADY_CERTIFIED != '1'
         uses: actions/checkout@v5
         with:
           repository: gattomarcomix/FloppyC
@@ -99,6 +124,7 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
       - name: Checkout paired PERF verifier
+        if: env.PERF_ALREADY_CERTIFIED != '1'
         uses: actions/checkout@v5
         with:
           repository: gattomarcomix/FloppyC
@@ -108,8 +134,10 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
       - name: Initialize evidence staging
+        if: env.PERF_ALREADY_CERTIFIED != '1'
         run: mkdir -p "$STAGING"
       - name: Run paired PERF runner and verifier unit tests
+        if: env.PERF_ALREADY_CERTIFIED != '1'
         shell: bash
         run: |
           set +e
@@ -130,6 +158,7 @@ jobs:
           cat "$STAGING/batch-tests.log"
           exit 0
       - name: Build exact parent and candidate executors
+        if: env.PERF_ALREADY_CERTIFIED != '1'
         shell: bash
         run: |
           set +e
@@ -208,7 +237,7 @@ jobs:
           echo "PERF_RC=$perf_rc" >> "$GITHUB_ENV"
           exit 0
       - name: Commit evidence and SHA256 manifest (no ZIP)
-        if: always()
+        if: always() && env.PERF_ALREADY_CERTIFIED != '1'
         shell: bash
         run: |
           set -euo pipefail
@@ -272,7 +301,7 @@ jobs:
           git commit -m "PERF: record paired canonical evidence for $CANDIDATE_SHA"
           git push origin HEAD:main
       - name: Enforce paired PERF outcome
-        if: always()
+        if: always() && env.PERF_ALREADY_CERTIFIED != '1'
         shell: bash
         run: |
           test "$UNIT_TEST_RC" = "0"
