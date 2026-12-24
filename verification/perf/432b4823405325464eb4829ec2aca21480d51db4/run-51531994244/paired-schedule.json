@@ -1,0 +1,1465 @@
+{
+  "schema": "paired-perf-batched/v2",
+  "seed": 51531994244,
+  "warmups": 1,
+  "measured_batches": 5,
+  "batch_target_s": 1.1,
+  "batch_min_s": 1.0,
+  "max_calibration_attempts": 5,
+  "max_iterations": 1000,
+  "aa_binary_sha256": "076fe26374edf78e99c9d75021edf1f79be5c3b5085b1afde4f26e9f1d1081a4",
+  "binary_sha256": {
+    "parent": "076fe26374edf78e99c9d75021edf1f79be5c3b5085b1afde4f26e9f1d1081a4",
+    "candidate": "076fe26374edf78e99c9d75021edf1f79be5c3b5085b1afde4f26e9f1d1081a4"
+  },
+  "cases": {
+    "classic.collatz": {
+      "linear_no_accel": {
+        "warmup_order": [
+          "parent",
+          "candidate"
+        ],
+        "iterations_per_batch": 12,
+        "ab_measured_pair_order": [
+          "parent_first",
+          "candidate_first",
+          "parent_first",
+          "parent_first",
+          "candidate_first"
+        ],
+        "aa_measured_pair_order": [
+          "parent_first",
+          "parent_first",
+          "candidate_first",
+          "candidate_first",
+          "parent_first"
+        ],
+        "calibration_attempts": []
+      },
+      "linear_accel": {
+        "warmup_order": [
+          "candidate",
+          "parent"
+        ],
+        "iterations_per_batch": 13,
+        "ab_measured_pair_order": [
+          "candidate_first",
+          "parent_first",
+          "candidate_first",
+          "parent_first",
+          "parent_first"
+        ],
+        "aa_measured_pair_order": [
+          "candidate_first",
+          "parent_first",
+          "parent_first",
+          "parent_first",
+          "candidate_first"
+        ],
+        "calibration_attempts": []
+      },
+      "bytecode_no_accel": {
+        "warmup_order": [
+          "candidate",
+          "parent"
+        ],
+        "iterations_per_batch": 8,
+        "ab_measured_pair_order": [
+          "parent_first",
+          "candidate_first",
+          "candidate_first",
+          "parent_first",
+          "parent_first"
+        ],
+        "aa_measured_pair_order": [
+          "candidate_first",
+          "parent_first",
+          "parent_first",
+          "parent_first",
+          "candidate_first"
+        ],
+        "calibration_attempts": []
+      },
+      "bytecode_accel": {
+        "warmup_order": [
+          "candidate",
+          "parent"
+        ],
+        "iterations_per_batch": 9,
+        "ab_measured_pair_order": [
+          "parent_first",
+          "parent_first",
+          "candidate_first",
+          "candidate_first",
+          "parent_first"
+        ],
+        "aa_measured_pair_order": [
+          "candidate_first",
+          "parent_first",
+          "parent_first",
+          "candidate_first",
+          "parent_first"
+        ],
+        "calibration_attempts": []
+      }
+    },
+    "classic.crc": {
+      "linear_no_accel": {
+        "warmup_order": [
+          "parent",
+          "candidate"
+        ],
+        "iterations_per_batch": 98,
+        "ab_measured_pair_order": [
+          "candidate_first",
+          "parent_first",
+          "candidate_first",
+          "parent_first",
+          "parent_first"
+        ],
+        "aa_measured_pair_order": [
+          "parent_first",
+          "candidate_first",
+          "parent_first",
+          "parent_first",
+          "candidate_first"
+        ],
+        "calibration_attempts": []
+      },
+      "linear_accel": {
+        "warmup_order": [
+          "candidate",
+          "parent"
+        ],
+        "iterations_per_batch": 124,
+        "ab_measured_pair_order": [
+          "candidate_first",
+          "parent_first",
+          "parent_first",
+          "candidate_first",
+          "parent_first"
+        ],
+        "aa_measured_pair_order": [
+          "parent_first",
+          "parent_first",
+          "candidate_first",
+          "parent_first",
+          "candidate_first"
+        ],
+        "calibration_attempts": []
+      },
+      "bytecode_no_accel": {
+        "warmup_order": [
+          "candidate",
+          "parent"
+        ],
+        "iterations_per_batch": 45,
+        "ab_measured_pair_order": [
+          "parent_first",
+          "candidate_first",
+          "parent_first",
+          "candidate_first",
+          "parent_first"
+        ],
+        "aa_measured_pair_order": [
+          "parent_first",
+          "candidate_first",
+          "parent_first",
+          "candidate_first",
+          "parent_first"
+        ],
+        "calibration_attempts": []
+      },
+      "bytecode_accel": {
+        "warmup_order": [
+          "candidate",
+          "parent"
+        ],
+        "iterations_per_batch": 48,
+        "ab_measured_pair_order": [
+          "parent_first",
+          "candidate_first",
+          "parent_first",
+          "parent_first",
+          "candidate_first"
+        ],
+        "aa_measured_pair_order": [
+          "candidate_first",
+          "candidate_first",
+          "parent_first",
+          "parent_first",
+          "parent_first"
+        ],
+        "calibration_attempts": []
+      }
+    },
+    "classic.fib_rec": {
+      "linear_no_accel": {
+        "warmup_order": [
+          "candidate",
+          "parent"
+        ],
+        "iterations_per_batch": 32,
+        "ab_measured_pair_order": [
+          "parent_first",
+          "candidate_first",
+          "parent_first",
+          "parent_first",
+          "candidate_first"
+        ],
+        "aa_measured_pair_order": [
+          "candidate_first",
+          "parent_first",
+          "parent_first",
+          "candidate_first",
+          "parent_first"
+        ],
+        "calibration_attempts": []
+      },
+      "linear_accel": {
+        "warmup_order": [
+          "candidate",
+          "parent"
+        ],
+        "iterations_per_batch": 343,
+        "ab_measured_pair_order": [
+          "parent_first",
+          "candidate_first",
+          "parent_first",
+          "candidate_first",
+          "parent_first"
+        ],
+        "aa_measured_pair_order": [
+          "parent_first",
+          "parent_first",
+          "candidate_first",
+          "parent_first",
+          "candidate_first"
+        ],
+        "calibration_attempts": []
+      },
+      "bytecode_no_accel": {
+        "warmup_order": [
+          "parent",
+          "candidate"
+        ],
+        "iterations_per_batch": 7,
+        "ab_measured_pair_order": [
+          "parent_first",
+          "parent_first",
+          "parent_first",
+          "candidate_first",
+          "candidate_first"
+        ],
+        "aa_measured_pair_order": [
+          "parent_first",
+          "parent_first",
+          "candidate_first",
+          "parent_first",
+          "candidate_first"
+        ],
+        "calibration_attempts": []
+      },
+      "bytecode_accel": {
+        "warmup_order": [
+          "parent",
+          "candidate"
+        ],
+        "iterations_per_batch": 336,
+        "ab_measured_pair_order": [
+          "parent_first",
+          "parent_first",
+          "parent_first",
+          "candidate_first",
+          "candidate_first"
+        ],
+        "aa_measured_pair_order": [
+          "parent_first",
+          "candidate_first",
+          "candidate_first",
+          "parent_first",
+          "parent_first"
+        ],
+        "calibration_attempts": []
+      }
+    },
+    "classic.fib_rec_count": {
+      "linear_no_accel": {
+        "warmup_order": [
+          "parent",
+          "candidate"
+        ],
+        "iterations_per_batch": 30,
+        "ab_measured_pair_order": [
+          "parent_first",
+          "parent_first",
+          "candidate_first",
+          "candidate_first",
+          "parent_first"
+        ],
+        "aa_measured_pair_order": [
+          "parent_first",
+          "parent_first",
+          "parent_first",
+          "candidate_first",
+          "candidate_first"
+        ],
+        "calibration_attempts": []
+      },
+      "linear_accel": {
+        "warmup_order": [
+          "parent",
+          "candidate"
+        ],
+        "iterations_per_batch": 33,
+        "ab_measured_pair_order": [
+          "parent_first",
+          "candidate_first",
+          "parent_first",
+          "candidate_first",
+          "parent_first"
+        ],
+        "aa_measured_pair_order": [
+          "parent_first",
+          "candidate_first",
+          "parent_first",
+          "parent_first",
+          "candidate_first"
+        ],
+        "calibration_attempts": [
+          {
+            "attempt": 1,
+            "iterations": 25,
+            "minimum_batch_s": 0.9817208800001254,
+            "ab_batches": {
+              "left": [
+                {
+                  "iterations": 25,
+                  "durations_s": [
+                    0.03731715700001814,
+                    0.045070674000044164,
+                    0.03997097000001304,
+                    0.04194294600000603,
+                    0.047103468999978304,
+                    0.04847400600004903,
+                    0.03796193499999845,
+                    0.03656127199997172,
+                    0.03736570500001335,
+                    0.038163663000034376,
+                    0.03867696800000431,
+                    0.03698796499998025,
+                    0.03779829500001597,
+                    0.0384905930000059,
+                    0.042328467000004366,
+                    0.04935298700002022,
+                    0.044868300000018735,
+                    0.03724845799996501,
+                    0.03794905000000881,
+                    0.03851219300003095,
+                    0.03777840899999774,
+                    0.03982405499999686,
+                    0.03911544500004993,
+                    0.036841756999990594,
+                    0.03903018500000144
+                  ],
+                  "aggregate_s": 1.0047349240002177
+                },
+                {
+                  "iterations": 25,
+                  "durations_s": [
+                    0.037608230000046206,
+                    0.040812273999961235,
+                    0.03618100400001367,
+                    0.03811672199998384,
+                    0.03855152199997747,
+                    0.039936017000002266,
+                    0.043576657999949475,
+                    0.03709987100000944,
+                    0.036234423999985665,
+                    0.038458269999978256,
+                    0.03698629500001971,
+                    0.03851367200002187,
+                    0.03790983699997241,
+                    0.0371898160000228,
+                    0.03807499499998812,
+                    0.037507116999961454,
+                    0.0366359129999978,
+                    0.037492871999972976,
+                    0.03648219000001518,
+                    0.04155073900000161,
+                    0.04628092899997682,
+                    0.046780071999990014,
+                    0.04213336899999831,
+                    0.04453260199994702,
+                    0.041879773000005116
+                  ],
+                  "aggregate_s": 0.9865251829997987
+                },
+                {
+                  "iterations": 25,
+                  "durations_s": [
+                    0.04180450100000144,
+                    0.039989579000007325,
+                    0.04515324499999451,
+                    0.03789406499998904,
+                    0.04492680300000984,
+                    0.045259281999960876,
+                    0.03799956700004259,
+                    0.03658665600005406,
+                    0.041658777000009195,
+                    0.042172400999959336,
+                    0.04037013600003547,
+                    0.042587740000044505,
+                    0.041431079000005866,
+                    0.04218024700003298,
+                    0.04868779399998857,
+                    0.04209069199998794,
+                    0.03693483199998582,
+                    0.03884603800003106,
+                    0.043055743000024904,
+                    0.03649536499995065,
+                    0.04117450199998984,
+                    0.04012269799994783,
+                    0.03651635599999281,
+                    0.037974963000010575,
+                    0.040372068000010586
+                  ],
+                  "aggregate_s": 1.0222851290000676
+                },
+                {
+                  "iterations": 25,
+                  "durations_s": [
+                    0.04420565800000986,
+                    0.035729235000019344,
+                    0.0382109279999554,
+                    0.04288028700000268,
+                    0.03564036500000611,
+                    0.03792774499999041,
+                    0.036034662000020035,
+                    0.0376129740000124,
+                    0.039889158999983465,
+                    0.04245818900000131,
+                    0.038212676000000556,
+                    0.038420814999994946,
+                    0.04007650300002297,
+                    0.04096987600001967,
+                    0.04002052799995681,
+                    0.04267103399996586,
+                    0.041737285000010615,
+                    0.044929991999993035,
+                    0.0446753909999984,
+                    0.04255066100000704,
+                    0.037904414999957226,
+                    0.04177215999999362,
+                    0.03766727700002548,
+                    0.04159094199997071,
+                    0.038159478000011404
+                  ],
+                  "aggregate_s": 1.0019482349999294
+                },
+                {
+                  "iterations": 25,
+                  "durations_s": [
+                    0.0496698190000302,
+                    0.04180297900001051,
+                    0.038175503999980265,
+                    0.03682446499999514,
+                    0.042453307000016594,
+                    0.049863743999992494,
+                    0.03660611399999425,
+                    0.04253366899996536,
+                    0.036657918000003065,
+                    0.04491900799996529,
+                    0.04216388000003235,
+                    0.04488701200000378,
+                    0.04244647600000917,
+                    0.04216756100004204,
+                    0.039101543000015226,
+                    0.0445927189999793,
+                    0.03861410600001136,
+                    0.037391297000056056,
+                    0.04717404699999861,
+                    0.03767304800004467,
+                    0.039984744999969735,
+                    0.04472448300003862,
+                    0.044396714000015436,
+                    0.03963541300004181,
+                    0.04752574600001935
+                  ],
+                  "aggregate_s": 1.0519853170002307
+                }
+              ],
+              "right": [
+                {
+                  "iterations": 25,
+                  "durations_s": [
+                    0.040605935999963094,
+                    0.0497962320000056,
+                    0.03762394399996083,
+                    0.04185710300004075,
+                    0.03862963099999206,
+                    0.03618811899997354,
+                    0.0415328690000365,
+                    0.03634577799999761,
+                    0.03999970099999928,
+                    0.042352340999968874,
+                    0.03742083999998158,
+                    0.03707939100002022,
+                    0.04068066899998257,
+                    0.044901249000020016,
+                    0.03683907999999292,
+                    0.03808747700003323,
+                    0.03641278200001352,
+                    0.038344172999984494,
+                    0.03906783499996891,
+                    0.036720589000026393,
+                    0.03871490400001676,
+                    0.03707844899997781,
+                    0.04233791899997641,
+                    0.04251201899995749,
+                    0.038169876999972985
+                  ],
+                  "aggregate_s": 0.9892989069998634
+                },
+                {
+                  "iterations": 25,
+                  "durations_s": [
+                    0.036739097999998194,
+                    0.038496422000037,
+                    0.036106060999998135,
+                    0.044424444999947355,
+                    0.03621416300001101,
+                    0.04630964200003973,
+                    0.03639513000001671,
+                    0.042708629000003384,
+                    0.04515270000001692,
+                    0.03791745500001298,
+                    0.037939004000008936,
+                    0.038210639999988416,
+                    0.0375996220000161,
+                    0.03662735200003908,
+                    0.03882168300003741,
+                    0.03869287399999166,
+                    0.03670018399998298,
+                    0.037977028000000246,
+                    0.04124268499998607,
+                    0.03722510300002568,
+                    0.04038806300002307,
+                    0.03609966199996961,
+                    0.042576916000029996,
+                    0.038806768999961605,
+                    0.04234954999998308
+                  ],
+                  "aggregate_s": 0.9817208800001254
+                },
+                {
+                  "iterations": 25,
+                  "durations_s": [
+                    0.04089092899999969,
+                    0.03631527800001777,
+                    0.0380767629999923,
+                    0.046203269000045566,
+                    0.03627416500000891,
+                    0.03897874900002307,
+                    0.039304704000016955,
+                    0.04381135099998801,
+                    0.04151121300003524,
+                    0.04553055700000641,
+                    0.03991990399998713,
+                    0.03886958000003915,
+                    0.04627216699998371,
+                    0.038303018999954475,
+                    0.03868494199997485,
+                    0.04118531400001757,
+                    0.04608014100000446,
+                    0.04651137899998048,
+                    0.038771370999995725,
+                    0.04553083000001834,
+                    0.0489327369999728,
+                    0.04241326200002504,
+                    0.04525278099998786,
+                    0.03632051599998931,
+                    0.03875296100000014
+                  ],
+                  "aggregate_s": 1.038697882000065
+                },
+                {
+                  "iterations": 25,
+                  "durations_s": [
+                    0.03850256099997296,
+                    0.038591963999977,
+                    0.03989238600001954,
+                    0.03684466599997904,
+                    0.04224667800002635,
+                    0.04238801999997577,
+                    0.03881965499999751,
+                    0.0402263249999919,
+                    0.04496989599999779,
+                    0.04009335599999986,
+                    0.04247716300000093,
+                    0.04064822200001572,
+                    0.045448759000009886,
+                    0.044961994999994204,
+                    0.044904793999990034,
+                    0.04035954599999059,
+                    0.04084991700000273,
+                    0.036556130000008125,
+                    0.04233957099995678,
+                    0.03841578400005119,
+                    0.03643097299999454,
+                    0.041108871999995245,
+                    0.037248248000025797,
+                    0.04187522199998739,
+                    0.041917477999959374
+                  ],
+                  "aggregate_s": 1.0181181809999202
+                },
+                {
+                  "iterations": 25,
+                  "durations_s": [
+                    0.03800497299999961,
+                    0.04242791600000828,
+                    0.037097107000022334,
+                    0.03893405400003758,
+                    0.03827981799997815,
+                    0.03781345900000588,
+                    0.03620623400001932,
+                    0.037895580000054,
+                    0.03804963200002476,
+                    0.03753343500000028,
+                    0.04516618100001324,
+                    0.05719689599999356,
+                    0.05057575200004294,
+                    0.04662962600002629,
+                    0.04397372800002586,
+                    0.05086183600002414,
+                    0.04704411299996991,
+                    0.042981941999983064,
+                    0.037673751999989236,
+                    0.03885601700000052,
+                    0.0413398029999712,
+                    0.04634951299999557,
+                    0.04038272700000789,
+                    0.04797837200004551,
+                    0.04832042900000033
+                  ],
+                  "aggregate_s": 1.0675728950002394
+                }
+              ]
+            },
+            "aa_batches": {
+              "left": [
+                {
+                  "iterations": 25,
+                  "durations_s": [
+                    0.04397342300001128,
+                    0.04156412499997941,
+                    0.042656627000042135,
+                    0.038442959999997584,
+                    0.039641426000002866,
+                    0.03885310099997241,
+                    0.03935596500002703,
+                    0.03611282800000026,
+                    0.0424440749999917,
+                    0.04183050000000321,
+                    0.04517703999999867,
+                    0.03660319499999787,
+                    0.048877917999959664,
+                    0.045015733000013824,
+                    0.03655013299999155,
+                    0.043291483000018616,
+                    0.0490855310000029,
+                    0.04033087999999907,
+                    0.048791039999969144,
+                    0.04549558000002207,
+                    0.04088589000002685,
+                    0.036844906999988325,
+                    0.03666891099999248,
+                    0.039855402000000595,
+                    0.04658051800004159
+                  ],
+                  "aggregate_s": 1.044929191000051
+                },
+                {
+                  "iterations": 25,
+                  "durations_s": [
+                    0.04499292799999921,
+                    0.038780546999987564,
+                    0.03976376899998968,
+                    0.03870167399998081,
+                    0.03650434399997948,
+                    0.03853666899999553,
+                    0.03994698200000357,
+                    0.0453525709999667,
+                    0.045752900000024965,
+                    0.037484541000026184,
+                    0.04403558299998167,
+                    0.03859777499997108,
+                    0.03887777200003484,
+                    0.04162374300000238,
+                    0.03817668700003196,
+                    0.038184381999997186,
+                    0.038842374000012114,
+                    0.03813920300001428,
+                    0.045480558000008386,
+                    0.03632362399997646,
+                    0.039919985000040015,
+                    0.04482099299997344,
+                    0.04195871199999601,
+                    0.041187460000003284,
+                    0.04654845699997168
+                  ],
+                  "aggregate_s": 1.0185342329999685
+                },
+                {
+                  "iterations": 25,
+                  "durations_s": [
+                    0.03883395600001904,
+                    0.040109111999981906,
+                    0.044415195999988555,
+                    0.043088405999981205,
+                    0.037220676000004005,
+                    0.04418332199998076,
+                    0.0375388369999996,
+                    0.0390497600000117,
+                    0.03858029900004567,
+                    0.03849671400001853,
+                    0.0377284030000169,
+                    0.03798095600001261,
+                    0.04115347699996619,
+                    0.036937461999968946,
+                    0.04262873700002956,
+                    0.043359473999998954,
+                    0.039009883999995054,
+                    0.03666592599995511,
+                    0.0387937569999508,
+                    0.03826475700003584,
+                    0.03734467700002142,
+                    0.039738574000011795,
+                    0.03837958700000854,
+                    0.04207669099997702,
+                    0.042188000000010106
+                  ],
+                  "aggregate_s": 0.9937666399999898
+                },
+                {
+                  "iterations": 25,
+                  "durations_s": [
+                    0.042899876999968,
+                    0.0364676089999989,
+                    0.04100780199996734,
+                    0.03765315200001851,
+                    0.045816868999963845,
+                    0.03652643300000591,
+                    0.038902157999984865,
+                    0.042860182000026725,
+                    0.03891453700003922,
+                    0.03658284499999809,
+                    0.0382466030000046,
+                    0.03848367400001962,
+                    0.038391556000021865,
+                    0.0420089450000205,
+                    0.043289448000052744,
+                    0.03806931400004032,
+                    0.04226908900000126,
+                    0.04398700600000893,
+                    0.036921559999996134,
+                    0.03826108500004466,
+                    0.03673254400001724,
+                    0.03984704200001943,
+                    0.042962231999979394,
+                    0.04472508999998581,
+                    0.03979753300001221
+                  ],
+                  "aggregate_s": 1.0016241850001961
+                },
+                {
+                  "iterations": 25,
+                  "durations_s": [
+                    0.040998414000000594,
+                    0.044099261999974715,
+                    0.045068802999992386,
+                    0.04876095399998803,
+                    0.044448354999985895,
+                    0.042524237999998604,
+                    0.04198948200001951,
+                    0.045175550999999814,
+                    0.04777077700003929,
+                    0.04521811199998638,
+                    0.044779478000009476,
+                    0.046490301999995154,
+                    0.04091308400001026,
+                    0.04685269800000924,
+                    0.03714023999998517,
+                    0.040557923999983814,
+                    0.03690277200001901,
+                    0.039908880000041336,
+                    0.045051675000024716,
+                    0.049988391999988835,
+                    0.044436652000001686,
+                    0.046950009999989106,
+                    0.04861028999999917,
+                    0.04754552499997544,
+                    0.04037888799996381
+                  ],
+                  "aggregate_s": 1.1025607579999814
+                }
+              ],
+              "right": [
+                {
+                  "iterations": 25,
+                  "durations_s": [
+                    0.037877967999975226,
+                    0.03998657199997524,
+                    0.042649086999972496,
+                    0.04667229199998246,
+                    0.038618837999990774,
+                    0.0360019629999897,
+                    0.03838528800002905,
+                    0.03996837599999026,
+                    0.050120905000028415,
+                    0.03856147800001963,
+                    0.03626288899999963,
+                    0.03875554899997269,
+                    0.037241391000009116,
+                    0.04217428999999129,
+                    0.04250431900004514,
+                    0.03754915299998629,
+                    0.03767721999997775,
+                    0.03682053699998278,
+                    0.03930823899997904,
+                    0.04805423199996994,
+                    0.03836065000001554,
+                    0.03880210900001657,
+                    0.039064710999980434,
+                    0.03898969400000851,
+                    0.04177069500002517
+                  ],
+                  "aggregate_s": 1.0021784449999132
+                },
+                {
+                  "iterations": 25,
+                  "durations_s": [
+                    0.03791296500003227,
+                    0.04225054599999112,
+                    0.038819566000029226,
+                    0.03891804800002774,
+                    0.04137344299999768,
+                    0.04002211799996758,
+                    0.03903815099999974,
+                    0.03897242699997605,
+                    0.04292375699998274,
+                    0.038108586999953786,
+                    0.04041135899996107,
+                    0.03919560899998942,
+                    0.03952243300000191,
+                    0.04060557000002518,
+                    0.039135664000014,
+                    0.038407113999994635,
+                    0.03921518000004198,
+                    0.0389538430000016,
+                    0.039374431999988246,
+                    0.03862650299998904,
+                    0.041634546000011596,
+                    0.039387551999993775,
+                    0.04162566299999071,
+                    0.041892496000002666,
+                    0.04729034600001114
+                  ],
+                  "aggregate_s": 1.003617917999975
+                },
+                {
+                  "iterations": 25,
+                  "durations_s": [
+                    0.04225819999999203,
+                    0.04174378099997966,
+                    0.0376872499999763,
+                    0.037673939000001155,
+                    0.042114811000033114,
+                    0.045096521999994366,
+                    0.04248828400000093,
+                    0.04485436300001311,
+                    0.03898690900001611,
+                    0.03629186899996739,
+                    0.038064568999971016,
+                    0.038458386000002065,
+                    0.0428095990000088,
+                    0.04274883700003329,
+                    0.03717879699996729,
+                    0.04301713499995685,
+                    0.04022406100000353,
+                    0.038058328000033725,
+                    0.042662355999993906,
+                    0.03825288000001592,
+                    0.04412250999996559,
+                    0.047588513999983206,
+                    0.04047729100000197,
+                    0.03753932799997983,
+                    0.03723361800001612
+                  ],
+                  "aggregate_s": 1.0176321369999073
+                },
+                {
+                  "iterations": 25,
+                  "durations_s": [
+                    0.03641141800000014,
+                    0.038450317000013,
+                    0.04973741200001314,
+                    0.04022080999999389,
+                    0.042457312999999886,
+                    0.04257671400000618,
+                    0.038209086999984265,
+                    0.0409404400000426,
+                    0.03658321000000342,
+                    0.04175448299997697,
+                    0.04646579399997108,
+                    0.0370702370000231,
+                    0.04288107099995386,
+                    0.04151941699996087,
+                    0.04027258299998948,
+                    0.04266696399997727,
+                    0.04180591900001218,
+                    0.046346933999984685,
+                    0.03697549599996819,
+                    0.038936187999979666,
+                    0.038695609999990666,
+                    0.038962605999984135,
+                    0.046618502999990596,
+                    0.03800113800002691,
+                    0.03809199400001262
+                  ],
+                  "aggregate_s": 1.0226516579998588
+                },
+                {
+                  "iterations": 25,
+                  "durations_s": [
+                    0.04206503400001793,
+                    0.03776904500000455,
+                    0.03662291199998435,
+                    0.03859775400002263,
+                    0.04797339099997089,
+                    0.03865085500001442,
+                    0.03844920500000626,
+                    0.038881706000040595,
+                    0.03922789099999591,
+                    0.03845203000003039,
+                    0.038892938000003596,
+                    0.03825825299998087,
+                    0.040972130000000107,
+                    0.044169307999993634,
+                    0.039476954999997815,
+                    0.04894948700001578,
+                    0.03882153099999641,
+                    0.0437254809999672,
+                    0.0389029399999572,
+                    0.044891314999972565,
+                    0.03778384700001425,
+                    0.04022981800000025,
+                    0.040977390000023206,
+                    0.04188877299998239,
+                    0.04271075099995869
+                  ],
+                  "aggregate_s": 1.017340739999952
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "bytecode_no_accel": {
+        "warmup_order": [
+          "parent",
+          "candidate"
+        ],
+        "iterations_per_batch": 7,
+        "ab_measured_pair_order": [
+          "candidate_first",
+          "parent_first",
+          "parent_first",
+          "parent_first",
+          "candidate_first"
+        ],
+        "aa_measured_pair_order": [
+          "parent_first",
+          "candidate_first",
+          "parent_first",
+          "parent_first",
+          "candidate_first"
+        ],
+        "calibration_attempts": []
+      },
+      "bytecode_accel": {
+        "warmup_order": [
+          "parent",
+          "candidate"
+        ],
+        "iterations_per_batch": 7,
+        "ab_measured_pair_order": [
+          "parent_first",
+          "candidate_first",
+          "parent_first",
+          "candidate_first",
+          "parent_first"
+        ],
+        "aa_measured_pair_order": [
+          "parent_first",
+          "candidate_first",
+          "parent_first",
+          "candidate_first",
+          "parent_first"
+        ],
+        "calibration_attempts": []
+      }
+    },
+    "classic.isort": {
+      "linear_no_accel": {
+        "warmup_order": [
+          "parent",
+          "candidate"
+        ],
+        "iterations_per_batch": 23,
+        "ab_measured_pair_order": [
+          "parent_first",
+          "parent_first",
+          "candidate_first",
+          "parent_first",
+          "candidate_first"
+        ],
+        "aa_measured_pair_order": [
+          "parent_first",
+          "parent_first",
+          "parent_first",
+          "candidate_first",
+          "candidate_first"
+        ],
+        "calibration_attempts": []
+      },
+      "linear_accel": {
+        "warmup_order": [
+          "parent",
+          "candidate"
+        ],
+        "iterations_per_batch": 19,
+        "ab_measured_pair_order": [
+          "candidate_first",
+          "parent_first",
+          "parent_first",
+          "candidate_first",
+          "parent_first"
+        ],
+        "aa_measured_pair_order": [
+          "parent_first",
+          "parent_first",
+          "parent_first",
+          "candidate_first",
+          "candidate_first"
+        ],
+        "calibration_attempts": []
+      },
+      "bytecode_no_accel": {
+        "warmup_order": [
+          "candidate",
+          "parent"
+        ],
+        "iterations_per_batch": 7,
+        "ab_measured_pair_order": [
+          "parent_first",
+          "parent_first",
+          "candidate_first",
+          "candidate_first",
+          "parent_first"
+        ],
+        "aa_measured_pair_order": [
+          "parent_first",
+          "parent_first",
+          "candidate_first",
+          "parent_first",
+          "candidate_first"
+        ],
+        "calibration_attempts": []
+      },
+      "bytecode_accel": {
+        "warmup_order": [
+          "candidate",
+          "parent"
+        ],
+        "iterations_per_batch": 7,
+        "ab_measured_pair_order": [
+          "parent_first",
+          "candidate_first",
+          "parent_first",
+          "candidate_first",
+          "parent_first"
+        ],
+        "aa_measured_pair_order": [
+          "parent_first",
+          "parent_first",
+          "parent_first",
+          "candidate_first",
+          "candidate_first"
+        ],
+        "calibration_attempts": []
+      }
+    },
+    "classic.matmul": {
+      "linear_no_accel": {
+        "warmup_order": [
+          "candidate",
+          "parent"
+        ],
+        "iterations_per_batch": 16,
+        "ab_measured_pair_order": [
+          "parent_first",
+          "candidate_first",
+          "parent_first",
+          "candidate_first",
+          "parent_first"
+        ],
+        "aa_measured_pair_order": [
+          "candidate_first",
+          "parent_first",
+          "parent_first",
+          "parent_first",
+          "candidate_first"
+        ],
+        "calibration_attempts": []
+      },
+      "linear_accel": {
+        "warmup_order": [
+          "candidate",
+          "parent"
+        ],
+        "iterations_per_batch": 15,
+        "ab_measured_pair_order": [
+          "candidate_first",
+          "candidate_first",
+          "parent_first",
+          "parent_first",
+          "parent_first"
+        ],
+        "aa_measured_pair_order": [
+          "candidate_first",
+          "parent_first",
+          "candidate_first",
+          "parent_first",
+          "parent_first"
+        ],
+        "calibration_attempts": []
+      },
+      "bytecode_no_accel": {
+        "warmup_order": [
+          "parent",
+          "candidate"
+        ],
+        "iterations_per_batch": 6,
+        "ab_measured_pair_order": [
+          "candidate_first",
+          "parent_first",
+          "parent_first",
+          "candidate_first",
+          "parent_first"
+        ],
+        "aa_measured_pair_order": [
+          "candidate_first",
+          "parent_first",
+          "parent_first",
+          "parent_first",
+          "candidate_first"
+        ],
+        "calibration_attempts": []
+      },
+      "bytecode_accel": {
+        "warmup_order": [
+          "candidate",
+          "parent"
+        ],
+        "iterations_per_batch": 6,
+        "ab_measured_pair_order": [
+          "candidate_first",
+          "parent_first",
+          "parent_first",
+          "parent_first",
+          "candidate_first"
+        ],
+        "aa_measured_pair_order": [
+          "candidate_first",
+          "candidate_first",
+          "parent_first",
+          "parent_first",
+          "parent_first"
+        ],
+        "calibration_attempts": []
+      }
+    },
+    "classic.sieve": {
+      "linear_no_accel": {
+        "warmup_order": [
+          "parent",
+          "candidate"
+        ],
+        "iterations_per_batch": 6,
+        "ab_measured_pair_order": [
+          "candidate_first",
+          "parent_first",
+          "parent_first",
+          "candidate_first",
+          "parent_first"
+        ],
+        "aa_measured_pair_order": [
+          "parent_first",
+          "candidate_first",
+          "candidate_first",
+          "parent_first",
+          "parent_first"
+        ],
+        "calibration_attempts": []
+      },
+      "linear_accel": {
+        "warmup_order": [
+          "candidate",
+          "parent"
+        ],
+        "iterations_per_batch": 8,
+        "ab_measured_pair_order": [
+          "parent_first",
+          "parent_first",
+          "parent_first",
+          "candidate_first",
+          "candidate_first"
+        ],
+        "aa_measured_pair_order": [
+          "parent_first",
+          "parent_first",
+          "candidate_first",
+          "candidate_first",
+          "parent_first"
+        ],
+        "calibration_attempts": []
+      },
+      "bytecode_no_accel": {
+        "warmup_order": [
+          "candidate",
+          "parent"
+        ],
+        "iterations_per_batch": 3,
+        "ab_measured_pair_order": [
+          "candidate_first",
+          "parent_first",
+          "parent_first",
+          "parent_first",
+          "candidate_first"
+        ],
+        "aa_measured_pair_order": [
+          "candidate_first",
+          "parent_first",
+          "parent_first",
+          "parent_first",
+          "candidate_first"
+        ],
+        "calibration_attempts": []
+      },
+      "bytecode_accel": {
+        "warmup_order": [
+          "parent",
+          "candidate"
+        ],
+        "iterations_per_batch": 3,
+        "ab_measured_pair_order": [
+          "candidate_first",
+          "candidate_first",
+          "parent_first",
+          "parent_first",
+          "parent_first"
+        ],
+        "aa_measured_pair_order": [
+          "parent_first",
+          "candidate_first",
+          "parent_first",
+          "parent_first",
+          "candidate_first"
+        ],
+        "calibration_attempts": []
+      }
+    },
+    "classic.structs": {
+      "linear_no_accel": {
+        "warmup_order": [
+          "parent",
+          "candidate"
+        ],
+        "iterations_per_batch": 9,
+        "ab_measured_pair_order": [
+          "parent_first",
+          "candidate_first",
+          "candidate_first",
+          "parent_first",
+          "parent_first"
+        ],
+        "aa_measured_pair_order": [
+          "parent_first",
+          "candidate_first",
+          "parent_first",
+          "parent_first",
+          "candidate_first"
+        ],
+        "calibration_attempts": []
+      },
+      "linear_accel": {
+        "warmup_order": [
+          "parent",
+          "candidate"
+        ],
+        "iterations_per_batch": 10,
+        "ab_measured_pair_order": [
+          "candidate_first",
+          "candidate_first",
+          "parent_first",
+          "parent_first",
+          "parent_first"
+        ],
+        "aa_measured_pair_order": [
+          "candidate_first",
+          "parent_first",
+          "parent_first",
+          "candidate_first",
+          "parent_first"
+        ],
+        "calibration_attempts": []
+      },
+      "bytecode_no_accel": {
+        "warmup_order": [
+          "parent",
+          "candidate"
+        ],
+        "iterations_per_batch": 6,
+        "ab_measured_pair_order": [
+          "parent_first",
+          "candidate_first",
+          "parent_first",
+          "candidate_first",
+          "parent_first"
+        ],
+        "aa_measured_pair_order": [
+          "candidate_first",
+          "parent_first",
+          "candidate_first",
+          "parent_first",
+          "parent_first"
+        ],
+        "calibration_attempts": []
+      },
+      "bytecode_accel": {
+        "warmup_order": [
+          "parent",
+          "candidate"
+        ],
+        "iterations_per_batch": 6,
+        "ab_measured_pair_order": [
+          "candidate_first",
+          "parent_first",
+          "parent_first",
+          "candidate_first",
+          "parent_first"
+        ],
+        "aa_measured_pair_order": [
+          "parent_first",
+          "parent_first",
+          "candidate_first",
+          "parent_first",
+          "candidate_first"
+        ],
+        "calibration_attempts": []
+      }
+    },
+    "classic.tri": {
+      "linear_no_accel": {
+        "warmup_order": [
+          "parent",
+          "candidate"
+        ],
+        "iterations_per_batch": 17,
+        "ab_measured_pair_order": [
+          "parent_first",
+          "parent_first",
+          "parent_first",
+          "candidate_first",
+          "candidate_first"
+        ],
+        "aa_measured_pair_order": [
+          "parent_first",
+          "candidate_first",
+          "candidate_first",
+          "parent_first",
+          "parent_first"
+        ],
+        "calibration_attempts": []
+      },
+      "linear_accel": {
+        "warmup_order": [
+          "candidate",
+          "parent"
+        ],
+        "iterations_per_batch": 325,
+        "ab_measured_pair_order": [
+          "candidate_first",
+          "candidate_first",
+          "parent_first",
+          "parent_first",
+          "parent_first"
+        ],
+        "aa_measured_pair_order": [
+          "parent_first",
+          "parent_first",
+          "candidate_first",
+          "candidate_first",
+          "parent_first"
+        ],
+        "calibration_attempts": []
+      },
+      "bytecode_no_accel": {
+        "warmup_order": [
+          "candidate",
+          "parent"
+        ],
+        "iterations_per_batch": 4,
+        "ab_measured_pair_order": [
+          "candidate_first",
+          "parent_first",
+          "parent_first",
+          "parent_first",
+          "candidate_first"
+        ],
+        "aa_measured_pair_order": [
+          "parent_first",
+          "candidate_first",
+          "candidate_first",
+          "parent_first",
+          "parent_first"
+        ],
+        "calibration_attempts": []
+      },
+      "bytecode_accel": {
+        "warmup_order": [
+          "candidate",
+          "parent"
+        ],
+        "iterations_per_batch": 319,
+        "ab_measured_pair_order": [
+          "parent_first",
+          "parent_first",
+          "parent_first",
+          "candidate_first",
+          "candidate_first"
+        ],
+        "aa_measured_pair_order": [
+          "candidate_first",
+          "parent_first",
+          "parent_first",
+          "parent_first",
+          "candidate_first"
+        ],
+        "calibration_attempts": []
+      }
+    }
+  }
+}
