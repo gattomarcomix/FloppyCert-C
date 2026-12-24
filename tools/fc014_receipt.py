@@ -63,3 +63,18 @@ def persist(root: Path, registry: Path, request: dict, run: dict):
     finally:
         os.unlink(temporary)
     return target
+
+
+def main(argv):
+    """Reconcile a downloaded artifact using trusted request and run JSON."""
+    if len(argv) != 5:
+        raise SystemExit("usage: fc014_receipt.py REPORTS REGISTRY REQUEST_JSON RUN_JSON")
+    root, registry, request_path, run_path = map(Path, argv[1:])
+    target = persist(root, registry, json.loads(request_path.read_text()),
+                     json.loads(run_path.read_text()))
+    print(target)
+
+
+if __name__ == "__main__":
+    import sys
+    main(sys.argv)
