@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-24T11:20:00Z",
+  "updated_at": "2026-12-24T20:59:00Z",
   "services": [
     "DEV_TEST",
     "CERT"
@@ -89,6 +89,37 @@
           "revision": "3e92627ccff79e6eb3c697a26e71c5de5add7afe"
         }
       ]
+    },
+    {
+      "id": "PLAN-001-C-105-F0",
+      "requester": "PLAN-001-C",
+      "service": "DEV_TEST",
+      "state": "PENDING",
+      "repository": "gattomarcomix/FloppyC",
+      "branch": "plan/001-c-abi-ffi",
+      "sha": "fd03b26a353c317a2f7b44d4051899283452095a",
+      "test": "F0_REACHABLE_RECIPE_CENSUS",
+      "authorized_manifest": "outbox/PLAN-001-C/20261224T161900Z-TURN-105.json",
+      "authorized_request_id": "PLAN-001-C-105-F0",
+      "configuration": {
+        "executor": [
+          "LINEAR",
+          "BYTECODE"
+        ],
+        "accel": [
+          0,
+          1
+        ],
+        "fallback": 0,
+        "memo": 0
+      },
+      "timeout": 1200,
+      "expected_results": "199 fixtures, 796 runs, zero exclusions and failures; otherwise ORACLE_EXCLUSION log",
+      "artifacts": [
+        "census.json if available",
+        "CI logs"
+      ],
+      "classification": "DISPATCH_REQUIRED"
     }
   ]
 }
