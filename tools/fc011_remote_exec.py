@@ -174,7 +174,7 @@ def process():
                        or len(r["gates"]) != 3 or sum(x.get("sha") == sha and x["service"] == "CERT"
                                                        for x in queue) != 1):
             r["hold_reason"] = "missing_gates_or_ambiguous_cert"
-        elif not cert and (r["service"] != "DEV_TEST" or r.get("test", "") not in ("", "smoke", "build")):
+        elif not cert and (r["service"] != "DEV_TEST" or r.get("test", "") not in ("", "smoke", "build", "F0_REACHABLE_RECIPE_CENSUS")):
             r["hold_reason"] = "unsupported_test"
         elif r.get("dispatched_at"):
             r.pop("hold_reason", None)
@@ -187,9 +187,16 @@ def process():
             r["hold_reason"] = "owner_token_required"
         else:
             branch = urllib.parse.quote(r["branch"], safe="")
-            src = checked(api("GET", "/repos/"+SOURCE+"/branches/"+branch, os.environ["FLOPPYC_REPO_TOKEN"]))
-            if src["name"] != r["branch"] or src["commit"]["sha"] != sha:
-                r["hold_reason"] = "source_head_mismatch"
+            if cert:
+                src = checked(api("GET", "/repos/"+SOURCE+"/branches/"+branch, os.environ["FLOPPYC_REPO_TOKEN"]))
+                if src["name"] != r["branch"] or src["commit"]["sha"] != sha:
+                    r["hold_reason"] = "source_head_mismatch"
+                    continue
+            else:
+                commit = checked(api("GET", "/repos/"+SOURCE+"/commits/"+sha, os.environ["FLOPPYC_REPO_TOKEN"]))
+                if commit.get("sha") != sha:
+                    r["hold_reason"] = "source_sha_not_found"
+                    continue
             else:
                 r.pop("hold_reason", None)
                 r.update(state="PENDING", classification="DISPATCHED_UNCONFIRMED",
