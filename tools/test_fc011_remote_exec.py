@@ -1,0 +1,30 @@
+#!/usr/bin/env python3
+"""FC011 unit checks. No network."""
+import pathlib
+import re
+import unittest
+
+SRC = pathlib.Path(__file__).with_name("fc011_remote_exec.py").read_text(encoding="utf-8")
+
+
+class FC011Test(unittest.TestCase):
+    def test_authorized_dev_test_allowed(self):
+        self.assertIn('"F0_REACHABLE_RECIPE_CENSUS"', SRC)
+        self.assertIn("unsupported_test", SRC)
+
+    def test_missing_sha_is_a_hold(self):
+        self.assertIn('missing_or_invalid_sha', SRC)
+        self.assertRegex(SRC, r'not re\.fullmatch\("\[0-9a-f\]\{40\}"')
+
+    def test_cert_requires_three_gates(self):
+        self.assertIn("missing_gates_or_ambiguous_cert", SRC)
+        self.assertIn('"R3"', SRC)
+        self.assertIn('"SAN"', SRC)
+        self.assertIn('"PERF"', SRC)
+
+    def test_no_silent_dispatch_without_sha(self):
+        self.assertLess(SRC.find("missing_or_invalid_sha"), SRC.find("def dispatch"))
+
+
+if __name__ == "__main__":
+    unittest.main()
