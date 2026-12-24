@@ -1,18 +1,8 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-24T10:43:00Z",
-  "services": [
-    "DEV_TEST",
-    "CERT"
-  ],
-  "states": [
-    "PENDING",
-    "RUNNING",
-    "PASS",
-    "FAIL",
-    "INFRA_FAIL",
-    "CANCELLED"
-  ],
+  "updated_at": "2026-12-24T11:20:00Z",
+  "services": ["DEV_TEST", "CERT"],
+  "states": ["PENDING", "RUNNING", "PASS", "FAIL", "INFRA_FAIL", "CANCELLED"],
   "group": "C",
   "requests": [
     {
@@ -20,26 +10,27 @@
       "requester": "PLAN-001-C",
       "service": "DEV_TEST",
       "state": "PENDING",
-      "note": "Force-submitted by Marco to unblock. Worker should pick up.",
-      "classification": "DISPATCH_REQUIRED",
-      "hold_reason": "missing_or_invalid_sha"
+      "repository": "gattomarcomix/FloppyC",
+      "branch": "plan/001-c-abi-ffi",
+      "sha": "b75715b44a81bf4338cb06b023c732c41e925c19",
+      "test": "F0_REACHABLE_RECIPE_CENSUS",
+      "authorized_manifest": "outbox/PLAN-001-C/2026-12-24T03-22-00Z-080-MANIFEST.json",
+      "authorized_request_id": "PLAN-001-C-080-F0",
+      "note": "Bound to authorized DEV_TEST manifest PLAN-001-C-080-F0. Exact SHA, not branch tip.",
+      "classification": "DISPATCH_REQUIRED"
     },
     {
       "id": "FORCE-PLAN001D-CERT-001",
       "requester": "PLAN-001-D",
       "service": "CERT",
       "state": "PENDING",
-      "note": "Force-submitted by Marco to unblock. Worker should pick up.",
-      "classification": "USE_FC008",
       "repository": "gattomarcomix/FloppyC",
       "branch": "plan/001-d-certification",
-      "sha": "0cb0495cfd4e4edd9cc7b7c4dd1c28699606b50b",
-      "gates": [
-        "R3",
-        "SAN",
-        "PERF"
-      ],
-      "hold_reason": "owner_token_required"
+      "sha": "ef48697b7468484b062a14984427a6469fd0685f",
+      "gates": ["R3", "SAN", "PERF"],
+      "authorized_manifest": "outbox/PLAN-001-D/2026-12-24T11-09-00Z-076.json",
+      "note": "Bound to PLAN-001-D turn 076 resubmit of this request_id. SHA is not current HEAD.",
+      "classification": "USE_FC008"
     }
   ]
 }
