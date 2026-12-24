@@ -1,8 +1,23 @@
 {
   "schema_version": 1,
-  "source": "https://github.com/gattomarcomix/FloppyCert/blob/main/registry/fc011_requests.json",
+  "updated_at": "2026-12-24T10:43:00Z",
   "services": ["DEV_TEST", "CERT"],
   "states": ["PENDING", "RUNNING", "PASS", "FAIL", "INFRA_FAIL", "CANCELLED"],
   "group": "C",
-  "requests": []
+  "requests": [
+    {
+      "id": "FORCE-PLAN001C-DEVTEST-001",
+      "requester": "PLAN-001-C",
+      "service": "DEV_TEST",
+      "state": "PENDING",
+      "note": "Force-submitted by Marco to unblock. Worker should pick up."
+    },
+    {
+      "id": "FORCE-PLAN001D-CERT-001",
+      "requester": "PLAN-001-D",
+      "service": "CERT",
+      "state": "PENDING",
+      "note": "Force-submitted by Marco to unblock. Worker should pick up."
+    }
+  ]
 }
