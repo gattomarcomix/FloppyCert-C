@@ -1,8 +1,8 @@
-# FloppyCert — Federated Certification Protocol (FCP) v1.13
+# FloppyCert — Federated Certification Protocol (FCP) v1.15
 
 **Status:** Normative operating contract; implementation coverage is explicitly recorded below.  
-**Effective:** 2026-12-23.  
-**Authority:** User-approved federated workflow. This document governs certification requests, result handling, corrective ownership and recertification. It does **not** authorize uncontrolled merges, promotion, or bypass of project gates. Controlled hierarchical baseline merges are the sole authorized exception.  
+**Effective:** 2026-12-24.  
+**Authority:** User-approved federated workflow. This document governs certification requests, result handling, corrective ownership and recertification. It does **not** authorize uncontrolled merges, promotion, or bypass of project gates. Only controlled hierarchical alignment (§5A) and LINE 0 central integration under §5B are authorized within their respective scopes.  
 **Canonical location:** `gattomarcomix/FloppyCert/docs/FEDERATED_CERTIFICATION_PROTOCOL.md`. FloppyChat transports notifications and handoffs, but is **not** the authoritative definition of this protocol.
 
 ## 1. Actors and authority
@@ -14,13 +14,31 @@
 - **FloppyCert:** independent runner and evidence producer. It does not own source fixes.
 - **FloppyChat:** append-only notification channel; its messages do not automatically awaken chat sessions.
 
+
+## 1A. Foundational principle — Problem ownership and solution sharing (WESTA / WUESTA)
+
+WESTA and the historical spelling WUESTA designate the same binding rules within FCP. This section governs corrective ownership throughout this protocol, including routing tables and failure notifications. This principle governs how the federation handles defects, regressions and anomalies. It is normative.
+
+**Four operational rules:**
+
+1. **Whoever detects a problem solves it or delegates it downward.** Detection creates ownership. The detector does not hand the problem upward as a request for the superior to solve it.
+2. **Whoever has no competent subordinates solves it autonomously.** A leaf owner (LINE or PLAN with no further delegation path) must produce the fix itself.
+3. **Solutions propagate upward for integration and downward for acquisition and reuse.** A fix committed by an owner is offered to integrators (up) and made available to sibling branches (down) so the federation reuses it rather than re-implementing.
+4. **Horizontal communications serve collaboration, not transfer of responsibility.** Peer-to-peer messages may coordinate, share diagnostics or request intake of an existing fix. They do not move ownership.
+
+**Reporting remains mandatory.** Anomalies must be recorded (outbox, issue, evidence). Reporting is not a request to a superior to resolve the anomaly. The hierarchy distributes problems; the federation shares solutions.
+
+**Consequence:** A chat that receives a binding `{GATE}_FAIL` or detects a defect must either produce a corrective SHA or explicitly delegate to a competent subordinate. Escalating to LINE 0 or LINE 7 solely to have them solve the problem is a protocol violation.
+
+Only corrective assignments travel downward. Evidence, mandatory alerts and status may travel in any required direction. If BG001 prevents editing the affected branch, retain ownership, prepare a reproducible test and proposed patch within authorized scope, and request intake by the authorized maintainer. Record HOLD for any missing permission. Never cross a branch boundary to satisfy this rule. Share a verified fix with its source SHA, evidence and applicability both upward and downward.
+
 ## 2. Canonical cycle
 
 1. Producer commits a change to its own FloppyC branch and records full 40-hex commit SHA, branch and scope.
 2. FloppyCert detects the SHA through the public repository poller or an authorized manual request. No FloppyC private-repository runner is required.
 3. FloppyCert records the exact source SHA and runs the requested **named gate**. A request accepted by GitHub is `REQUESTED`, **not** `PASS`.
 4. Result is one of `PASS`, `FAIL`, `NOT_RUN`, `BLOCKED`, or `IN_PROGRESS`, scoped to one SHA and gate. Evidence includes run URL and diagnostics.
-5. On `FAIL`, the submitting chat must inspect the result at its **next turn**, determine root cause and assign exactly one corrective owner. If out of scope, send a FloppyChat request to the owner rather than editing their branch.
+5. On `FAIL`, the submitting chat must inspect the result at its **next turn**, determine root cause and assign exactly one corrective owner. Apply §1A to delegation and out-of-scope intake.
 6. Owner corrects on its own branch and publishes a **new commit SHA**, a short change manifest, and a link to the original failure. The original SHA remains immutable.
 7. FloppyCert requests certification of the new SHA; owner inspects the new result. Repeat until the required gate passes or a documented blocker remains.
 8. Federated integrator selectively acquires the certified fix and requests certification of the **new integrated SHA**. An owner-branch PASS does not automatically certify an integrated candidate.
@@ -57,10 +75,10 @@ Do not publish secrets or tokens in reports. FloppyChat may carry a short result
 ## 4. Owner routing
 
 - First inspect the **actual failing file and dependency**, not only the branch name.
-- A defect owned by LINE 6 in an integrated candidate goes to LINE 6; LINE 0.B / PLAN 002.B re-integrates and re-tests after its fix.
-- If ownership is disputed or shared, LINE 7 coordinates and LINE 0 resolves assignment. One owner is accountable for each failure.
+- When LINE 6 is a competent subordinate, its defect in an integrated candidate goes to LINE 6; LINE 0.B / PLAN 002.B re-integrates and re-tests after its fix.
+- If ownership is disputed or shared, LINE 7 coordinates and LINE 0 clarifies branch authority without taking over the fix. One owner is accountable for each failure.
 - Distinct failures may progress independently; a failure in one unit does not invalidate unrelated PASS evidence.
-- Maximum two diagnosis turns without a new SHA or new CI evidence before escalation, consistent with the federated protocol.
+- Maximum two diagnosis turns without a new SHA or new CI evidence before mandatory status reporting and a documented corrective action under §1A.
 
 ## 5. LINE 7 — Federated correction propagation coordinator (v1.2)
 
@@ -69,11 +87,11 @@ LINE 7 MUST, when activated and presented with new certification evidence or a s
 For a repeated failure or shared correction, LINE 7 MUST:
 
 1. Verify the actual source and logs and distinguish **fix absent** from **fix present but candidate not re-certified**. Do not infer branch ancestry from a matching file alone.
-2. Identify one corrective owner for each defect. Where the fix already exists, request **intake**, not duplicate implementation. Escalate contested ownership to LINE 0.
+2. Identify one corrective owner for each defect. Where the fix already exists, request **intake**, not duplicate implementation. Report disputed scope to LINE 0 for authority clarification only.
 3. Notify each affected federated integrator or common-base custodian through concise, append-only FloppyChat inbox messages with the fix SHA, affected branch, required action and evidence links. This is an operational handoff, not a normative FCP amendment.
 4. Track each new integrated SHA and its own FloppyCert gate results. Owner-branch PASS or another group's PASS does not certify the recipient branch.
 5. Report outstanding HOLDs, PASS/FAIL/NOT_RUN and dependencies to LINE 0; never recommend promotion on R3 alone or erase failed historical evidence.
-6. Escalate stale handoffs or a disputed owner rather than spending unlimited analysis turns; follow the existing two-turn diagnostic limit where applicable.
+6. Record stale handoffs or disputed scope and apply §1A rather than spending unlimited analysis turns; follow the existing two-turn diagnostic limit where applicable.
 
 **Authority boundary:** LINE 7 coordinates and documents; owner LINE/PLAN commits source fixes; federated integrators acquire fixes and certify their candidates; LINE 0 alone decides central promotion. FloppyChat messages do not wake chat sessions. Automatic fingerprint correlation, inbox routing, dependency tracking and session activation are **not implemented** merely by assigning this role; until tooling exists, LINE 7 performs the work when activated.
 
@@ -107,6 +125,26 @@ For a repeated failure or shared correction, LINE 7 MUST:
 5. LINEs resume development on the new baseline.
 
 No LINE may continue indefinitely developing on a baseline superseded by its reference PLAN.
+
+## 5B. Incremental PLAN promotion to the central R33 baseline (v1.15)
+
+LINE 0 alone decides and executes central integration and promotion. PLAN owners may submit a coherent, independently testable and reversible change as soon as it is ready. Unrelated unfinished work on a PLAN branch does not block it. Preserve the existing federated route through the responsible PLAN 002 integrator. This procedure grants no new branch rights and does not change FC009.
+
+- **PACK** is the ordinary unit. Include the smallest complete change, its tests and every required dependency absent from the pinned central base.
+- **PICK** is a PACK containing one autonomous commit. A clean cherry-pick alone proves neither independence nor correctness.
+- **FULL** is periodic whole-candidate integration for convergence or inseparable changes. It is independent of FC013 FULL coverage, which remains mandatory for promotion in every mode.
+
+### Submission and decision
+
+1. Reuse the existing DELIVERY and evidence references. Record a unique package ID and revision, mode, owner, source repository and branch, full source HEAD, ordered full commit SHAs, central target branch and base SHA, prerequisites, affected interfaces, tests, gate evidence and rollback plan. No additional approval tier. Existing submissions retain their history. Complete missing fields before selection.
+2. The integrator checks source ancestry, dependency closure, prior intake including equivalent patches, and reversibility. Never split an ABI change from required consumers or omit a prerequisite to evade a failed gate. Hold ambiguous or conflicting packages and their dependents. Apply §1A to corrections.
+3. LINE 0 performs BG001 preflight and builds an isolated candidate from the current authorized central base. Apply only the declared changes in order, preserving source-to-result SHA mapping. Record conflict resolutions as reviewed changes in a new revision. Never experiment directly on the baseline.
+4. Independent packages may share a candidate. Record its ordered package list and exact SHA. On failure, isolate by splitting along dependency boundaries and rebuild each surviving candidate. A failing combination cannot be promoted. Revalidate each changed SHA. An unchanged, unrelated package may remain queued.
+5. Require all applicable FCP gates including R3, SAN, PERF and FC013 FULL with verified receipts for the exact final candidate and required configurations. Prior PLAN results cannot certify a different SHA. Missing, stale, failed or incomplete required evidence means HOLD. Apply existing deduplication rules only to identical evidence keys.
+6. Immediately before publication recheck target HEAD against the pinned base. On drift rebuild and recertify. Use a guarded non-forced update to the exact certified commit. If the integration method produces a new merge SHA, certify that SHA before promotion. Verify remote HEAD and record the decision, previous and resulting SHAs, package mapping and receipts. Only then report PROMOTED and distribute the verified result up and down under §1A.
+7. For regression after promotion, freeze dependent intake, revert affected changes in reverse dependency order on a fresh candidate, apply the same gates and record the corrective SHA linked to the original promotion. No reset or force push.
+
+This is an operational procedure using existing handoffs. Publication does not install a queue, select commits automatically or authorize an unattended promotion.
 
 ## 6. Gate semantics
 
@@ -273,6 +311,9 @@ Census: `registry/fc011_private_workflow_census.json`
 No new test may be commissioned to private FloppyC runners.
 
 ## 10. Changelog
+- **v1.15 — 2026-12-24:** Incorporate WESTA (WUESTA) across corrective routing and introduce incremental R33 promotion under §5B with PACK, PICK and FULL, exact-candidate certification and rollback.
+- **v1.14 — 2026-12-24:** Foundational principle (WUESTA). Whoever detects a problem solves it or delegates downward. Leaf owners solve autonomously. Solutions propagate up for integration and down for reuse. Horizontal communication is collaboration, not ownership transfer. Reporting is mandatory but is not a request for a superior to solve the problem.
+
 
 
 ## 13. PERF method and deduplication (v1.12)
