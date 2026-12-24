@@ -35,3 +35,31 @@ def reconcile(root: Path, request: dict, run: dict):
     return dict(schema="fc014-gate-receipt/v1", request_id=request_id,
                 sha=sha, requester=request["requester"], branch=request["branch"],
                 gate="FULL", state="PASS", evidence=evidence)
+
+
+def persist(root: Path, registry: Path, request: dict, run: dict):
+    """Create an immutable gate receipt; identical replay is idempotent."""
+    import re
+    import os
+    import tempfile
+    receipt = reconcile(root, request, run)
+    request_id = receipt["request_id"]
+    if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_-]{0,127}", request_id):
+        raise ValueError("Invalid request ID")
+    registry.mkdir(parents=True, exist_ok=True)
+    target = registry / (request_id + ".json")
+    payload = (json.dumps(receipt, sort_keys=True, indent=2) + "\n").encode()
+    fd, temporary = tempfile.mkstemp(dir=registry)
+    try:
+        with os.fdopen(fd, "wb") as stream:
+            stream.write(payload)
+            stream.flush()
+            os.fsync(stream.fileno())
+        try:
+            os.link(temporary, target)
+        except FileExistsError:
+            if target.read_bytes() != payload:
+                raise ValueError("Conflicting immutable FULL receipt")
+    finally:
+        os.unlink(temporary)
+    return target
