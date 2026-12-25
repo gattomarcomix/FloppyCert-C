@@ -58,8 +58,8 @@ class CellEvidenceTests(unittest.TestCase):
             }
             (cell / "result.json").write_text(json.dumps(result))
             rows = [
-                {"test": "one", "mode": "LINEAR", "accel": "0", "stderr": "",
-                 "returncode": 1, "matched": False, "timed_out": False},
+                {"test": "one", "mode": "LINEAR", "accel": "0", "stderr": "signal 11",
+                 "returncode": -11, "matched": False, "timed_out": False},
                 {"test": "two", "mode": "LINEAR", "accel": "0", "stderr": "",
                  "returncode": 0, "matched": True, "timed_out": False},
                 {"test": "three", "mode": "LINEAR", "accel": "0", "stderr": "",
