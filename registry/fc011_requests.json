@@ -165,7 +165,9 @@
       "test": "ABI001-T03",
       "authorized_manifest": "outbox/PLAN-001-B/20261224T202400Z-turn-report.json",
       "authorized_request_id": "PLAN-001-B-ABI001-T03-20261224T202400Z",
-      "note": "Direct owner authorization from Marco and LINE-1. Dispatch exact SHA to Bytecode JSONB first-run diagnostic, OFF and ON, fallback disabled, 60s per axis. Source correction remains PLAN-001-B."
+      "note": "Direct owner authorization from Marco and LINE-1. Dispatch exact SHA to Bytecode JSONB first-run diagnostic, OFF and ON, fallback disabled, 60s per axis. Source correction remains PLAN-001-B.",
+      "classification": "DISPATCHED_UNCONFIRMED",
+      "dispatched_at": "2026-12-25T01:07:51Z"
     }
   ]
 }
