@@ -399,6 +399,39 @@ def load_node_mode(destination):
     return profiles[destination]["mode"]
 
 
+def fetch_authority_registry(commit, blob, token):
+    """Fetch exact pinned registry bytes, never a moving branch reference."""
+    import base64
+    if not SHA_RE.fullmatch(commit) or not SHA_RE.fullmatch(blob):
+        raise ValueError("FC009_INVALID_AUTHORITY_REFERENCE")
+    item = api("GET", f"/repos/{HUB}/contents/registry/qualified_baselines.json?ref={commit}", token)
+    if item.get("type") != "file" or item.get("sha") != blob:
+        raise ValueError("FC009_AUTHORITY_PATH_MISMATCH")
+    data = api("GET", f"/repos/{HUB}/git/blobs/{blob}", token)
+    if data.get("sha") != blob or data.get("encoding") != "base64":
+        raise ValueError("FC009_INVALID_AUTHORITY_BLOB")
+    raw = base64.b64decode("".join(data["content"].split()), validate=True)
+    if len(raw) != data.get("size"):
+        raise ValueError("FC009_INCOMPLETE_AUTHORITY_BLOB")
+    return raw
+
+
+def synchronize_main():
+    from fc009_snapshot import synchronize_local_bundle
+    root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    def trust(prefix):
+        return (os.environ[prefix + "_COMMIT"], os.environ[prefix + "_BLOB"],
+                int(os.environ[prefix + "_GENERATION"]))
+    previous = trust("FC009_PREVIOUS_AUTHORITY")
+    incoming = trust("FC009_INCOMING_AUTHORITY")
+    token = os.environ["GITHUB_TOKEN"]
+    result = synchronize_local_bundle(root,
+        lambda commit, blob: fetch_authority_registry(commit, blob, token),
+        previous, incoming)
+    print(json.dumps(result))
+    print("FC009_STATUS=HISTORICAL_REPLICA_SYNC")
+
+
 def independent_main():
     from fc009_snapshot import load_local_snapshot, load_registry_for_mode
     root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -415,6 +448,9 @@ def independent_main():
 def main():
     mode = load_node_mode(DEST)
     operation = os.environ.get("FC009_OPERATION_MODE", "coordinated")
+    if operation == "synchronize":
+        synchronize_main()
+        return
     if operation == "independent":
         independent_main()
         return
