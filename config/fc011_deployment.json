@@ -3,7 +3,7 @@
   "nodes": {
     "gattomarcomix/FloppyCert": "universal",
     "gattomarcomix/FloppyCert-A": "legacy",
-    "gattomarcomix/FloppyCert-B": "legacy",
+    "gattomarcomix/FloppyCert-B": "universal",
     "gattomarcomix/FloppyCert-C": "universal"
   }
 }
