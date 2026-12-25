@@ -80,6 +80,7 @@ jobs:
             printf '%s\n' '#include <stdio.h>' 'int main(void) { printf("FC011_OK\n"); return 0; }' > fc011_smoke.c
             timeout 60 ./babyc fc011_smoke.c > "$RUNNER_TEMP/smoke" 2>&1
             grep -Fxq FC011_OK "$RUNNER_TEMP/smoke"
+          fi
       - name: Publish F0 census evidence
         if: always() && inputs.test == 'F0_REACHABLE_RECIPE_CENSUS'
         uses: actions/upload-artifact@v4
@@ -88,4 +89,3 @@ jobs:
           path: ${{ runner.temp }}/census.json
           if-no-files-found: warn
           retention-days: 7
-          fi
