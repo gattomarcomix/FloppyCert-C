@@ -43,7 +43,7 @@ jobs:
           with open(os.environ["GITHUB_OUTPUT"], "a") as out:
               for k, v in (("source_sha",r["source_sha"]),("request_id",r["request_id"]),
                            ("requester",r["requester"]),("source_branch",r["source_branch"])):
-                  out.write(f"{k}={v}\\n")
+                  out.write(f"{k}={v}\n")
           PY
   contract:
     needs: resolve-request
@@ -56,6 +56,8 @@ jobs:
       - run: python3 -m unittest discover -s tools -p test_fc014_aggregate.py -v
   cell:
     needs: [contract, resolve-request]
+    env:
+      SOURCE_SHA: ${{ needs.resolve-request.outputs.source_sha }}
     strategy:
       fail-fast: false
       matrix:
