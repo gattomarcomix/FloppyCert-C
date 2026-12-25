@@ -45,10 +45,21 @@ def check():
         source = path.read_text(encoding="utf-8")
         if not re.search(r"(?m)^on:\s*$", source):
             raise ValueError("FC005_MISSING_TRIGGER:" + name)
-        triggers = set(re.findall(
-            r"(?m)^  (issue_comment|schedule|push|pull_request|pull_request_target|workflow_dispatch|repository_dispatch|workflow_run):\s*$",
-            source,
-        ))
+        # Inspect only the top-level on block; unknown events must not disappear.
+        block = re.search(r"(?m)^on:[ \t]*\n((?:[ \t]+[^\n]*\n|[ \t]*\n|#[^\n]*\n)*)", source + "\n")
+        if not block:
+            raise ValueError("FC005_MISSING_TRIGGER:" + name)
+        triggers = set()
+        for line in block.group(1).splitlines():
+            if not line.strip() or line.lstrip().startswith("#"):
+                continue
+            if line.startswith("  ") and not line.startswith("   "):
+                match = re.fullmatch(r"  ([a-z_]+):[ \t]*(?:#.*)?", line)
+                if not match or match.group(1) in triggers:
+                    raise ValueError("FC005_UNSUPPORTED_TRIGGER_SYNTAX:" + name)
+                triggers.add(match.group(1))
+            elif not line.startswith("    "):
+                raise ValueError("FC005_UNSUPPORTED_TRIGGER_SYNTAX:" + name)
         required = ({"issue_comment", "schedule", "workflow_dispatch", "push"} if name in SCHEDULED else
                     {"issue_comment", "push"} if name in FC008_ONLY else
                     {"push", "workflow_dispatch"} if name in PUSH_ALLOWED else
