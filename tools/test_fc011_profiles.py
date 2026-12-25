@@ -1,0 +1,77 @@
+"""FC011 profile loader regression; run with python tools/test_fc011_profiles.py."""
+import copy
+import json
+import tempfile
+import unittest
+from pathlib import Path
+from fc011_profiles import load_profile, PROFILE_CONFIG, NODES
+
+ROOT = Path(__file__).resolve().parent.parent
+DATA = json.loads((ROOT / PROFILE_CONFIG).read_text(encoding="utf-8"))
+
+class ProfileTests(unittest.TestCase):
+    def check_data(self, data, node="gattomarcomix/FloppyCert"):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / PROFILE_CONFIG
+            path.parent.mkdir(parents=True)
+            path.write_text(json.dumps(data), encoding="utf-8")
+            return load_profile(node, tmp)
+
+    def test_all_nodes(self):
+        for node in sorted(NODES):
+            with self.subTest(node=node):
+                profile = DATA["profiles"][node]
+                self.assertEqual(load_profile(node, ROOT),
+                                 (set(profile["dev_test_selectors"]), profile["dev_source_policy"]))
+
+    def test_local_parity(self):
+        local = json.loads((ROOT / "config/fc011_selectors.json").read_text(encoding="utf-8"))
+        import os
+        node = os.environ.get("GITHUB_REPOSITORY", "gattomarcomix/FloppyCert")
+        self.assertEqual(load_profile(node, ROOT),
+                         (set(local["dev_test_selectors"]), local["dev_source_policy"]))
+        for selector, entry in local["selector_catalog"].items():
+            self.assertEqual(entry, DATA["selector_catalog"][selector])
+
+    def test_unknown_node(self):
+        with self.assertRaises(ValueError):
+            load_profile("unknown", ROOT)
+
+    def test_invalid_profiles(self):
+        node = "gattomarcomix/FloppyCert"
+        for key, value in (("dev_test_selectors", ["unknown"]),
+                           ("dev_test_selectors", ["smoke", "smoke"]),
+                           ("dev_source_policy", "any")):
+            data = copy.deepcopy(DATA)
+            data["profiles"][node][key] = value
+            with self.subTest(key=key, value=value), self.assertRaises(ValueError):
+                self.check_data(data)
+
+    def test_invalid_contract(self):
+        data = copy.deepcopy(DATA)
+        data["selector_catalog"]["smoke"]["contract"]["scope"] = "any"
+        with self.assertRaises(ValueError):
+            self.check_data(data)
+
+    def test_invalid_schema(self):
+        data = copy.deepcopy(DATA)
+        data["schema_version"] = True
+        with self.assertRaises(ValueError):
+            self.check_data(data)
+
+    def test_missing_node(self):
+        data = copy.deepcopy(DATA)
+        del data["profiles"]["gattomarcomix/FloppyCert-C"]
+        with self.assertRaises(ValueError):
+            self.check_data(data)
+
+    def test_duplicate_json_key(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / PROFILE_CONFIG
+            path.parent.mkdir(parents=True)
+            path.write_text('{"schema_version":1,"schema_version":1}', encoding="utf-8")
+            with self.assertRaises(ValueError):
+                load_profile("gattomarcomix/FloppyCert", tmp)
+
+if __name__ == "__main__":
+    unittest.main()
