@@ -101,10 +101,12 @@ def publish(receipt):
         raise RuntimeError("receipt conflict")
 
 
-def runs(wf, titles, since):
+def runs(wf, titles, since, created_filter=None):
     found = {}
     for page in range(1, 11):
         url = root + "/actions/workflows/%s/runs?branch=main&per_page=100&page=%d" % (wf, page)
+        if created_filter:
+            url += "&created=" + urllib.parse.quote(created_filter, safe="")
         rows = checked(api("GET", url, token))["workflow_runs"]
         for row in rows:
             if (row["display_title"] in titles and row["created_at"] >= since
@@ -193,12 +195,17 @@ def dispatch(r):
 
 def existing_cert_runs(request):
     """Conservative local-history check; never infer certification from a title."""
+    commit = checked(api("GET", "/repos/" + SOURCE + "/commits/" + request["sha"],
+                         os.environ["FLOPPYC_REPO_TOKEN"]))
+    if commit.get("sha") != request["sha"]:
+        raise RuntimeError("source SHA mismatch")
+    since = commit["commit"]["committer"]["date"]
     found = {}
     for gate in request["gates"]:
         titles = [gate + " SHA " + request["sha"]]
         if gate == "PERF":
             titles.append("Paired PERF request " + request["sha"])
-        matches = runs(GATES[gate], titles, "1970-01-01T00:00:00Z")
+        matches = runs(GATES[gate], titles, since, ">=" + since)
         if matches:
             found[gate] = [row["id"] for row in matches]
     return found
