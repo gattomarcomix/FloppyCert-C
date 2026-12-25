@@ -83,21 +83,12 @@ class EngineTests(unittest.TestCase):
         import shlex
         node = os.environ["GITHUB_REPOSITORY"]
         source = (ROOT / ".github/workflows/fc011-devtest.yml").read_text(encoding="utf-8")
-        if "bash tools/fc011_devtest_admission.sh" in source:
-            admission = (ROOT / "tools/fc011_devtest_admission.sh").read_text()
-            section = admission.split("\n" + node + ")\n", 1)[1]
-            section = re.split(r"\n(?:gattomarcomix/FloppyCert(?:-[ABC])?\)|\*\))", section)[0]
-        else:
-            section = source
-        shell = re.findall(r'case "\$TEST" in (.*?)\) ;; \*\) exit 2 ;; esac', section)
-        python = re.findall(r'allowed = (\{[^}]*\})', section)
-        self.assertEqual(len(shell) + len(python), 1)
-        if shell:
-            admitted = {shlex.split(part)[0] if part != '""' else ""
-                        for part in shell[0].split("|")}
-        else:
-            admitted = ast.literal_eval(python[0])
-        self.assertEqual(admitted, load_profile(node, ROOT)[0])
+        self.assertIn("bash tools/fc011_devtest_admission.sh", source)
+        admission = (ROOT / "tools/fc011_devtest_admission.sh").read_text()
+        self.assertIn("if test not in load_profile(node)[0]:", admission)
+        self.assertEqual(admission.count("row = validate_queue("), 1)
+        self.assertEqual(admission.count("resolve_contract(test, row,"), 1)
+        self.assertNotIn('case "$GITHUB_REPOSITORY"', admission)
         self.assertIn("github.ref == 'refs/heads/main'", source)
         self.assertIn("github.repository == '" + node + "'", source)
 
