@@ -103,5 +103,27 @@ class Tests(unittest.TestCase):
                          download=lambda url,token:Bounded(raw[:-1]))
         self.assertEqual(result["status"],"HOLD_ARTIFACT_CONTENT")
 
+    def test_paginated_artifact_identity(self):
+        target = {"name": "floppyc-r3-build-log", "id": 1001,
+                  "size_in_bytes": 1000, "expired": False}
+        first = [{"name": "other", "id": i, "expired": False}
+                 for i in range(1, 101)]
+        def reader(duplicate=False):
+            def get(url, token):
+                if url.endswith("/artifacts?per_page=100"):
+                    items = list(first)
+                    if duplicate:
+                        items[0] = dict(target, id=1)
+                    return json.dumps({"total_count": 101, "artifacts": items}).encode()
+                if url.endswith("/artifacts?per_page=100&page=2"):
+                    return json.dumps({"total_count": 101, "artifacts": [target]}).encode()
+                return mock_get(url, token)
+            return get
+        self.assertEqual(inspect(RID, SHA, "fake", get=reader())["category"],
+                         "COMPILER_ERROR")
+        self.assertEqual(inspect(RID, SHA, "fake", get=reader(True))["status"],
+                         "HOLD_ARTIFACT_IDENTITY")
+
+
 if __name__ == "__main__":
     unittest.main()
