@@ -1,0 +1,50 @@
+{
+  "branch": "line/0-bo143-selective-pick-20261225",
+  "evidence": {
+    "cell_result": "failure",
+    "event": "issue_comment",
+    "infrastructure_sha": "e729e7f24710833399a9122bc9d80b9f8432a9ea",
+    "report_errors": {
+      "functional-report": [
+        "INVALIDATING:linear-off:2193_typedef_sibling_scopes:FAIL",
+        "INVALIDATING:linear-off:2195_ffi_callback_int_native_reentrant:FAIL",
+        "INVALIDATING:linear-on:2193_typedef_sibling_scopes:FAIL",
+        "INVALIDATING:linear-on:2195_ffi_callback_int_native_reentrant:FAIL",
+        "INVALIDATING:bytecode-off:2193_typedef_sibling_scopes:FAIL",
+        "INVALIDATING:bytecode-off:2195_ffi_callback_int_native_reentrant:FAIL",
+        "INVALIDATING:bytecode-on:2193_typedef_sibling_scopes:FAIL",
+        "INVALIDATING:bytecode-on:2195_ffi_callback_int_native_reentrant:FAIL"
+      ],
+      "san-report": [
+        "INVALIDATING:linear-off:2193_typedef_sibling_scopes:FAIL",
+        "INVALIDATING:linear-off:2195_ffi_callback_int_native_reentrant:FAIL",
+        "INVALIDATING:linear-on:2193_typedef_sibling_scopes:FAIL",
+        "INVALIDATING:linear-on:2195_ffi_callback_int_native_reentrant:FAIL",
+        "INVALIDATING:bytecode-off:2193_typedef_sibling_scopes:FAIL",
+        "INVALIDATING:bytecode-off:2195_ffi_callback_int_native_reentrant:FAIL",
+        "INVALIDATING:bytecode-off:2358_vm_mono_wide_fibonacci:TIMEOUT",
+        "INVALIDATING:bytecode-off:2387_expr_relational:TIMEOUT",
+        "INVALIDATING:bytecode-on:2193_typedef_sibling_scopes:FAIL",
+        "INVALIDATING:bytecode-on:2195_ffi_callback_int_native_reentrant:FAIL",
+        "INVALIDATING:bytecode-on:2358_vm_mono_wide_fibonacci:TIMEOUT"
+      ]
+    },
+    "report_sha256": {
+      "functional": "93ff93185886dc171b1f05a9e3aef5135c1293a63918535bf92e925c30b758d0",
+      "san": "7e808ab6d109bc9a25a10f37e817792c003e018fa973e19c5656a0c134cba2f6"
+    },
+    "report_status": {
+      "functional": "FAIL",
+      "san": "FAIL"
+    },
+    "repository": "gattomarcomix/FloppyCert-C",
+    "run_attempt": 1,
+    "run_id": 51817657180
+  },
+  "gate": "FULL",
+  "request_id": "FC014-FULL-20261225T175000Z-BO160-FINAL",
+  "requester": "LINE-0",
+  "schema": "fc014-gate-receipt/v1",
+  "sha": "7fd3df118fe72faddd92dda7113fc8faa702bab3",
+  "state": "FAIL"
+}
