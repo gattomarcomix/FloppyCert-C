@@ -70,9 +70,13 @@ def write(path, data, version):
     if version:
         body["sha"] = version
     result = checked(api("PUT", root + "/contents/" + path, token, body))
-    if remote(path) != (data, result["content"]["sha"]):
+    readback, readback_sha = remote(path)
+    # A concurrent identical registry write may advance the blob SHA between
+    # PUT and GET. Accept only byte-equivalent JSON state, and return the
+    # actual current version for the next optimistic write.
+    if readback != data:
         raise RuntimeError("readback conflict")
-    return result["content"]["sha"]
+    return readback_sha
 
 
 def publish(receipt):
