@@ -73,5 +73,51 @@ class ProfileTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 load_profile("gattomarcomix/FloppyCert", tmp)
 
+
+class EngineTests(unittest.TestCase):
+    def test_effective_profile(self):
+        import os
+        import fc011_remote_exec as engine
+        node = os.environ["GITHUB_REPOSITORY"]
+        self.assertEqual(engine.load_effective_selectors(), load_profile(node, ROOT))
+        self.assertEqual((engine.DEV_TEST_SELECTORS, engine.DEV_SOURCE_POLICY),
+                         load_profile(node, ROOT))
+
+    def test_divergence(self):
+        import fc011_remote_exec as engine
+        from unittest.mock import patch
+        for profile in (({"unauthorized"}, engine.DEV_SOURCE_POLICY),
+                        (engine.DEV_TEST_SELECTORS, "invalid-policy")):
+            with patch.object(engine, "load_profile", return_value=profile):
+                with self.assertRaisesRegex(RuntimeError, "profile mismatch"):
+                    engine.load_effective_selectors()
+
+    def test_unknown_identity(self):
+        import fc011_remote_exec as engine
+        from unittest.mock import patch
+        with patch.dict("os.environ", {"GITHUB_REPOSITORY": "unknown/repo"}):
+            with self.assertRaises(ValueError):
+                engine.load_effective_selectors()
+
+    def test_stale_worker(self):
+        import base64
+        import fc011_remote_exec as engine
+        from unittest.mock import patch
+        for changed in ("tools/fc011_profiles.py", PROFILE_CONFIG):
+            calls = []
+            def fake_api(method, path, token, payload=None):
+                calls.append(method)
+                if path.endswith("/branches/main"):
+                    return {"name": "main", "commit": {"sha": "b" * 40}}
+                file = path.split("/contents/", 1)[1].split("?ref=", 1)[0]
+                raw = (ROOT / file).read_bytes()
+                if file == changed:
+                    raw += b"changed"
+                return {"content": base64.b64encode(raw).decode("ascii")}
+            with self.subTest(changed=changed), patch.object(engine, "api", side_effect=fake_api), patch.object(engine, "root", "/repos/test", create=True), patch.object(engine, "token", "offline", create=True), patch.dict("os.environ", {"GITHUB_SHA": "a" * 40}):
+                with self.assertRaisesRegex(RuntimeError, "stale worker"):
+                    engine.write("registry/test.json", {}, None)
+                self.assertNotIn("PUT", calls)
+
 if __name__ == "__main__":
     unittest.main()
