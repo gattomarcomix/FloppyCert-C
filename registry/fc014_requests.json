@@ -1,7 +1,33 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-25T17:45:00Z",
+  "updated_at": "2026-12-25T17:50:00Z",
   "requests": [
+    {
+      "schema": "fc014-full-request/v1",
+      "request_id": "FC014-FULL-20261225T175000Z-BO160-FINAL",
+      "requester": "LINE-0",
+      "source_repository": "gattomarcomix/FloppyC",
+      "source_branch": "line/0-bo143-selective-pick-20261225",
+      "source_sha": "7fd3df118fe72faddd92dda7113fc8faa702bab3",
+      "gate": "FULL",
+      "validator": "FC013",
+      "manifest_source": "FloppyC/tests/*.c with matching .expect",
+      "required_matrix": [
+        "linear-off-functional",
+        "linear-on-functional",
+        "bytecode-off-functional",
+        "bytecode-on-functional",
+        "linear-off-san",
+        "linear-on-san",
+        "bytecode-off-san",
+        "bytecode-on-san"
+      ],
+      "inbox_source": "FloppyChat/inbox/LINE-0/20261225T175000Z-FC014-FULL-BO160-FINAL-PICK.json",
+      "supersedes": "FC014-FULL-20261225T174500Z-BO160",
+      "receipt": "registry/fc014_receipts/FC014-FULL-20261225T175000Z-BO160-FINAL.json",
+      "state": "PENDING",
+      "note": "BO-160 final integrated PICK candidate. Require all eight matrix cells including all four SAN jobs and FC013 revalidation. No .expect changes; SAN timeout remains 60 seconds."
+    },
     {
       "schema": "fc014-full-request/v1",
       "request_id": "FC014-FULL-20261225T174500Z-BO160",
@@ -25,8 +51,9 @@
       "inbox_source": "FloppyChat/inbox/LINE-0/20261225T174500Z-FC014-FULL-BO160-PICK.json",
       "supersedes": "FC014-FULL-20261225T151800Z",
       "receipt": "registry/fc014_receipts/FC014-FULL-20261225T174500Z-BO160.json",
-      "state": "PENDING",
-      "note": "BO-160 selective PICK candidate. Require all eight matrix cells, especially all four SAN jobs, and FC013 revalidation. No .expect changes; SAN timeout remains 60 seconds."
+      "state": "IN_PROGRESS",
+      "note": "Run 51817156251 has resolved the request and dispatched all eight cells including all four SAN jobs. Functional cells have reported FAIL on 2193/2195; SAN cells remain active. Receipt pending.",
+      "run_id": 51817156251
     },
     {
       "schema": "fc014-full-request/v1",
