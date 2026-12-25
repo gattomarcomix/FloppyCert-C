@@ -111,3 +111,35 @@ def acquire_publication_files(commit, repository, candidate_sha, run_id, fetch_b
             raise ValueError("publication digest mismatch: " + name)
         files[name] = raw
     return identity, files
+
+
+def github_evidence_reader(api):
+    """Adapt the FC011 authenticated API client to exact-revision byte reads."""
+    import base64
+    from urllib.parse import quote
+    allowed = {"gattomarcomix/FloppyCert" + suffix for suffix in ("", "-A", "-B", "-C")}
+
+    def read(repository, revision, path):
+        if repository not in allowed or not isinstance(revision, str) or not SHA.fullmatch(revision):
+            raise ValueError("invalid evidence repository or revision")
+        if not re.fullmatch(r"verification/perf/[0-9a-f]{40}/run-[1-9][0-9]*/[A-Za-z0-9_.-]+", path):
+            raise ValueError("invalid evidence path")
+        response = api("GET", f"/repos/{repository}/contents/{quote(path, safe='/')}?ref={revision}")
+        if (not isinstance(response, dict) or response.get("_error") or
+                response.get("type") != "file" or response.get("path") != path or
+                response.get("encoding") != "base64"):
+            raise ValueError("unavailable exact-revision evidence")
+        size = response.get("size")
+        if type(size) is not int or not 0 <= size <= 1024*1024:
+            raise ValueError("unsupported evidence size")
+        content = response.get("content")
+        if not isinstance(content, str):
+            raise ValueError("missing evidence content")
+        raw = base64.b64decode(content.replace("\\n", "").replace("\n", ""), validate=True)
+        if len(raw) != size:
+            raise ValueError("incomplete evidence content")
+        blob = hashlib.sha1(b"blob " + str(size).encode() + b"\x00" + raw).hexdigest()
+        if response.get("sha") != blob:
+            raise ValueError("Git blob identity mismatch")
+        return raw
+    return read
