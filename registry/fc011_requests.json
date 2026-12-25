@@ -225,7 +225,9 @@
         "ORACLE_EXCLUSION diagnostics"
       ],
       "note": "Owner-approved intake from FloppyChat PLAN-001-C TURN 118; exact candidate source SHA verified. Full census only; no --limit, no exclusions, preserve diagnostic manifest and all 796 executor/accel axes.",
-      "created_at": "2026-12-25T03:19:00Z"
+      "created_at": "2026-12-25T03:19:00Z",
+      "classification": "DISPATCHED_UNCONFIRMED",
+      "dispatched_at": "2026-12-25T03:22:03Z"
     }
   ]
 }
