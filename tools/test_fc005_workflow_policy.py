@@ -52,5 +52,27 @@ class TriggerPolicyTests(unittest.TestCase):
         self.assertEqual(self.check_fixture("on:\n  workflow_dispatch:\n    inputs:\n      release:\n        required: true\njobs: {}\n"), 1)
 
 
+class SchedulerDispatchTests(unittest.TestCase):
+    def test_local_dispatch(self):
+        for suffix in ("", "-A", "-B", "-C"):
+            repo = "gattomarcomix/FloppyCert" + suffix
+            for target in (repo, '"$GITHUB_REPOSITORY"'):
+                policy.check_scheduler_dispatch(
+                    "        run: gh workflow run floppycert-federated-poller.yml --repo "
+                    + target + " --ref main", repo)
+
+    def test_invalid_dispatch(self):
+        repo = "gattomarcomix/FloppyCert-A"
+        prefix = "        run: gh workflow run floppycert-federated-poller.yml "
+        valid = prefix + '--repo "$GITHUB_REPOSITORY" --ref main'
+        for source in (prefix + "--ref main",
+                       prefix + "--repo gattomarcomix/FloppyCert-B --ref main",
+                       prefix + '--repo "$GITHUB_REPOSITORY" --ref other',
+                       valid + "\n" + valid, ""):
+            with self.subTest(source=source):
+                with self.assertRaisesRegex(ValueError, "FC005_SCHEDULER_DISPATCH_DRIFT"):
+                    policy.check_scheduler_dispatch(source, repo)
+
+
 if __name__ == "__main__":
     unittest.main()
