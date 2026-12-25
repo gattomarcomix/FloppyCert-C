@@ -87,11 +87,6 @@ def pages(url, token, limit):
 
 
 def explicit_reservations(token):
-    config = json.loads((Path(__file__).resolve().parent.parent /
-                         "config/fc011_selectors.json").read_text(encoding="utf-8"))
-    mode = config.get("cert_dispatch_mode", "direct_gates")
-    if mode != "direct_gates":
-        raise RuntimeError("FC011 invalid dispatch mode")
     item = api("GET", f"/repos/{DEST}/contents/registry/fc011_requests.json?ref=main", token)
     data = json.loads(base64.b64decode(item["content"]))
     return reserved_keys(data["requests"])
