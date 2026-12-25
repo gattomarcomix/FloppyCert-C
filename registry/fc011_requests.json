@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-25T05:30:00Z",
+  "updated_at": "2026-12-25T06:37:00Z",
   "services": [
     "DEV_TEST",
     "CERT"
@@ -496,6 +496,24 @@
       },
       "classification": "DISPATCH_ACCEPTED",
       "dispatched_at": "2026-12-25T06:15:41Z"
+    },
+    {
+      "id": "PLAN-002-C-BO139-b0a78fc4",
+      "request_id": "PLAN-002-C-BO139-b0a78fc4",
+      "requester": "PLAN-002.C",
+      "repository": "gattomarcomix/FloppyC",
+      "branch": "ci/group-c-abi-ffi",
+      "sha": "b0a78fc4a0f1de973ebc1dc96951626b8b1e53a5",
+      "service": "CERT",
+      "gates": [
+        "R3",
+        "SAN",
+        "PERF"
+      ],
+      "state": "PENDING",
+      "authorized_manifest": "outbox/PLAN-002-C/20261225T063700Z-BO139-MANIFEST.json",
+      "authorized_request_id": "PLAN-002-C-BO139-b0a78fc4",
+      "note": "BO-139 exact Group C candidate; fresh gates only"
     }
   ]
 }
