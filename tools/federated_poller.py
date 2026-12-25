@@ -18,7 +18,11 @@ from fc_registry import load_registry, qualified_sha_for_plan
 SOURCE = "gattomarcomix/FloppyC"
 HUB = "gattomarcomix/FloppyCert"
 FLEET = [HUB] + [HUB + "-" + c for c in "ABC"]
-DEST = os.getenv("FC_WORKER", HUB)
+DEST = os.getenv("FC_WORKER") or os.getenv("GITHUB_REPOSITORY")
+if DEST not in FLEET:
+    raise RuntimeError("FC008: missing or unknown instance identity")
+if os.getenv("GITHUB_REPOSITORY") and DEST != os.environ["GITHUB_REPOSITORY"]:
+    raise RuntimeError("FC008: instance identity does not match checkout repository")
 
 
 def owner(name):
