@@ -14,7 +14,9 @@ import urllib.request
 SOURCE = "gattomarcomix/FloppyC"
 HUB = "gattomarcomix/FloppyCert"
 FLEET = [HUB] + [HUB + "-" + c for c in "ABC"]
-DEST = os.getenv("FC_WORKER", HUB)
+DEST = os.getenv("FC_WORKER") or os.getenv("GITHUB_REPOSITORY")
+if DEST not in FLEET or (os.getenv("GITHUB_REPOSITORY") and DEST != os.environ["GITHUB_REPOSITORY"]):
+    raise RuntimeError("FC010: invalid instance identity")
 
 FAILURE_CONCLUSIONS = {
     "failure",
@@ -27,7 +29,7 @@ FAILURE_CONCLUSIONS = {
 
 RUN_RE_R3 = re.compile(r"^R3 SHA ([0-9a-f]{40})$")
 RUN_RE_SAN = re.compile(r"^SAN SHA ([0-9a-f]{40})$")
-RUN_RE_PERF = re.compile(r"^PERF SHA ([0-9a-f]{40})$")
+RUN_RE_PERF = re.compile(r"^(?:PERF SHA|Paired PERF request) ([0-9a-f]{40})$")
 
 WORKFLOWS = {
     "BUILD": ("floppyc-private-pilot.yml", RUN_RE_R3),
@@ -122,6 +124,7 @@ def format_notification(code, gate, sha, branch, details):
         f"branch: {branch}",
         f"sha: {sha}",
         f"run_id: {details.get('run_id')}",
+        f"run_attempt: {details.get('run_attempt', 1)}",
         f"conclusion: {details.get('conclusion')}",
         f"steps_available: {details.get('steps_available')}",
         f"logs_available: {details.get('logs_available')}",
@@ -140,12 +143,57 @@ def notify(token, body):
     api("POST", f"/repos/{DEST}/issues/1/comments", token, {"body": body})
 
 
+def notification_key(body):
+    fields = {}
+    lines = (body or "").splitlines()
+    if not lines or lines[0] not in {"WORKFLOW_FAIL", "RUNNER_FAIL", "CERT_TIMEOUT", "CERT_CANCELLED", "CERT_UNKNOWN_FAIL", "BUILD_FAIL", "SAN_FAIL", "PERF_FAIL"}:
+        return None
+    for line in lines[1:]:
+        if ":" in line:
+            k, v = line.split(":", 1)
+            fields[k.strip()] = v.strip()
+    gate = fields.get("gate") or lines[0].removesuffix("_FAIL")
+    sha = fields.get("sha", "")
+    rid = fields.get("run_id", "")
+    attempt = fields.get("run_attempt", "1")
+    if gate not in WORKFLOWS or not re.fullmatch(r"[0-9a-f]{40}", sha) or not rid.isdecimal() or not attempt.isdecimal():
+        return None
+    return gate, sha, int(rid), int(attempt)
+
+
+def notified_keys(token):
+    # Read the durable FC012 archive without the Contents API base64 size limit.
+    req = urllib.request.Request(
+        f"https://api.github.com/repos/{DEST}/contents/registry/comment_queue.json?ref=main",
+        headers={"Accept": "application/vnd.github.raw+json", "Authorization": "Bearer " + token,
+                 "X-GitHub-Api-Version": "2022-11-28", "User-Agent": "FloppyCert-FC010"})
+    with urllib.request.urlopen(req, timeout=30) as resp:
+        registry = json.load(resp)
+    archived = registry["archived"]
+    if not isinstance(archived, dict):
+        raise RuntimeError("FC010: malformed FC012 archive")
+    keys = {notification_key(entry.get("body", "")) for entry in archived.values()}
+    # Read live comments after the archive; no silent pagination truncation.
+    page = 1
+    while True:
+        comments = api("GET", f"/repos/{DEST}/issues/1/comments?per_page=100&page={page}", token)
+        if not isinstance(comments, list):
+            raise RuntimeError("FC010: malformed comment listing")
+        keys.update(notification_key(c.get("body", "")) for c in comments
+                    if c.get("user", {}).get("login") == "github-actions[bot]")
+        if len(comments) < 100:
+            break
+        page += 1
+    keys.discard(None)
+    return keys
+
+
 def scan_and_report(token, branches, already_notified=None):
     """Scan recent runs and emit a diagnostic for every non-success certification.
 
     Returns the number of notifications issued.
     """
-    already = already_notified or set()
+    already = set(already_notified or ()) | notified_keys(token)
     issued = 0
     sha_to_branch = {b["commit"]["sha"]: b["name"] for b in branches}
 
@@ -161,7 +209,10 @@ def scan_and_report(token, branches, already_notified=None):
                 continue
             sha = m.group(1)
             run_id = run.get("id")
-            key = (gate, sha, run_id)
+            attempt = run.get("run_attempt")
+            if type(run_id) is not int or type(attempt) is not int or attempt < 1:
+                raise RuntimeError("FC010: invalid run identity")
+            key = (gate, sha, run_id, attempt)
             if key in already:
                 continue
 
@@ -169,6 +220,7 @@ def scan_and_report(token, branches, already_notified=None):
             branch = sha_to_branch.get(sha, "unknown")
             # Still report even if branch is unknown or not a line/ branch
             code, details = classify_failure(run, token)
+            details["run_attempt"] = attempt
             body = format_notification(code, gate, sha, branch, details)
             try:
                 notify(token, body)
