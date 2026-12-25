@@ -6,7 +6,6 @@ automatically assigns ownership or publishes log lines.
 """
 import re
 
-MAX_BYTES = 2_000_000
 CATEGORIES = (
     ("COMPILER_ERROR", re.compile(r"(?m)^.{0,400}:(?:[0-9]+:)?[0-9]+: (?:fatal )?error: ")),
     ("LINKER_ERROR", re.compile(r"(?m)^(?:/usr/bin/ld:|collect2: error:|ld: error:)")),
@@ -15,15 +14,30 @@ CATEGORIES = (
 
 
 def classify(log, *, expected_sha, actual_sha):
+    import io
+    if not isinstance(log, str):
+        return {"status": "HOLD_INVALID_LOG", "category": None}
+    return classify_lines(io.StringIO(log), expected_sha=expected_sha, actual_sha=actual_sha)
+
+
+def classify_lines(lines, *, expected_sha, actual_sha):
+    """Classify a streamed log while preserving global category priority."""
     if not re.fullmatch(r"[0-9a-f]{40}", expected_sha):
         raise ValueError("BLOCKED_INVALID_EXPECTED_SHA")
     if actual_sha != expected_sha:
         return {"status": "HOLD_SHA_MISMATCH", "category": None}
-    if not isinstance(log, str) or len(log.encode("utf-8")) > MAX_BYTES:
-        return {"status": "HOLD_INVALID_LOG", "category": None}
-    if not log.strip():
+    found = set()
+    nonempty = False
+    for line in lines:
+        if not isinstance(line, str):
+            return {"status": "HOLD_INVALID_LOG", "category": None}
+        nonempty = nonempty or bool(line.strip())
+        for category, pattern in CATEGORIES:
+            if category not in found and pattern.search(line):
+                found.add(category)
+    if not nonempty:
         return {"status": "HOLD_MISSING_LOG", "category": None}
-    for category, pattern in CATEGORIES:
-        if pattern.search(log):
+    for category, _ in CATEGORIES:
+        if category in found:
             return {"status": "DIAGNOSTIC_FOUND", "category": category}
     return {"status": "HOLD_NO_VERIFIED_DIAGNOSTIC", "category": None}
