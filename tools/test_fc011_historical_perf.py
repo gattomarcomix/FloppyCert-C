@@ -1,7 +1,7 @@
 import hashlib
 import json
 import unittest
-from fc011_historical_perf import verify_perf_identity
+from fc011_historical_perf import verify_perf_identity, manifest_digest
 
 class HistoricalPerfTests(unittest.TestCase):
     def setUp(self):
@@ -42,6 +42,23 @@ class HistoricalPerfTests(unittest.TestCase):
     def test_missing_aa(self):
         self.gate["paired_perf"]["aa_control_required"] = False
         with self.assertRaises(ValueError): self.verify()
+
+
+    def test_manifest_exact_path(self):
+        path = "verification/perf/" + self.req["sha"] + "/run-123/GATE.json"
+        raw = ("a"*64 + "  " + path + "\n").encode()
+        self.assertEqual(manifest_digest(raw, self.req["sha"], 123), "a"*64)
+        with self.assertRaises(ValueError):
+            manifest_digest(raw, self.req["sha"], 124)
+        with self.assertRaises(ValueError):
+            manifest_digest(raw + raw, self.req["sha"], 123)
+
+    def test_manifest_rejects_malformed_and_traversal(self):
+        for raw in (b"bad", ("a"*64 + "  ../GATE.json\n").encode(),
+                    ("a"*64 + "  /GATE.json\n").encode()):
+            with self.subTest(raw=raw):
+                with self.assertRaises(ValueError):
+                    manifest_digest(raw, self.req["sha"], 123)
 
 if __name__ == "__main__":
     unittest.main()
