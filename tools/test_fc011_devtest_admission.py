@@ -23,6 +23,17 @@ class DevAdmissionTests(unittest.TestCase):
             result = subprocess.run(["bash","tools/fc011_devtest_admission.sh"], cwd=root, env=env, capture_output=True, text=True, timeout=15)
             return result.returncode, {n:(root/n).read_text() if (root/n).exists() else "" for n in ("output","env")}
 
+    def test_common_contract_outputs(self):
+        for selector in ("", "smoke", "build"):
+            outputs = []
+            for suffix in ("", "-A", "-B", "-C"):
+                rc, evidence = self.invoke(BASE + suffix, selector)
+                self.assertEqual(rc, 0)
+                self.assertIn("mode=LINEAR\n", evidence["output"])
+                self.assertIn("timeout=60\n", evidence["output"])
+                outputs.append(evidence)
+            self.assertTrue(all(item == outputs[0] for item in outputs))
+
     def test_common(self):
         for suffix in ("","-A","-B","-C"):
             node = BASE+suffix
