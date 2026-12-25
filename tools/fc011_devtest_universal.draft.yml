@@ -49,8 +49,11 @@ jobs:
       - name: Verify SHA and build
         if: inputs.test == '' || inputs.test == 'smoke' || inputs.test == 'build'
         working-directory: candidate
+        env:
+          SAN: '0'
         run: |
-          bash ../tools/fc011_devtest_standard.sh build
+          bash ../tools/fc011_devtest_a.sh build
+          cp "$RUNNER_TEMP/build.log" "$RUNNER_TEMP/interpreter-build.log"
       - name: Verify exact SHA and build selected configuration
         if: inputs.test == '1770_vm_cfg_proof_reuse' || inputs.test == '2358_vm_mono_wide_fibonacci' || inputs.test == '2387_expr_relational' || inputs.test == '2522_ini_get_bytecopy_source' || inputs.test == '2601_vm_recursive_profile' || inputs.test == 'abi_ffi_b009_repeat_gate' || inputs.test == 'fc013_aggregate_cells' || inputs.test == 'app110_linear_member_extent'
         working-directory: candidate
@@ -242,7 +245,7 @@ jobs:
         run: |
           python3 -c 'import json,os,sys; p=os.path.join(os.environ["RUNNER_TEMP"],"winapi-result.json"); d=json.load(open(p)); print(json.dumps(d,indent=2)); sys.exit(0 if d["overall_status"]=="PASS" else 1)'
       - name: Stage build and sanitized evidence
-        if: always() && (inputs.test == '1770_vm_cfg_proof_reuse' || inputs.test == '2358_vm_mono_wide_fibonacci' || inputs.test == '2387_expr_relational' || inputs.test == '2522_ini_get_bytecopy_source' || inputs.test == '2601_vm_recursive_profile' || inputs.test == 'abi_ffi_b009_repeat_gate' || inputs.test == 'fc013_aggregate_cells' || inputs.test == 'app110_linear_member_extent')
+        if: always() && (inputs.test == '' || inputs.test == 'smoke' || inputs.test == 'build' || inputs.test == '1770_vm_cfg_proof_reuse' || inputs.test == '2358_vm_mono_wide_fibonacci' || inputs.test == '2387_expr_relational' || inputs.test == '2522_ini_get_bytecopy_source' || inputs.test == '2601_vm_recursive_profile' || inputs.test == 'abi_ffi_b009_repeat_gate' || inputs.test == 'fc013_aggregate_cells' || inputs.test == 'app110_linear_member_extent')
         run: |
           mkdir -p "$RUNNER_TEMP/fc011-evidence"
           cp "$RUNNER_TEMP/build.log" "$RUNNER_TEMP/fc011-evidence/" 2>/dev/null || true
@@ -252,7 +255,7 @@ jobs:
           cp "$RUNNER_TEMP/result.json" "$RUNNER_TEMP/fc011-evidence/" 2>/dev/null || true
           cp "$RUNNER_TEMP/suite-status.txt" "$RUNNER_TEMP/fc011-evidence/" 2>/dev/null || true
       - uses: actions/upload-artifact@v4
-        if: always() && (inputs.test == '1770_vm_cfg_proof_reuse' || inputs.test == '2358_vm_mono_wide_fibonacci' || inputs.test == '2387_expr_relational' || inputs.test == '2522_ini_get_bytecopy_source' || inputs.test == '2601_vm_recursive_profile' || inputs.test == 'abi_ffi_b009_repeat_gate' || inputs.test == 'fc013_aggregate_cells' || inputs.test == 'app110_linear_member_extent')
+        if: always() && (inputs.test == '' || inputs.test == 'smoke' || inputs.test == 'build' || inputs.test == '1770_vm_cfg_proof_reuse' || inputs.test == '2358_vm_mono_wide_fibonacci' || inputs.test == '2387_expr_relational' || inputs.test == '2522_ini_get_bytecopy_source' || inputs.test == '2601_vm_recursive_profile' || inputs.test == 'abi_ffi_b009_repeat_gate' || inputs.test == 'fc013_aggregate_cells' || inputs.test == 'app110_linear_member_extent')
         with:
           name: 'fc011-${{ inputs.request_id }}'
           path: ${{ runner.temp }}/fc011-evidence/
