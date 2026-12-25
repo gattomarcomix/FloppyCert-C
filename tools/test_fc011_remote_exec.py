@@ -53,6 +53,13 @@ class FC011Test(unittest.TestCase):
         self.assertIn('BABYC_NO_MEMO=0', WORKFLOW_SRC)
         self.assertIn('2192-result.json', WORKFLOW_SRC)
 
+    def test_2192_matrix_continues_after_an_axis_failure(self):
+        block = WORKFLOW_SRC.split("Execute 2192 four-axis scope regression", 1)[1].split("Execute requested test", 1)[0]
+        self.assertIn("overall_rc=0", block)
+        self.assertIn('if [ "$rc" -ne 0 ]; then overall_rc=1; fi', block)
+        self.assertNotIn('if [ "$rc" -ne 0 ]; then exit "$rc"; fi', block)
+        self.assertIn('"overall_status":"PASS" if passed else "FAIL"', block)
+
 
 if __name__ == "__main__":
     unittest.main()
