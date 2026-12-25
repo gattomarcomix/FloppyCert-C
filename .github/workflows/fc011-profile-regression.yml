@@ -34,3 +34,16 @@ jobs:
           python3 -m unittest discover -s tools -p 'test_fc011_*.py' -v
           python3 -O -m unittest discover -s tools -p 'test_fc011_*.py' -v
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+      - name: Universal candidate legacy compatibility
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REF" = refs/heads/main
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          target=.github/workflows/fc011-devtest.yml
+          backup="$(mktemp)"
+          cp "$target" "$backup"
+          trap 'cp "$backup" "$target"; rm -f "$backup"' EXIT
+          cp tools/fc011_devtest_universal.draft.yml "$target"
+          python3 -m unittest discover -s tools -p 'test_fc011_*.py' -v
+          python3 -O -m unittest discover -s tools -p 'test_fc011_*.py' -v
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
