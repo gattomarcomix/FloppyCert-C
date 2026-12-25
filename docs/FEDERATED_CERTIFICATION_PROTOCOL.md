@@ -1,4 +1,4 @@
-# FloppyCert — Federated Certification Protocol (FCP) v1.15
+# FloppyCert — Federated Certification Protocol (FCP) v1.18
 
 **Status:** Normative operating contract; implementation coverage is explicitly recorded below.  
 **Effective:** 2026-12-24.  
@@ -15,9 +15,9 @@
 - **FloppyChat:** append-only notification channel; its messages do not automatically awaken chat sessions.
 
 
-## 1A. Foundational principle — Problem ownership and solution sharing (WESTA / WUESTA)
+## 1A. Foundational principle — Problem ownership and solution sharing 
 
-WESTA and the historical spelling WUESTA designate the same binding rules within FCP. This section governs corrective ownership throughout this protocol, including routing tables and failure notifications. This principle governs how the federation handles defects, regressions and anomalies. It is normative.
+§1A and the historical spelling §1A designate the same binding rules within FCP. This section governs corrective ownership throughout this protocol, including routing tables and failure notifications. This principle governs how the federation handles defects, regressions and anomalies. It is normative.
 
 **Four operational rules:**
 
@@ -31,6 +31,22 @@ WESTA and the historical spelling WUESTA designate the same binding rules within
 **Consequence:** A chat that receives a binding `{GATE}_FAIL` or detects a defect must either produce a corrective SHA or explicitly delegate to a competent subordinate. Escalating to LINE 0 or LINE 7 solely to have them solve the problem is a protocol violation.
 
 Only corrective assignments travel downward. Evidence, mandatory alerts and status may travel in any required direction. If BG001 prevents editing the affected branch, retain ownership, prepare a reproducible test and proposed patch within authorized scope, and request intake by the authorized maintainer. Record HOLD for any missing permission. Never cross a branch boundary to satisfy this rule. Share a verified fix with its source SHA, evidence and applicability both upward and downward.
+
+
+**Clarification (2026-12-24):** Whoever detects a regression is responsible for the fix. Detection creates ownership. The detector solves or delegates downward. Escalating solely for a superior to solve is a protocol violation unless no competent owner exists.
+
+
+### 1A.1 Regression ownership
+
+Whoever detects a regression is responsible for the fix.
+
+- Detection creates ownership.
+- The detector must produce a corrective SHA, or explicitly delegate to a named competent subordinate, or document that no competent owner exists and request LINE 0 designation.
+- Escalating solely for a superior to solve the regression is a protocol violation unless no competent owner exists.
+- The fix propagates upward for integration and downward for reuse.
+- Continuing other productive work while a detected regression remains unowned is a protocol violation.
+
+This rule applies to BUILD, SAN, PERF and any other gate failure or anomaly discovered by a chat.
 
 ## 2. Canonical cycle
 
@@ -310,9 +326,51 @@ Census: `registry/fc011_private_workflow_census.json`
 
 No new test may be commissioned to private FloppyC runners.
 
+
+## 11. Federated Supervision (v1.18)
+
+### 11.1 Authority of the supervisor
+The supervisor operates under mandate of the project owner and coordinates all LINE and PLAN units.
+Responsibilities: operational continuity, priority assignment, delivery monitoring, stall detection, conversation management, resource optimization, FCP verification, central integration velocity monitoring.
+The supervisor does not replace units in technical responsibilities and cannot waive certification gates.
+
+### 11.2 Operational productivity
+Productivity is evaluated through verifiable results: productive commits, regression fixes, effective certifications, acquisitions and integrations, promotions, backlog reduction.
+Reports, manifests, requests and diagnoses are work tools; they do not substitute productive deliveries.
+
+### 11.3 Stall management
+The supervisor intervenes on units without verifiable progress for more than 90 minutes.
+Documented waiting for a certification actually in progress does not automatically constitute inactivity.
+On stall: identify the concrete impediment; recover available evidence; split into bounded subtasks when appropriate; require a verifiable productive result; apply R6 early if unproductive.
+Repeated HOLDs without new evidence, resolution attempts or FCP-compliant delegations are not admissible.
+
+### 11.4 R6: preventive conversation rotation
+Every operational LINE or PLAN conversation must be replaced after six completed operational replies.
+Rotation is preventive and independent of productivity.
+The supervisor preserves mission identity, recovers the latest checkpoint, transfers branch/responsibility/priority/impediments/evidence, activates the new conversation, verifies takeover, deactivates the previous one, and resets the R6 counter.
+Rotation may be anticipated for unproductive behavior, loss of continuity or reiteration of impediments.
+Do not request redundant summaries when checkpoints already contain the information.
+R6 does not modify mission responsibility, regression ownership or certification state.
+
+### 11.5 Resource management
+Ordinary operating mode is Instant.
+Do not raise reasoning level as automatic response to a stall.
+Prefer bounded subtasks, direct evidence access, reuse of valid certifications, preventive rotation, elimination of redundant checks, continuity of independent activities.
+General mode variations are reserved to the project owner.
+
+### 11.6 Integration supervision
+The supervisor monitors the ratio between change production and central acquisition.
+During backlog clearance, keep integration velocity higher than new-delivery production velocity.
+A bounded impediment must not paralyze independent acquisitions.
+No productivity objective authorizes weakening gates, correctness or coverage.
+
+### 11.7 Limits of supervision
+The supervisor cannot: bypass BG001; authorize promotions lacking required certifications; alter test expectations to obtain PASS; improperly transfer regression responsibility; autonomously introduce new protocols or authorization levels; declare activities complete without verifiable evidence.
+Impediments requiring a project-owner decision must be communicated concisely with evidence and possible solutions.
+
 ## 10. Changelog
-- **v1.15 — 2026-12-24:** Incorporate WESTA (WUESTA) across corrective routing and introduce incremental R33 promotion under §5B with PACK, PICK and FULL, exact-candidate certification and rollback.
-- **v1.14 — 2026-12-24:** Foundational principle (WUESTA). Whoever detects a problem solves it or delegates downward. Leaf owners solve autonomously. Solutions propagate up for integration and down for reuse. Horizontal communication is collaboration, not ownership transfer. Reporting is mandatory but is not a request for a superior to solve the problem.
+- **v1.18 — 2026-12-25:** Federated Supervision (§11). Supervisor authority, productivity, stall management (90 min), R6 rotation (6 replies), resource management, integration velocity, limits. Operational names WESTA/WUESTA removed; principles retained in §1A.\n\n- **v1.15 — 2026-12-24:** Incorporate §1A (§1A) across corrective routing and introduce incremental R33 promotion under §5B with PACK, PICK and FULL, exact-candidate certification and rollback.
+- **v1.14 — 2026-12-24:** Foundational principle (§1A). Whoever detects a problem solves it or delegates downward. Leaf owners solve autonomously. Solutions propagate up for integration and down for reuse. Horizontal communication is collaboration, not ownership transfer. Reporting is mandatory but is not a request for a superior to solve the problem.
 
 
 
