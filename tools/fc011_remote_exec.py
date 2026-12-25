@@ -48,8 +48,8 @@ def load_selectors():
     values = data["dev_test_selectors"]
     if not isinstance(values, list) or any(not isinstance(v, str) for v in values) or len(values) != len(set(values)):
         raise RuntimeError("FC011 invalid selector configuration")
-    mode = data["cert_dispatch_mode"]
-    if mode not in ("owner_poll", "direct_gates"):
+    mode = data.get("cert_dispatch_mode", "direct_gates")
+    if mode != "direct_gates":
         raise RuntimeError("FC011 invalid dispatch mode")
     source_policy = data["dev_source_policy"]
     if source_policy not in ("historical_commit", "branch_head"):
@@ -176,9 +176,6 @@ def reconcile(r):
 
 def dispatch(r):
     if r["service"] == "CERT":
-        if CERT_DISPATCH_MODE == "owner_poll":
-            return api("POST", root + "/issues/1/comments", os.environ["FC008_OWNER_TOKEN"],
-                       {"body": "/fc008 poll"})
         if os.getenv("FC008_OWNER_APPROVED") != "true":
             raise RuntimeError("FC011 owner approval required")
         accepted = {}
@@ -248,10 +245,8 @@ def process():
         elif r.get("dispatched_at"):
             r.pop("hold_reason", None)
             reconcile(r)
-        elif cert and CERT_DISPATCH_MODE == "direct_gates" and os.getenv("FC008_OWNER_APPROVED") != "true":
+        elif cert and os.getenv("FC008_OWNER_APPROVED") != "true":
             r["hold_reason"] = "owner_poll_required"
-        elif cert and CERT_DISPATCH_MODE == "owner_poll" and not os.getenv("FC008_OWNER_TOKEN"):
-            r["hold_reason"] = "owner_token_required"
         elif r.get("run_id") or r["state"] in ("RUNNING", "DISPATCHED_UNCONFIRMED"):
             r["hold_reason"] = "missing_dispatch_time"
         elif not r.get("branch") or r.get("repository") != SOURCE:
@@ -267,7 +262,7 @@ def process():
             if not valid_source:
                 r["hold_reason"] = "source_head_mismatch"
             else:
-                if cert and CERT_DISPATCH_MODE == "direct_gates":
+                if cert:
                     existing = existing_cert_runs(r)
                     if existing:
                         r.update(hold_reason="existing_cert_runs_require_acquisition", existing_gate_runs=existing)
@@ -284,8 +279,6 @@ def process():
                     r.pop("dispatched_at")
                     r.update(classification="REJECTED", last_error=status,
                              last_error_body=(response.get("_body", "") or "")[:1000])
-                elif cert and response.get("body") == "/fc008 poll":
-                    r["comment_id"] = response["id"]
                 elif status == 204:
                     r["classification"] = "DISPATCH_ACCEPTED"
                     if cert:
