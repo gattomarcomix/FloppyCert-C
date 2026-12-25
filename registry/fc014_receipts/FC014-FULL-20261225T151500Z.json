@@ -1,0 +1,18 @@
+{
+  "branch": "line/0-bo143-selective-pick-20261225",
+  "evidence": {
+    "available_artifacts": [],
+    "cell_result": "failure",
+    "event": "issue_comment",
+    "infrastructure_sha": "c5e0aa944f54169a5a46185aa9f7c92415010773",
+    "repository": "gattomarcomix/FloppyCert-C",
+    "run_attempt": 1,
+    "run_id": 51805549651
+  },
+  "gate": "FULL",
+  "request_id": "FC014-FULL-20261225T151500Z",
+  "requester": "LINE-0",
+  "schema": "fc014-gate-receipt/v1",
+  "sha": "c0d259481a07a5d46932b97e8e3fc03af31366e1",
+  "state": "FAIL"
+}
