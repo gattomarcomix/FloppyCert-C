@@ -1,0 +1,68 @@
+{
+  "schema_version": 1,
+  "authority_repository": "gattomarcomix/FloppyCert",
+  "authority_commit": "b7e962bdb6c0c6bcfbdc0e110c4bb0d69a6721bf",
+  "authority_blob": "3962eabd5f9e0b57d93f6484faeafef6c5a23395",
+  "registry": {
+    "schema_version": 1,
+    "generation": 3,
+    "updated_at": "2026-12-22T22:42:00Z",
+    "plans": {
+      "001.A": {
+        "branch": "plan/001-a-linear",
+        "candidate_sha": "3df856c5",
+        "qualified_sha": "3df856c5",
+        "r3": "PASS",
+        "san": "UNKNOWN",
+        "perf": "UNKNOWN",
+        "qualification": "QUALIFIED",
+        "note": "Override obsolete f903f6ab; set by LINE 0 certified baseline"
+      },
+      "001.B": {
+        "branch": "plan/001-b-jsonb100",
+        "candidate_sha": null,
+        "qualified_sha": null,
+        "r3": "UNKNOWN",
+        "san": "UNKNOWN",
+        "perf": "UNKNOWN",
+        "qualification": "HOLD"
+      },
+      "001.C": {
+        "branch": "plan/001-c",
+        "candidate_sha": null,
+        "qualified_sha": null,
+        "r3": "UNKNOWN",
+        "san": "UNKNOWN",
+        "perf": "UNKNOWN",
+        "qualification": "HOLD"
+      },
+      "001.D": {
+        "branch": "plan/001-d",
+        "candidate_sha": null,
+        "qualified_sha": null,
+        "r3": "UNKNOWN",
+        "san": "UNKNOWN",
+        "perf": "UNKNOWN",
+        "qualification": "HOLD"
+      }
+    },
+    "line_alignment_policy": {
+      "1": {
+        "mode": "INCREMENTAL",
+        "acquire_when_qualified": [
+          "001.A",
+          "001.B"
+        ],
+        "core_development_requires": [
+          "001.A"
+        ],
+        "integration_promotion_requires": [
+          "001.A",
+          "001.B"
+        ],
+        "all_applicable_gates_required": true,
+        "directive_commit": "22dece60ab003b37c9e1fda0c80396c592770322"
+      }
+    }
+  }
+}
