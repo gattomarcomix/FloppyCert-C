@@ -1,4 +1,4 @@
-# FloppyCert — Federated Certification Protocol (FCP) v1.20
+# FloppyCert — Federated Certification Protocol (FCP) v1.21
 
 **Status:** Normative operating contract; implementation coverage is explicitly recorded below.  
 **Effective:** 2026-12-25.  
@@ -454,5 +454,17 @@ Normative for FloppyCert, FloppyCert-A, FloppyCert-B and FloppyCert-C infrastruc
 - Exit 0 means baseline match only; exit 1 means drift; exit 2 means operational or policy error. Neither baseline match nor an audit error is a product gate receipt. Do not report alignment complete on exit 1 or 2.
 - Under §1A the detector owns reconciliation or delegates to a competent subordinate. Preserve intentional group specialization. Do not refresh a baseline merely to hide drift; record the reason, exact changes and review authority before accepting a variant.
 - Audit is read-only and does not dispatch workflows, FC008, DEV_TEST or CERT. PUBLIC_CI_BOUNDARY restrictions remain unchanged.
-- Implementation status: policy and auditor delivered; offline regression fixtures delivered but execution not yet verified. Automatic poller integration is pending. Until verified, use explicit read-only audits; do not claim automatic enforcement.
+- Implementation status: policy and auditor delivered; offline regression fixtures delivered but execution not yet verified. All four pollers now invoke the auditor independently; runtime verification and distributed deduplication remain pending. Until verified, use explicit read-only audits; do not claim automatic enforcement.
+
+## 16. Node functional equivalence and potential autonomy (v1.21)
+
+Normative permanent architectural constraint, applicable to every FloppyCert node, including the historical hub.
+
+- Every node MUST provide the same infrastructure capabilities and certification semantics. Shared implementation and regression suites MUST be identical; node identity, routing, schedules, credentials and authorized scope belong in configuration or operational data.
+- No node or chat, including LINE 0, may be an indispensable runtime dependency of another node. Each node MUST be capable of independent operation within its authorized scope, subject to availability of required external services and evidence.
+- Coordination MUST tolerate loss of any peer. Shared state must not require availability of a designated peer process or its exclusive repository. Distributed leases, if used, must have atomic acquisition, expiry and stale-owner protection. Loss of coordination must not authorize duplicate unsafe writes or fabricated evidence.
+- Functional equivalence does not confer promotion authority, expand branch permissions or waive BG001, gate applicability, exact-SHA evidence or PUBLIC_CI_BOUNDARY. LINE 0 retains its normative promotion authority.
+- Existing implementation variants are migration debt until classified. Move identity and routing differences into configuration; reconcile semantic differences against FCP and verify equivalent behavior. Do not erase legitimate scope or historical evidence.
+- Acceptance requires offline regression evidence for equivalent capabilities, peer outage and recovery, and safe handling of unavailable coordination. A matching inventory alone is insufficient.
+- Current implementation status: independent audit invocation delivered; distributed coordination, variant reconciliation and runtime acceptance remain pending.
 
