@@ -1,5 +1,7 @@
 """FC-001 regression tests. No network or credentials required."""
 import os
+import base64
+import json
 import unittest
 from unittest.mock import patch
 
@@ -55,6 +57,8 @@ class PollerTest(unittest.TestCase):
             if method == "POST":
                 posts.append((url, body))
                 return {}
+            if "/contents/registry/fc011_requests.json?ref=main" in url:
+                return {"content": base64.b64encode(json.dumps({"requests": []}).encode()).decode()}
             if "/attempts/1/jobs" in url:
                 return dict(total_count=1, jobs=[JOB])
             return live
