@@ -213,7 +213,8 @@ def process():
             status = response.get("_status", 0)
             if status in (400, 401, 403, 404, 422):
                 r.pop("dispatched_at")
-                r.update(classification="REJECTED", last_error=status)
+                r.update(classification="REJECTED", last_error=status,
+                         last_error_body=(response.get("_body", "") or "")[:1000])
             elif cert and response.get("body") == "/fc008 poll":
                 r["comment_id"] = response["id"]
             elif not cert and status == 204:
