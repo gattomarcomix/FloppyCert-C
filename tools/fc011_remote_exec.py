@@ -105,7 +105,11 @@ def write(path, data, version):
         if head["name"] != "main":
             raise RuntimeError("BG001")
         for file in ("tools/fc011_remote_exec.py", ".github/workflows/fc011-devtest.yml", SELECTOR_CONFIG,
-                     "tools/fc_cert_admission.py", "tools/fc011_profiles.py", PROFILE_CONFIG):
+                     "tools/fc_cert_admission.py", "tools/fc011_profiles.py", PROFILE_CONFIG,
+                     "tools/fc011_devtest_admission.sh", "tools/fc011_devtest_contract.py",
+                     "tools/fc011_devtest_a.sh", "tools/fc011_devtest_winapi.sh",
+                     "tools/fc011_devtest_2192.sh", "tools/fc011_devtest_c_basic.sh",
+                     "tools/fc011_devtest_d024.sh"):
             item = checked(api("GET", root + "/contents/" + file + "?ref=" + head["commit"]["sha"], token))
             with open(file, "rb") as f:
                 if base64.b64decode(item["content"]) != f.read():
