@@ -710,7 +710,7 @@
       "sha": "a4d40a40dfbcf08e37122c7ccba8742f231b16c1",
       "service": "DEV_TEST",
       "test": "2192_ffi_callback_int_native",
-      "state": "PENDING",
+      "state": "FAIL",
       "created_at": "2026-12-25T09:18:00Z",
       "authorized_manifest": "inbox/LINE-0/20261225T081700Z-SUPERVISOR-receipts-and-selectors.md",
       "execution": {
@@ -748,8 +748,22 @@
         "2192-result.json"
       ],
       "note": "Intake only. Selector already active. Require owner event before dispatch; no CERT authorization inferred.",
-      "classification": "DISPATCH_ACCEPTED",
-      "dispatched_at": "2026-12-25T08:46:39Z"
+      "classification": "RECEIPT_VERIFIED",
+      "dispatched_at": "2026-12-25T08:46:39Z",
+      "worker_workflow_sha": "488833f40b61371e6c31e3ccc73f979c4325cd0d",
+      "run_id": 51757690155,
+      "evidence": [
+        {
+          "gate": "DEV_TEST",
+          "run_id": 51757690155,
+          "url": "https://github.com/gattomarcomix/FloppyCert-C/actions/runs/51757690155",
+          "attempt": 1,
+          "status": "completed",
+          "conclusion": "failure",
+          "revision": "dd9d4745ea789c90572d5e460d838c404eefdae7",
+          "worker_workflow_sha": "488833f40b61371e6c31e3ccc73f979c4325cd0d"
+        }
+      ]
     }
   ]
 }
