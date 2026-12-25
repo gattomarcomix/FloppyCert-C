@@ -62,7 +62,7 @@ class CellEvidenceTests(unittest.TestCase):
                  "returncode": -11, "matched": False, "timed_out": False},
                 {"test": "two", "mode": "LINEAR", "accel": "0", "stderr": "",
                  "returncode": 0, "matched": True, "timed_out": False},
-                {"test": "three", "mode": "LINEAR", "accel": "0", "stderr": "",
+                {"test": "three", "mode": "LINEAR", "accel": "0", "stderr": None,
                  "returncode": -1, "matched": False, "timed_out": True},
             ]
             (cell / "cases.jsonl").write_text("".join(json.dumps(row) + "\n" for row in rows))
