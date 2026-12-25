@@ -539,7 +539,7 @@
       "sha": "f51b1d53f32964e2f04590aa5dfb852bfb8cbe3e",
       "service": "DEV_TEST",
       "test": "D024_DIAGNOSTIC_RUNNER",
-      "state": "PENDING",
+      "state": "FAIL",
       "execution": {
         "tests": [
           "D024_DIAGNOSTIC_RUNNER"
@@ -548,8 +548,22 @@
         "expected": "four unittest tests PASS"
       },
       "authorized_manifest": "outbox/PLAN-001-D/20261225T054200Z-TURN-022.json",
-      "classification": "DISPATCH_ACCEPTED",
-      "dispatched_at": "2026-12-25T07:45:07Z"
+      "classification": "RECEIPT_VERIFIED",
+      "dispatched_at": "2026-12-25T07:45:07Z",
+      "worker_workflow_sha": "530ef35b75491cda9a8e0a883f5747617fc36f2f",
+      "run_id": 51749712642,
+      "evidence": [
+        {
+          "gate": "DEV_TEST",
+          "run_id": 51749712642,
+          "url": "https://github.com/gattomarcomix/FloppyCert-C/actions/runs/51749712642",
+          "attempt": 1,
+          "status": "completed",
+          "conclusion": "failure",
+          "revision": "efb17d62342b8fb8eeba2cb137aca497fd4ad389",
+          "worker_workflow_sha": "530ef35b75491cda9a8e0a883f5747617fc36f2f"
+        }
+      ]
     },
     {
       "id": "PLAN-002-C-2192-ATOMIC-D024-DEVTEST",
