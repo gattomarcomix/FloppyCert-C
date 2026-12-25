@@ -63,10 +63,33 @@ def inspect(run_id, sha, token, get=request, download=None):
             or run.get("event") not in ("workflow_dispatch", "repository_dispatch")
             or (run.get("repository") or {}).get("full_name") != REPO):
         return {"run_id": run_id, "sha": sha, "status": "HOLD_RUN_IDENTITY"}
-    data = json.loads(get(base + "/artifacts?per_page=100", token))
-    matches = [a for a in data.get("artifacts", [])
-               if a.get("name") == NAME and not a.get("expired")]
-    if len(matches) != 1 or data.get("total_count", 0) > 100:
+    matches = []
+    seen = set()
+    page = 1
+    while True:
+        suffix = "/artifacts?per_page=100" + (f"&page={page}" if page > 1 else "")
+        data = json.loads(get(base + suffix, token))
+        items = data.get("artifacts")
+        count = data.get("total_count")
+        if not isinstance(items, list) or type(count) is not int or count < 0:
+            return {"run_id": run_id, "sha": sha, "status": "HOLD_ARTIFACT_IDENTITY"}
+        if page == 1:
+            expected_count = count
+        if count != expected_count:
+            return {"run_id": run_id, "sha": sha, "status": "HOLD_ARTIFACT_IDENTITY"}
+        for item in items:
+            aid = item.get("id")
+            if type(aid) is not int or aid <= 0 or aid in seen:
+                return {"run_id": run_id, "sha": sha, "status": "HOLD_ARTIFACT_IDENTITY"}
+            seen.add(aid)
+            if item.get("name") == NAME and not item.get("expired"):
+                matches.append(item)
+        if len(seen) == expected_count:
+            break
+        if len(seen) > expected_count or len(items) != 100:
+            return {"run_id": run_id, "sha": sha, "status": "HOLD_ARTIFACT_IDENTITY"}
+        page += 1
+    if len(matches) != 1:
         return {"run_id": run_id, "sha": sha, "status": "HOLD_ARTIFACT_IDENTITY"}
     artifact = matches[0]
     size = artifact.get("size_in_bytes")
