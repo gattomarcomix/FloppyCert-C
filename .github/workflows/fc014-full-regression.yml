@@ -24,31 +24,26 @@ jobs:
         with:
           path: cert
           persist-credentials: false
-      - uses: actions/checkout@v5
-        with:
-          repository: gattomarcomix/FloppyChat
-          ref: main
-          path: chat
-          persist-credentials: false
       - id: request
-        name: Resolve exact FC014 request from FloppyChat inbox
+        name: Resolve exact FC014 request mirrored from FloppyChat inbox
         run: |
           set -euo pipefail
           python3 - <<'PY'
           import json, os, re
           from pathlib import Path
-          p = Path("chat/inbox/LINE-0/20261225T023700Z-FC014-FULL-COMMISSION.json")
-          r = json.loads(p.read_text())
+          doc = json.loads(Path("cert/registry/fc014_requests.json").read_text())
+          matches = [x for x in doc["requests"] if x.get("request_id") == "FC014-FULL-20261225T023700Z"]
+          assert len(matches) == 1
+          r = matches[0]
           assert r["schema"] == "fc014-full-request/v1"
           assert r["gate"] == "FULL" and r["validator"] == "FC013"
           assert r["source_repository"] == "gattomarcomix/FloppyC"
           assert re.fullmatch(r"[0-9a-f]{40}", r["source_sha"])
-          assert r["request_id"] == "FC014-FULL-20261225T023700Z"
           assert not Path("cert/registry/fc014_receipts/" + r["request_id"] + ".json").exists()
           with open(os.environ["GITHUB_OUTPUT"], "a") as out:
               for k, v in (("source_sha",r["source_sha"]),("request_id",r["request_id"]),
                            ("requester",r["requester"]),("source_branch",r["source_branch"])):
-                  out.write(f"{k}={v}\n")
+                  out.write(f"{k}={v}\\n")
           PY
   contract:
     needs: resolve-request
