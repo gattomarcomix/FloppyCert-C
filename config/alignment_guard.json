@@ -63,6 +63,7 @@
     "tools/test_fc014_aggregate.py",
     "tools/test_fc014_cell_evidence.py",
     "tools/test_fc014_workflow_contract.py",
+    "tools/test_fc_alignment_guard.py",
     "tools/test_federated_poller.py",
     "tools/test_ihr_purge_recovery.py"
   ],
