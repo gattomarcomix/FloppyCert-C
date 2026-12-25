@@ -1,7 +1,7 @@
 import hashlib
 import json
 import unittest
-from fc011_historical_perf import verify_perf_identity, manifest_digest, verify_publication_identity
+from fc011_historical_perf import verify_perf_identity, manifest_digest, verify_publication_identity, acquire_publication_files
 
 class HistoricalPerfTests(unittest.TestCase):
     def setUp(self):
@@ -92,6 +92,33 @@ class HistoricalPerfTests(unittest.TestCase):
             with self.subTest(kind=kind):
                 with self.assertRaises(ValueError):
                     verify_publication_identity(commit, self.repo, self.req["sha"], run)
+
+
+    def test_acquire_pinned_files(self):
+        commit = self.publication()
+        prefix = "verification/perf/" + self.req["sha"] + "/run-123/"
+        names = ("GATE.json", "metadata.json", "parent.json", "candidate.json",
+                 "aa.json", "perf-report.json", "perf-deltas.csv")
+        blobs = {prefix + name: name.encode() for name in names}
+        blobs[prefix + "CHANGED_FILES_SHA256.txt"] = "".join(
+            hashlib.sha256(raw).hexdigest() + "  " + path + "\n"
+            for path, raw in blobs.items()).encode()
+        calls = []
+        def fetch(repo, revision, path):
+            self.assertEqual(repo, self.repo)
+            self.assertEqual(revision, commit["sha"])
+            calls.append(path)
+            return blobs[path]
+        identity, files = acquire_publication_files(commit, self.repo, self.req["sha"], 123, fetch)
+        self.assertEqual(set(files), set(names))
+        self.assertEqual(len(calls), 8)
+        self.assertEqual(identity["publication_sha"], commit["sha"])
+        blobs[prefix + "aa.json"] = b"tampered"
+        with self.assertRaises(ValueError):
+            acquire_publication_files(commit, self.repo, self.req["sha"], 123, fetch)
+        del blobs[prefix + "aa.json"]
+        with self.assertRaises(KeyError):
+            acquire_publication_files(commit, self.repo, self.req["sha"], 123, fetch)
 
 if __name__ == "__main__":
     unittest.main()
