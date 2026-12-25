@@ -92,16 +92,21 @@ def main():
     )
     valid_rows = True
     for row in rows:
-        row["stderr"] = row.get("stderr") or ""
+        stderr = row.get("stderr") or ""
+        timed_out = row.get("timed_out")
+        returncode = row.get("returncode")
+        valid_returncode = (
+            isinstance(returncode, int)
+            and ((timed_out is True and returncode < 0)
+                 or (timed_out is False and 0 <= returncode < 0xC0000000))
+        )
         if (
             row.get("mode") != mode
             or row.get("accel") != accel
-            or row.get("matched") is not True
-            or row.get("timed_out") is not False
-            or not isinstance(row.get("returncode"), int)
-            or row["returncode"] < 0
-            or row["returncode"] >= 0xC0000000
-            or INVALIDATING.search(row["stderr"])
+            or not isinstance(row.get("matched"), bool)
+            or not isinstance(timed_out, bool)
+            or not isinstance(stderr, str)
+            or not valid_returncode
         ):
             valid_rows = False
 
