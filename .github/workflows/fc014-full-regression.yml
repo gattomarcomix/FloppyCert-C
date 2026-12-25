@@ -17,7 +17,7 @@ jobs:
   linear-off:
     name: J1 LINEAR OFF
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v5
         with:
@@ -30,23 +30,44 @@ jobs:
         run: |
           set -euo pipefail
           test "$(git -C work rev-parse HEAD)" = "${{ inputs.source_sha }}"
-      - name: Build
+      - name: Build and run suite
+        id: suite
         run: |
           set -euo pipefail
           cd work
+          # Build
           if [[ -f Makefile ]]; then
-            make -j$(nproc) || { echo "BUILD_FAIL"; exit 1; }
+            make -j$(nproc)
           elif [[ -f CMakeLists.txt ]]; then
-            mkdir -p build && cd build && cmake .. && make -j$(nproc) || { echo "BUILD_FAIL"; exit 1; }
+            mkdir -p build && cd build && cmake .. && make -j$(nproc) && cd ..
           else
             echo "NO_BUILD_SYSTEM"
             exit 1
           fi
+          # Find and run suite — fail if none
+          SUITE=""
+          for candidate in tools/run_suite.py tools/run_suite_configured.py verification/run_all.sh run_tests.sh; do
+            if [[ -f "$candidate" ]]; then
+              SUITE="$candidate"
+              break
+            fi
+          done
+          if [[ -z "$SUITE" ]]; then
+            echo "NO_SUITE_FOUND"
+            exit 1
+          fi
+          echo "RUNNING_SUITE=$SUITE config=linear-off"
+          if [[ "$SUITE" == *.py ]]; then
+            python3 "$SUITE" --executor linear --accel off || exit 1
+          else
+            bash "$SUITE" || exit 1
+          fi
+          echo "SUITE_PASS"
       - name: Record
         if: success()
         run: |
           mkdir -p evidence
-          echo '{"config":"linear-off","status":"BUILT","sha":"${{ inputs.source_sha }}","request_id":"${{ inputs.request_id }}"}' > evidence/j1.json
+          echo '{"config":"linear-off","status":"SUITE_PASS","sha":"${{ inputs.source_sha }}","request_id":"${{ inputs.request_id }}"}' > evidence/j1.json
       - uses: actions/upload-artifact@v4
         if: success()
         with:
@@ -56,7 +77,7 @@ jobs:
   linear-on:
     name: J2 LINEAR ON
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v5
         with:
@@ -66,19 +87,22 @@ jobs:
           path: work
           persist-credentials: false
       - name: Verify SHA
-        run: |
-          set -euo pipefail
-          test "$(git -C work rev-parse HEAD)" = "${{ inputs.source_sha }}"
-      - name: Build
+        run: test "$(git -C work rev-parse HEAD)" = "${{ inputs.source_sha }}"
+      - name: Build and run suite
         run: |
           set -euo pipefail
           cd work
-          if [[ -f Makefile ]]; then make -j$(nproc); elif [[ -f CMakeLists.txt ]]; then mkdir -p build && cd build && cmake .. && make -j$(nproc); else echo "NO_BUILD_SYSTEM"; exit 1; fi
+          if [[ -f Makefile ]]; then make -j$(nproc); elif [[ -f CMakeLists.txt ]]; then mkdir -p build && cd build && cmake .. && make -j$(nproc) && cd ..; else echo "NO_BUILD_SYSTEM"; exit 1; fi
+          SUITE=""
+          for c in tools/run_suite.py tools/run_suite_configured.py verification/run_all.sh run_tests.sh; do [[ -f "$c" ]] && SUITE="$c" && break; done
+          [[ -z "$SUITE" ]] && echo "NO_SUITE_FOUND" && exit 1
+          echo "RUNNING_SUITE=$SUITE config=linear-on"
+          if [[ "$SUITE" == *.py ]]; then python3 "$SUITE" --executor linear --accel on; else bash "$SUITE"; fi
       - name: Record
         if: success()
         run: |
           mkdir -p evidence
-          echo '{"config":"linear-on","status":"BUILT","sha":"${{ inputs.source_sha }}","request_id":"${{ inputs.request_id }}"}' > evidence/j2.json
+          echo '{"config":"linear-on","status":"SUITE_PASS","sha":"${{ inputs.source_sha }}","request_id":"${{ inputs.request_id }}"}' > evidence/j2.json
       - uses: actions/upload-artifact@v4
         if: success()
         with:
@@ -88,7 +112,7 @@ jobs:
   bytecode-off:
     name: J3 BYTECODE OFF
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v5
         with:
@@ -98,19 +122,22 @@ jobs:
           path: work
           persist-credentials: false
       - name: Verify SHA
-        run: |
-          set -euo pipefail
-          test "$(git -C work rev-parse HEAD)" = "${{ inputs.source_sha }}"
-      - name: Build
+        run: test "$(git -C work rev-parse HEAD)" = "${{ inputs.source_sha }}"
+      - name: Build and run suite
         run: |
           set -euo pipefail
           cd work
-          if [[ -f Makefile ]]; then make -j$(nproc); elif [[ -f CMakeLists.txt ]]; then mkdir -p build && cd build && cmake .. && make -j$(nproc); else echo "NO_BUILD_SYSTEM"; exit 1; fi
+          if [[ -f Makefile ]]; then make -j$(nproc); elif [[ -f CMakeLists.txt ]]; then mkdir -p build && cd build && cmake .. && make -j$(nproc) && cd ..; else echo "NO_BUILD_SYSTEM"; exit 1; fi
+          SUITE=""
+          for c in tools/run_suite.py tools/run_suite_configured.py verification/run_all.sh run_tests.sh; do [[ -f "$c" ]] && SUITE="$c" && break; done
+          [[ -z "$SUITE" ]] && echo "NO_SUITE_FOUND" && exit 1
+          echo "RUNNING_SUITE=$SUITE config=bytecode-off"
+          if [[ "$SUITE" == *.py ]]; then python3 "$SUITE" --executor bytecode --accel off; else bash "$SUITE"; fi
       - name: Record
         if: success()
         run: |
           mkdir -p evidence
-          echo '{"config":"bytecode-off","status":"BUILT","sha":"${{ inputs.source_sha }}","request_id":"${{ inputs.request_id }}"}' > evidence/j3.json
+          echo '{"config":"bytecode-off","status":"SUITE_PASS","sha":"${{ inputs.source_sha }}","request_id":"${{ inputs.request_id }}"}' > evidence/j3.json
       - uses: actions/upload-artifact@v4
         if: success()
         with:
@@ -120,7 +147,7 @@ jobs:
   bytecode-on:
     name: J4 BYTECODE ON
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v5
         with:
@@ -130,19 +157,22 @@ jobs:
           path: work
           persist-credentials: false
       - name: Verify SHA
-        run: |
-          set -euo pipefail
-          test "$(git -C work rev-parse HEAD)" = "${{ inputs.source_sha }}"
-      - name: Build
+        run: test "$(git -C work rev-parse HEAD)" = "${{ inputs.source_sha }}"
+      - name: Build and run suite
         run: |
           set -euo pipefail
           cd work
-          if [[ -f Makefile ]]; then make -j$(nproc); elif [[ -f CMakeLists.txt ]]; then mkdir -p build && cd build && cmake .. && make -j$(nproc); else echo "NO_BUILD_SYSTEM"; exit 1; fi
+          if [[ -f Makefile ]]; then make -j$(nproc); elif [[ -f CMakeLists.txt ]]; then mkdir -p build && cd build && cmake .. && make -j$(nproc) && cd ..; else echo "NO_BUILD_SYSTEM"; exit 1; fi
+          SUITE=""
+          for c in tools/run_suite.py tools/run_suite_configured.py verification/run_all.sh run_tests.sh; do [[ -f "$c" ]] && SUITE="$c" && break; done
+          [[ -z "$SUITE" ]] && echo "NO_SUITE_FOUND" && exit 1
+          echo "RUNNING_SUITE=$SUITE config=bytecode-on"
+          if [[ "$SUITE" == *.py ]]; then python3 "$SUITE" --executor bytecode --accel on; else bash "$SUITE"; fi
       - name: Record
         if: success()
         run: |
           mkdir -p evidence
-          echo '{"config":"bytecode-on","status":"BUILT","sha":"${{ inputs.source_sha }}","request_id":"${{ inputs.request_id }}"}' > evidence/j4.json
+          echo '{"config":"bytecode-on","status":"SUITE_PASS","sha":"${{ inputs.source_sha }}","request_id":"${{ inputs.request_id }}"}' > evidence/j4.json
       - uses: actions/upload-artifact@v4
         if: success()
         with:
@@ -166,32 +196,19 @@ jobs:
         run: |
           set -euo pipefail
           REQ="${{ inputs.request_id }}"
-          missing=0
-          fail=0
+          ok=0
           for j in j1 j2 j3 j4; do
             f=$(ls artifacts/fc014-$j-$REQ/*.json 2>/dev/null | head -1 || true)
-            if [[ -z "$f" ]]; then
-              echo "MISSING $j"
-              missing=1
-            else
-              status=$(python3 -c "import json; print(json.load(open('$f')).get('status',''))")
-              echo "$j status=$status"
-              if [[ "$status" != "BUILT" && "$status" != "PASS" ]]; then
-                fail=1
-              fi
-            fi
+            if [[ -z "$f" ]]; then echo "MISSING $j"; exit 1; fi
+            st=$(python3 -c "import json; print(json.load(open('$f')).get('status',''))")
+            echo "$j=$st"
+            [[ "$st" == "SUITE_PASS" ]] || exit 1
+            ok=$((ok+1))
           done
-          if [[ $missing -eq 1 || $fail -eq 1 ]]; then
-            echo "FC014_FAIL"
-            echo "FAIL" > /tmp/fc014_status
-            exit 1
-          fi
+          [[ $ok -eq 4 ]] || exit 1
           echo "PASS" > /tmp/fc014_status
-          echo "FC014_ALL_BUILT"
       - name: Receipt
         if: always()
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
           REQ="${{ inputs.request_id }}"
@@ -205,8 +222,7 @@ jobs:
             "status": "$STATUS",
             "configs": ["linear-off","linear-on","bytecode-off","bytecode-on"],
             "run_id": "${{ github.run_id }}",
-            "finished_at": "$(date -u +%Y-%m-%dT%H:%M:%SZ)",
-            "note": "BUILT means compile succeeded; full suite execution not yet wired"
+            "finished_at": "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
           }
           RECEIPT
           git config user.email "fc014@floppycert"
@@ -214,3 +230,4 @@ jobs:
           git add "registry/fc014_receipts/${REQ}.json"
           git commit -m "receipt: FC014 $REQ $STATUS"
           git push
+          [[ "$STATUS" == "PASS" ]]
