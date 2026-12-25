@@ -43,5 +43,46 @@ class SnapshotTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.verify(raw=self.raw + b" ")
 
+class PersistenceTests(unittest.TestCase):
+    def test_atomic_bundle(self):
+        import tempfile
+        from pathlib import Path
+        from fc009_snapshot import persist_verified_bundle
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "bundle.json"
+            def write(generation, expected):
+                registry = {"schema_version": 1, "generation": generation, "plans": {}}
+                raw = json.dumps(registry).encode()
+                blob = hashlib.sha1(b"blob " + str(len(raw)).encode() + b"\0" + raw).hexdigest()
+                commit = "a" * 40
+                snapshot = dict(schema_version=1, authority_repository=AUTHORITY,
+                                authority_commit=commit, authority_blob=blob, registry=registry)
+                return persist_verified_bundle(path, snapshot, raw, commit, blob, 0, expected)
+            self.assertEqual(write(3, None), "ADVANCE")
+            original = path.read_bytes()
+            digest = hashlib.sha256(original).hexdigest()
+            self.assertEqual(write(3, digest), "UNCHANGED")
+            with self.assertRaises(ValueError):
+                write(2, digest)
+            with self.assertRaises(ValueError):
+                write(4, None)
+            self.assertEqual(path.read_bytes(), original)
+            lock = path.with_name(path.name + ".lock")
+            lock.touch()
+            with self.assertRaises(FileExistsError):
+                write(4, digest)
+            self.assertEqual(path.read_bytes(), original)
+            lock.unlink()
+            self.assertEqual(write(4, digest), "ADVANCE")
+            self.assertFalse(lock.exists())
+
+    def test_equal_generation_conflict(self):
+        from fc009_snapshot import reconcile_verified_registry
+        current = {"schema_version": 1, "generation": 3, "plans": {}}
+        incoming = dict(current, plans={"001.A": {"qualification": "HOLD"}})
+        with self.assertRaises(ValueError):
+            reconcile_verified_registry(current, incoming)
+
+
 if __name__ == "__main__":
     unittest.main()
