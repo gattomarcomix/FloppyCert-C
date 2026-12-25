@@ -1,0 +1,51 @@
+{
+  "branch": "line/0-bo143-selective-pick-20261225",
+  "evidence": {
+    "cell_result": "failure",
+    "event": "issue_comment",
+    "infrastructure_sha": "da672ab1b1cdc189efd63bccdc685e257a9a6300",
+    "report_errors": {
+      "functional-report": [
+        "INVALIDATING:linear-off:2193_typedef_sibling_scopes:FAIL",
+        "INVALIDATING:linear-off:2195_ffi_callback_int_native_reentrant:FAIL",
+        "INVALIDATING:linear-on:2193_typedef_sibling_scopes:FAIL",
+        "INVALIDATING:linear-on:2195_ffi_callback_int_native_reentrant:FAIL",
+        "INVALIDATING:bytecode-off:2193_typedef_sibling_scopes:FAIL",
+        "INVALIDATING:bytecode-off:2195_ffi_callback_int_native_reentrant:FAIL",
+        "INVALIDATING:bytecode-on:2193_typedef_sibling_scopes:FAIL",
+        "INVALIDATING:bytecode-on:2195_ffi_callback_int_native_reentrant:FAIL"
+      ],
+      "san-report": [
+        "INVALIDATING:linear-off:2193_typedef_sibling_scopes:FAIL",
+        "INVALIDATING:linear-off:2195_ffi_callback_int_native_reentrant:FAIL",
+        "INVALIDATING:linear-on:2193_typedef_sibling_scopes:FAIL",
+        "INVALIDATING:linear-on:2195_ffi_callback_int_native_reentrant:FAIL",
+        "INVALIDATING:bytecode-off:2193_typedef_sibling_scopes:FAIL",
+        "INVALIDATING:bytecode-off:2195_ffi_callback_int_native_reentrant:FAIL",
+        "INVALIDATING:bytecode-off:2358_vm_mono_wide_fibonacci:TIMEOUT",
+        "INVALIDATING:bytecode-off:2387_expr_relational:TIMEOUT",
+        "INVALIDATING:bytecode-on:2193_typedef_sibling_scopes:FAIL",
+        "INVALIDATING:bytecode-on:2195_ffi_callback_int_native_reentrant:FAIL",
+        "INVALIDATING:bytecode-on:2358_vm_mono_wide_fibonacci:TIMEOUT",
+        "INVALIDATING:bytecode-on:2387_expr_relational:TIMEOUT"
+      ]
+    },
+    "report_sha256": {
+      "functional": "d509d6b76f02c3d4e31be07a0f4d92b4cb642ac39e208fccdfa3e14c2ff87819",
+      "san": "5ffefd95e7e08b0a700392c007aaf7179783431ab58965432fdddc6cc6e22f6c"
+    },
+    "report_status": {
+      "functional": "FAIL",
+      "san": "FAIL"
+    },
+    "repository": "gattomarcomix/FloppyCert-C",
+    "run_attempt": 1,
+    "run_id": 51817156251
+  },
+  "gate": "FULL",
+  "request_id": "FC014-FULL-20261225T174500Z-BO160",
+  "requester": "LINE-0",
+  "schema": "fc014-gate-receipt/v1",
+  "sha": "f00e5461dde23b395ac7be6a3c115d19b7275969",
+  "state": "FAIL"
+}
