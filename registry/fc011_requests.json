@@ -664,7 +664,9 @@
         "expected_unittest_count": 4,
         "expected": "four unittest tests PASS; exact count required"
       },
-      "note": "Rerun D024 on corrected exact candidate SHA. Worker selection/count must be corrected to 4; count mismatch is INFRA_FAIL, never lower expected count."
+      "note": "Rerun D024 on corrected exact candidate SHA. Worker selection/count must be corrected to 4; count mismatch is INFRA_FAIL, never lower expected count.",
+      "classification": "DISPATCHED_UNCONFIRMED",
+      "dispatched_at": "2026-12-25T07:50:57Z"
     }
   ]
 }
