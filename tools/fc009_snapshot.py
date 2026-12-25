@@ -42,32 +42,15 @@ def load_local_snapshot(root, trusted_commit, trusted_blob, minimum_generation):
     from pathlib import Path
     directory = Path(root) / "registry"
     bundle_path = directory / "fc009_verified_bundle.json"
-    try:
-        with bundle_path.open(encoding="utf-8") as handle:
-            bundle = json.load(handle)
-    except FileNotFoundError:
-        # Only absence permits the legacy migration path.
-        bundle = None
-    else:
-        if (not isinstance(bundle, dict) or bundle.get("schema_version") != 1
-                or not isinstance(bundle.get("authority_bytes_hex"), str)):
-            raise ValueError("FC009_INVALID_LOCAL_BUNDLE")
-        return verify_authority_bytes(
-            bundle.get("snapshot"), bytes.fromhex(bundle["authority_bytes_hex"]),
-            trusted_commit, trusted_blob, minimum_generation)
-    with (directory / "fc009_qualified_snapshot.json").open(encoding="utf-8") as handle:
-        snapshot = json.load(handle)
-    with (directory / "fc009_authority_evidence.json").open(encoding="utf-8") as handle:
-        evidence = json.load(handle)
-    if (evidence.get("schema_version") != 1
-            or evidence.get("authority_repository") != AUTHORITY
-            or evidence.get("authority_commit") != trusted_commit
-            or evidence.get("authority_blob") != trusted_blob
-            or evidence.get("encoding") != "utf-8"
-            or not isinstance(evidence.get("authority_text"), str)):
-        raise ValueError("FC009_INVALID_LOCAL_EVIDENCE")
-    return verify_authority_bytes(snapshot, evidence["authority_text"].encode("utf-8"),
-                                  trusted_commit, trusted_blob, minimum_generation)
+    with bundle_path.open(encoding="utf-8") as handle:
+        bundle = json.load(handle)
+    if (not isinstance(bundle, dict) or bundle.get("schema_version") != 1
+            or not isinstance(bundle.get("authority_bytes_hex"), str)):
+        raise ValueError("FC009_INVALID_LOCAL_BUNDLE")
+    return verify_authority_bytes(
+        bundle.get("snapshot"), bytes.fromhex(bundle["authority_bytes_hex"]),
+        trusted_commit, trusted_blob, minimum_generation)
+
 
 
 def load_registry_for_mode(mode, coordinated_loader, local_loader):
