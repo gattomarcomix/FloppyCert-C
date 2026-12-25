@@ -33,6 +33,7 @@ def api(method, path, token, payload=None):
 import base64
 import re
 from collections import Counter
+from fc_cert_admission import certification_keys
 
 GATES = {"R3": "floppyc-private-pilot.yml", "SAN": "floppyc-san-gate-experimental.yml",
          "PERF": "floppyc-perf-gate-experimental.yml"}
@@ -75,7 +76,8 @@ def write(path, data, version):
         # Receipt and queue commits advance HEAD. Only allow identical worker code.
         if head["name"] != "main":
             raise RuntimeError("BG001")
-        for file in ("tools/fc011_remote_exec.py", ".github/workflows/fc011-devtest.yml", SELECTOR_CONFIG):
+        for file in ("tools/fc011_remote_exec.py", ".github/workflows/fc011-devtest.yml", SELECTOR_CONFIG,
+                     "tools/fc_cert_admission.py"):
             item = checked(api("GET", root + "/contents/" + file + "?ref=" + head["commit"]["sha"], token))
             with open(file, "rb") as f:
                 if base64.b64decode(item["content"]) != f.read():
@@ -189,6 +191,14 @@ def dispatch(r):
                                           "test": r.get("test", "")}})
 
 
+def valid_cert_manifest(request):
+    try:
+        certification_keys(request)
+    except (ValueError, TypeError):
+        return False
+    return True
+
+
 def process():
     data, version = remote(REGISTRY)
     queue = data["requests"]
@@ -206,9 +216,9 @@ def process():
             r["hold_reason"] = "missing_or_invalid_sha"
         elif r.get("request_id", r["id"]) != r["id"] or not r.get("requester"):
             r["hold_reason"] = "invalid_identity"
-        elif cert and (not isinstance(r.get("gates"), list) or set(r["gates"]) != set(GATES)
-                       or len(r["gates"]) != 3 or sum(x.get("sha") == sha and x["service"] == "CERT"
-                                                       for x in queue) != 1):
+        elif cert and (not valid_cert_manifest(r)
+                       or sum(x.get("sha") == sha and x["service"] == "CERT"
+                              for x in queue) != 1):
             r["hold_reason"] = "missing_gates_or_ambiguous_cert"
         elif not cert and (r["service"] != "DEV_TEST" or r.get("test", "") not in DEV_TEST_SELECTORS):
             r["hold_reason"] = "unsupported_test"
