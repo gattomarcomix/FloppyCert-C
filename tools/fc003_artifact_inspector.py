@@ -17,7 +17,7 @@ import zipfile
 
 from fc003_log_triage import classify_lines
 
-REPO = "gattomarcomix/FloppyCert-C"
+REPOSITORIES = {"gattomarcomix/FloppyCert" + suffix for suffix in ("", "-A", "-B", "-C")}
 NAME = "floppyc-r3-build-log"
 
 
@@ -46,14 +46,17 @@ def open_artifact(url, token):
     return opener.open(req, timeout=120)
 
 
-def inspect(run_id, sha, token, get=request, download=None):
+def inspect(run_id, sha, token, get=request, download=None, repository=None):
+    repo = repository or os.environ.get("GITHUB_REPOSITORY")
+    if repo not in REPOSITORIES:
+        raise ValueError("BLOCKED_REPOSITORY_IDENTITY")
     if type(run_id) is not int or run_id <= 0:
         raise ValueError("BLOCKED_INVALID_RUN_ID")
     if not re.fullmatch(r"[0-9a-f]{40}", sha):
         raise ValueError("BLOCKED_INVALID_SHA")
     if not token:
         raise ValueError("BLOCKED_AUTH")
-    base = f"https://api.github.com/repos/{REPO}/actions/runs/{run_id}"
+    base = f"https://api.github.com/repos/{repo}/actions/runs/{run_id}"
     run = json.loads(get(base, token))
     if (run.get("id") != run_id or run.get("status") != "completed"
             or run.get("conclusion") != "failure"
@@ -61,7 +64,7 @@ def inspect(run_id, sha, token, get=request, download=None):
             or run.get("head_branch") != "main"
             or run.get("path") != ".github/workflows/floppyc-private-pilot.yml"
             or run.get("event") not in ("workflow_dispatch", "repository_dispatch")
-            or (run.get("repository") or {}).get("full_name") != REPO):
+            or (run.get("repository") or {}).get("full_name") != repo):
         return {"run_id": run_id, "sha": sha, "status": "HOLD_RUN_IDENTITY"}
     matches = []
     seen = set()
@@ -96,7 +99,7 @@ def inspect(run_id, sha, token, get=request, download=None):
     if (type(artifact.get("id")) is not int or artifact["id"] <= 0
             or type(size) is not int or size <= 0):
         return {"run_id": run_id, "sha": sha, "status": "HOLD_ARTIFACT_SIZE"}
-    url = f"https://api.github.com/repos/{REPO}/actions/artifacts/{artifact['id']}/zip"
+    url = f"https://api.github.com/repos/{repo}/actions/artifacts/{artifact['id']}/zip"
     try:
         with tempfile.TemporaryFile() as spool:
             # Injected metadata readers in legacy tests also provide fixture bytes.
