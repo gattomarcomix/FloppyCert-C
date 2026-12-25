@@ -32,3 +32,34 @@ def verify_authority_bytes(snapshot, raw, trusted_commit, trusted_blob, minimum_
     if digest != trusted_blob or json.loads(raw) != registry:
         raise ValueError("FC009_SNAPSHOT_CONTENT_MISMATCH")
     return registry
+
+
+def load_local_snapshot(root, trusted_commit, trusted_blob, minimum_generation):
+    """Read local evidence using independently supplied trust anchors.
+
+    This is historical evidence only; it cannot authorize binding orders.
+    """
+    from pathlib import Path
+    directory = Path(root) / "registry"
+    with (directory / "fc009_qualified_snapshot.json").open(encoding="utf-8") as handle:
+        snapshot = json.load(handle)
+    with (directory / "fc009_authority_evidence.json").open(encoding="utf-8") as handle:
+        evidence = json.load(handle)
+    if (evidence.get("schema_version") != 1
+            or evidence.get("authority_repository") != AUTHORITY
+            or evidence.get("authority_commit") != trusted_commit
+            or evidence.get("authority_blob") != trusted_blob
+            or evidence.get("encoding") != "utf-8"
+            or not isinstance(evidence.get("authority_text"), str)):
+        raise ValueError("FC009_INVALID_LOCAL_EVIDENCE")
+    return verify_authority_bytes(snapshot, evidence["authority_text"].encode("utf-8"),
+                                  trusted_commit, trusted_blob, minimum_generation)
+
+
+def load_registry_for_mode(mode, coordinated_loader, local_loader):
+    """Return registry and explicit authority scope; never silently fall back."""
+    if mode == "coordinated":
+        return {"registry": coordinated_loader(), "binding_orders_allowed": True}
+    if mode == "independent":
+        return {"registry": local_loader(), "binding_orders_allowed": False}
+    raise ValueError("FC009_INVALID_OPERATION_MODE")
