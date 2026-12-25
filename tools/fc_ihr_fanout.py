@@ -109,7 +109,7 @@ def put_file(token, path, content, message):
     api("PUT", f"/repos/{REPO}/contents/{path}", token, body)
 
 
-def delete_file(token, path):
+def delete_file(token, path, expected_sha=None):
     try:
         item = api("GET", f"/repos/{REPO}/contents/{path}", token)
     except RuntimeError as exc:
@@ -118,7 +118,9 @@ def delete_file(token, path):
         raise
     sha = item.get("sha")
     if not sha:
-        return
+        raise RuntimeError("IHR_MISSING_DELETE_SHA")
+    if expected_sha is not None and sha != expected_sha:
+        raise RuntimeError(f"IHR_PURGE_FILE_CHANGED:{path}")
     api("DELETE", f"/repos/{REPO}/contents/{path}", token, {
         "message": f"IHR: purge consumed event {path}",
         "sha": sha,
@@ -159,6 +161,7 @@ def resume_purge(token, consumed):
         raise RuntimeError("IHR_INVALID_PURGE_JOURNAL")
     eid = pending.get("id")
     paths = pending.get("paths")
+    expected = pending.get("expected_shas")
     if (not isinstance(eid, str) or not eid or not isinstance(paths, list)
             or not paths or any(not isinstance(p, str) or
                 not p.startswith("outbox/") or not p.endswith(".json") or
@@ -166,19 +169,39 @@ def resume_purge(token, consumed):
                 any(part in ("", ".", "..") for part in p.split("/"))
                 for p in paths)):
         raise RuntimeError("IHR_INVALID_PURGE_JOURNAL")
+    if (not isinstance(expected, dict) or set(expected) != set(paths)
+            or any(not isinstance(sha, str) or len(sha) != 40 or
+                   any(c not in "0123456789abcdef" for c in sha)
+                   for sha in expected.values())):
+        raise RuntimeError("IHR_INVALID_PURGE_SHA_MAP")
     consumed.add(eid)
     save_consumed(token, consumed)
     for path in paths:
-        delete_file(token, path)
+        delete_file(token, path, expected[path])
     delete_file(token, PURGE_PATH)
 
 
 def journal_purge(token, eid, paths, consumed):
     if file_exists(token, PURGE_PATH):
         raise RuntimeError("IHR_PURGE_ALREADY_PENDING")
-    put_file(token, PURGE_PATH,
-             json.dumps({"id": eid, "paths": sorted(set(paths))}) + "\n",
-             "IHR: persist pending purge")
+    expected = {}
+    for path in sorted(set(paths)):
+        try:
+            item = api("GET", f"/repos/{REPO}/contents/{path}", token)
+        except RuntimeError as exc:
+            if "HTTP 404" in str(exc):
+                continue
+            raise
+        expected[path] = item["sha"]
+    if not expected:
+        raise RuntimeError("IHR_EMPTY_PURGE")
+    body = {"id": eid, "paths": sorted(expected), "expected_shas": expected}
+    api("PUT", f"/repos/{REPO}/contents/{PURGE_PATH}", token, {
+        "branch": "main",
+        "message": "IHR: persist pending purge",
+        "content": __import__("base64").b64encode(
+            (json.dumps(body) + "\n").encode("utf-8")).decode("ascii"),
+    })
     resume_purge(token, consumed)
 
 
