@@ -21,8 +21,8 @@ class CellEvidenceTests(unittest.TestCase):
             tests.mkdir(parents=True)
             src = tests / "one.c"
             exp = tests / "one.expect"
-            src.write_text("int main(void) { return 0; }\\n")
-            exp.write_text("ok\\n")
+            src.write_text("int main(void) { return 0; }\n")
+            exp.write_text("ok\n")
             subprocess.run(["git", "init", "-q", str(source)], check=True)
             env = dict(os.environ, GIT_AUTHOR_NAME="FC014 test", GIT_AUTHOR_EMAIL="fc014-test@example.invalid",
                        GIT_COMMITTER_NAME="FC014 test", GIT_COMMITTER_EMAIL="fc014-test@example.invalid")
@@ -47,7 +47,7 @@ class CellEvidenceTests(unittest.TestCase):
                 "test": "one", "mode": "LINEAR", "accel": "0", "stderr": "",
                 "returncode": 1, "matched": False, "timed_out": False,
             }
-            (cell / "cases.jsonl").write_text(json.dumps(row) + "\\n")
+            (cell / "cases.jsonl").write_text(json.dumps(row) + "\n")
             output = root / "evidence"
             subprocess.run(
                 [sys.executable, str(SCRIPT), str(source), str(cell), str(output), sha, "linear-off"],
