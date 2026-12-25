@@ -13,7 +13,10 @@ WORKFLOW_SRC = WORKFLOW.read_text(encoding="utf-8")
 def expanded_workflow(source):
     def expand(match):
         path = pathlib.Path(__file__).with_name(match.group(1))
-        return "\n".join("          " + line for line in path.read_text().splitlines())
+        source = path.read_text()
+        if path.name == "fc011_devtest_admission.sh" and "from fc011_devtest_contract import resolve_contract" in source:
+            source += "\n" + path.with_name("fc011_devtest_contract.py").read_text()
+        return "\n".join("          " + line for line in source.splitlines())
     return re.sub(r"(?m)^          bash (?:\.\./)?tools/(fc011_devtest_[a-z0-9_]+\.sh)(?: [a-z0-9]+)?$", expand, source)
 
 WORKFLOW_SRC = expanded_workflow(WORKFLOW_SRC)
