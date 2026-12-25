@@ -39,7 +39,7 @@ jobs:
           test "$MARKER" = FLOPPYC
           [[ "$SHA" =~ ^[0-9a-f]{40}$ ]]
           [[ "$RID" =~ ^[A-Za-z0-9][A-Za-z0-9_.-]{0,99}$ ]]
-          case "$TEST" in ""|smoke|build|F0_REACHABLE_RECIPE_CENSUS|ABI001-T03) ;; *) exit 2 ;; esac
+          case "$TEST" in ""|smoke|build|F0_REACHABLE_RECIPE_CENSUS|ABI001-T03|2192_ffi_callback_int_native) ;; *) exit 2 ;; esac
           jq -e --arg id "$RID" --arg sha "$SHA" --arg test "$TEST" '
             [.requests[] | select(.id == $id)] |
             length == 1 and (.[0] | .service == "DEV_TEST" and .sha == $sha
@@ -57,11 +57,61 @@ jobs:
         run: |
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "$SHA"
-          make clean >/dev/null 2>&1
-          make -j2 all WITH_SQLITE=0 WITH_INIH=1 GCC_OPT=-O2 >/dev/null 2>&1
+          make clean WITH_SQLITE=0 WITH_INIH=1 GCC_OPT=-O2 > "$RUNNER_TEMP/build.log" 2>&1
+          make -j2 all WITH_SQLITE=0 WITH_INIH=1 GCC_OPT=-O2 >> "$RUNNER_TEMP/build.log" 2>&1
           test -x babyc
+      - name: Execute 2192 four-axis scope regression
+        if: inputs.test == '2192_ffi_callback_int_native'
+        working-directory: candidate
+        env:
+          BABYC_FALLBACK: "0"
+          BABYC_NO_MEMO: "0"
+        run: |
+          set -euo pipefail
+          test -f tests/2192_ffi_callback_int_native.c
+          test -f tests/2192_ffi_callback_int_native.expect
+          mkdir -p "$RUNNER_TEMP/2192-scope"
+          for mode in LINEAR BYTECODE; do
+            for accel in 0 1; do
+              set +e
+              BABYC_FALLBACK=0 BABYC_NO_MEMO=0 BABYC_ACCEL="$accel" \
+                python3 tools/run_suite_configured.py --babyc "$PWD/babyc" \
+                  --tests "$PWD/tests" --mode "$mode" --only-ids 2192 \
+                  --timeout 60 --batch-size 1 --accel "$accel" \
+                  --capture "$RUNNER_TEMP/2192-scope/$mode-$accel.jsonl" \
+                  --capture-ids 2192 > "$RUNNER_TEMP/2192-scope/$mode-$accel.log" 2>&1
+              rc=$?
+              set -e
+              echo "$mode ACCEL=$accel RC=$rc"
+              if [ "$rc" -ne 0 ]; then exit "$rc"; fi
+              grep -Fxq "$mode SUMMARY PASS=1 FAIL=0 TIMEOUT=0 TOTAL=1" "$RUNNER_TEMP/2192-scope/$mode-$accel.log"
+              grep -Fq 'callback=13' "$RUNNER_TEMP/2192-scope/$mode-$accel.log" || true
+            done
+          done
+          python3 - <<'PY'
+          import json, os
+          from pathlib import Path
+          root=Path(os.environ["RUNNER_TEMP"])/"2192-scope"
+          rows=[]
+          for mode in ("LINEAR","BYTECODE"):
+            for accel in ("0","1"):
+              capture=root/f"{mode}-{accel}.jsonl"
+              cases=[json.loads(line) for line in capture.read_text().splitlines() if line.strip()]
+              if len(cases)!=1: raise SystemExit(f"{mode}/{accel}: expected one captured case, got {len(cases)}")
+              case=cases[0]
+              row={"mode":mode,"accel":accel,"returncode":case["returncode"],
+                   "timed_out":case["timed_out"],"matched":case["matched"],
+                   "stdout":case.get("stdout"),"stderr":case.get("stderr")}
+              if not case["matched"] or case["timed_out"] or case["returncode"]!=0:
+                  raise SystemExit(f"2192 axis failed: {mode}/{accel}")
+              rows.append(row)
+          result={"schema":"fc011-2192-scope/v1","source_sha":os.environ["SHA"],
+                  "request_id":os.environ["RID"],"axes":rows,
+                  "expected_stdout":"callback=13 close=0","overall_status":"PASS"}
+          (root/"2192-result.json").write_text(json.dumps(result,indent=2)+"\n")
+          PY
       - name: Execute requested test
-        if: inputs.test != 'build'
+        if: inputs.test != 'build' && inputs.test != '2192_ffi_callback_int_native'
         working-directory: candidate
         run: |
           set -euo pipefail
@@ -81,6 +131,16 @@ jobs:
             timeout 60 ./babyc fc011_smoke.c > "$RUNNER_TEMP/smoke" 2>&1
             grep -Fxq FC011_OK "$RUNNER_TEMP/smoke"
           fi
+      - name: Publish 2192 four-axis evidence
+        if: always() && inputs.test == '2192_ffi_callback_int_native'
+        uses: actions/upload-artifact@v4
+        with:
+          name: 'fc011-2192-scope-${{ inputs.source_sha }}'
+          path: |
+            ${{ runner.temp }}/build.log
+            ${{ runner.temp }}/2192-scope/
+          if-no-files-found: warn
+          retention-days: 7
       - name: Publish F0 census evidence
         if: always() && inputs.test == 'F0_REACHABLE_RECIPE_CENSUS'
         uses: actions/upload-artifact@v4
