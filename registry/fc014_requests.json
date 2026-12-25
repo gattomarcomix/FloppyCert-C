@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-25T02:12:00Z",
+  "updated_at": "2026-12-25T02:13:00Z",
   "requests": [
     {
       "schema": "fc014-full-request/v1",
@@ -86,7 +86,9 @@
       "inbox_source": "FloppyChat/inbox/LINE-0/20261225T021200Z-FC014-FULL-RETRY2.json",
       "supersedes": "FC014-FULL-20261225T024500Z",
       "reason": "Complete FC013 reports and immutable detailed failure evidence after the legacy workflow short-circuited.",
-      "state": "PENDING"
+      "state": "RUNNING",
+      "run_id": 51706474353,
+      "started_at": "2026-12-25T02:04:37Z"
     }
   ]
 }
