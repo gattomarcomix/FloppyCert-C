@@ -1,0 +1,22 @@
+{
+  "service": "DEV_TEST",
+  "sha": "7b75c52f9f0d60eda02abb6a1add213601b8c3b4",
+  "requester": "PLAN-001.C",
+  "run_id": 51723908204,
+  "evidence": [
+    {
+      "gate": "DEV_TEST",
+      "run_id": 51723908204,
+      "url": "https://github.com/gattomarcomix/FloppyCert-C/actions/runs/51723908204",
+      "attempt": 1,
+      "status": "completed",
+      "conclusion": "failure",
+      "revision": "4e4fe11fc5843620fac10c1db609a2c4d45eb19d",
+      "worker_workflow_sha": "33c6169f00811208a08359c47fcb5d59a83b5b06"
+    }
+  ],
+  "request_id": "PLAN-001-C-119-2192-SCOPE",
+  "state": "FAIL",
+  "test": "2192_ffi_callback_int_native",
+  "branch": "plan/001-c-abi-ffi"
+}
