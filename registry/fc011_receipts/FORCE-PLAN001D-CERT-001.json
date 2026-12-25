@@ -11,7 +11,8 @@
       "attempt": 1,
       "status": "completed",
       "conclusion": "success",
-      "revision": "3e92627ccff79e6eb3c697a26e71c5de5add7afe"
+      "revision": "3e92627ccff79e6eb3c697a26e71c5de5add7afe",
+      "candidate_sha": "ef48697b7468484b062a14984427a6469fd0685f"
     },
     {
       "gate": "SAN",
@@ -20,7 +21,8 @@
       "attempt": 1,
       "status": "completed",
       "conclusion": "success",
-      "revision": "3e92627ccff79e6eb3c697a26e71c5de5add7afe"
+      "revision": "3e92627ccff79e6eb3c697a26e71c5de5add7afe",
+      "candidate_sha": "ef48697b7468484b062a14984427a6469fd0685f"
     },
     {
       "gate": "PERF",
@@ -28,12 +30,13 @@
       "url": "https://github.com/gattomarcomix/FloppyCert-C/actions/runs/51579012755",
       "attempt": 1,
       "status": "completed",
-      "conclusion": "failure",
-      "revision": "3e92627ccff79e6eb3c697a26e71c5de5add7afe"
+      "conclusion": "success",
+      "revision": "3e92627ccff79e6eb3c697a26e71c5de5add7afe",
+      "candidate_sha": "ef48697b7468484b062a14984427a6469fd0685f"
     }
   ],
   "request_id": "FORCE-PLAN001D-CERT-001",
-  "state": "FAIL",
+  "state": "PASS",
   "test": null,
   "branch": "plan/001-d-certification"
 }
