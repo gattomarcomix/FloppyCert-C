@@ -52,12 +52,16 @@ jq -e --arg id "$RID" --arg sha "$SHA" --arg test "$TEST" '
   and (.test // "") == $test and .state == "PENDING" and .dispatched_at != null)
 ' registry/fc011_requests.json >/dev/null
 if [[ "$TEST" == "winapi_smoke" ]]; then
-  jq -e --arg id "$RID" '
-    [.requests[] | select(.id == $id)] |
-    length == 1 and (.[0].execution.executor == "HOST_NATIVE"
-    and .[0].execution.timeout_seconds == 60
-    and .[0].execution.tests == ["winapi_smoke"])
-  ' registry/fc011_requests.json >/dev/null
+  python3 - <<'PY'
+import json, os, sys
+from pathlib import Path
+sys.path.insert(0, "tools")
+from fc011_devtest_contract import resolve_contract
+rows = [r for r in json.loads(Path("registry/fc011_requests.json").read_text())["requests"] if r.get("id") == os.environ["RID"]]
+if len(rows) != 1:
+    raise SystemExit("request_identity_not_unique")
+resolve_contract(os.environ["TEST"], rows[0], os.devnull, os.environ.get("GITHUB_ENV"))
+PY
 fi
 ;;
 gattomarcomix/FloppyCert-C)
@@ -67,9 +71,17 @@ jq -e --arg id "$RID" --arg sha "$SHA" --arg test "$TEST" '
   length == 1 and (.[0] | .service == "DEV_TEST" and .sha == $sha
   and (.test // "") == $test and .state == "PENDING" and .dispatched_at != null)
 ' registry/fc011_requests.json >/dev/null
-if [ "$TEST" = "D024_DIAGNOSTIC_RUNNER" ]; then
-  expected_count=$(jq -er --arg id "$RID" '.requests[] | select(.id == $id) | .execution.expected_unittest_count | select(type == "number" and . > 0)' registry/fc011_requests.json)
-  echo "EXPECTED_D024_COUNT=$expected_count" >> "$GITHUB_ENV"
+if [[ "$TEST" == "D024_DIAGNOSTIC_RUNNER" ]]; then
+  python3 - <<'PY'
+import json, os, sys
+from pathlib import Path
+sys.path.insert(0, "tools")
+from fc011_devtest_contract import resolve_contract
+rows = [r for r in json.loads(Path("registry/fc011_requests.json").read_text())["requests"] if r.get("id") == os.environ["RID"]]
+if len(rows) != 1:
+    raise SystemExit("request_identity_not_unique")
+resolve_contract(os.environ["TEST"], rows[0], os.devnull, os.environ.get("GITHUB_ENV"))
+PY
 fi
 ;;
 *) exit 2 ;;
