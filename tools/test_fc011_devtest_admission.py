@@ -7,7 +7,7 @@ class DevAdmissionTests(unittest.TestCase):
     def invoke(self, node, selector, execution=None, change=None, duplicate=False, marker="FLOPPYC"):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
-            for name in ("tools/fc011_devtest_admission.sh", "tools/fc011_profiles.py", "config/fc011_node_profiles.json"):
+            for name in ("tools/fc011_devtest_admission.sh", "tools/fc011_devtest_contract.py", "tools/fc011_profiles.py", "config/fc011_node_profiles.json"):
                 dest = root / name
                 dest.parent.mkdir(parents=True, exist_ok=True)
                 shutil.copyfile(ROOT / name, dest)
