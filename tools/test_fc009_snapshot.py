@@ -105,5 +105,43 @@ class PersistenceTests(unittest.TestCase):
             reconcile_verified_registry(current, incoming)
 
 
+class SynchronizationTests(unittest.TestCase):
+    def test_disconnect_reconnect_and_rollback(self):
+        import tempfile
+        from pathlib import Path
+        from fc009_snapshot import persist_verified_bundle, synchronize_local_bundle
+        def evidence(generation):
+            registry = {"schema_version": 1, "generation": generation, "plans": {}}
+            raw = json.dumps(registry).encode()
+            blob = hashlib.sha1(b"blob " + str(len(raw)).encode() + b"\0" + raw).hexdigest()
+            trust = ("a" * 40, blob, generation)
+            snapshot = dict(schema_version=1, authority_repository=AUTHORITY,
+                            authority_commit=trust[0], authority_blob=blob, registry=registry)
+            return snapshot, raw, trust
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "registry" / "fc009_verified_bundle.json"
+            path.parent.mkdir()
+            snapshot, raw, old = evidence(3)
+            persist_verified_bundle(path, snapshot, raw, *old, None)
+            original = path.read_bytes()
+            _, new_raw, new = evidence(4)
+            def unavailable(*args):
+                raise ConnectionError("offline")
+            with self.assertRaises(ConnectionError):
+                synchronize_local_bundle(directory, unavailable, old, new)
+            with self.assertRaises(ValueError):
+                synchronize_local_bundle(directory, lambda *args: new_raw + b" ", old, new)
+            self.assertEqual(path.read_bytes(), original)
+            result = synchronize_local_bundle(directory, lambda *args: new_raw, old, new)
+            self.assertEqual(result["status"], "ADVANCE")
+            self.assertFalse(result["binding_orders_allowed"])
+            advanced = path.read_bytes()
+            with self.assertRaises(ValueError):
+                synchronize_local_bundle(directory, lambda *args: raw, new, old)
+            self.assertEqual(path.read_bytes(), advanced)
+            self.assertEqual(synchronize_local_bundle(
+                directory, lambda *args: new_raw, new, new)["status"], "UNCHANGED")
+
+
 if __name__ == "__main__":
     unittest.main()
