@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-25T03:28:00Z",
+  "updated_at": "2026-12-25T05:23:00Z",
   "services": [
     "DEV_TEST",
     "CERT"
@@ -348,6 +348,53 @@
           "worker_workflow_sha": "4e68d5e26da9b2ed36949f90234c5f2ae6d1d6ea"
         }
       ]
+    },
+    {
+      "id": "PLAN-001-C-119-2192-SCOPE",
+      "request_id": "PLAN-001-C-119-2192-SCOPE",
+      "requester": "PLAN-001.C",
+      "repository": "gattomarcomix/FloppyC",
+      "branch": "plan/001-c-abi-ffi",
+      "sha": "7b75c52f9f0d60eda02abb6a1add213601b8c3b4",
+      "service": "DEV_TEST",
+      "test": "2192_ffi_callback_int_native",
+      "state": "PENDING",
+      "created_at": "2026-12-25T05:23:00Z",
+      "execution": {
+        "executor": [
+          "LINEAR",
+          "BYTECODE"
+        ],
+        "accel": [
+          "0",
+          "1"
+        ],
+        "fallback": 0,
+        "memo": 0,
+        "timeout_seconds": 60,
+        "tests": [
+          "2192_ffi_callback_int_native"
+        ],
+        "axes": [
+          "LINEAR_OFF",
+          "LINEAR_ON",
+          "BYTECODE_OFF",
+          "BYTECODE_ON"
+        ],
+        "expected_stdout": "callback=13\\nclose=0\\n",
+        "expected_returncode": 0,
+        "invariant": "Same-scope incompatible typedef/tag declarations remain errors; do not modify fixture or .expect."
+      },
+      "artifacts": [
+        "build.log",
+        "LINEAR-0.jsonl",
+        "LINEAR-1.jsonl",
+        "BYTECODE-0.jsonl",
+        "BYTECODE-1.jsonl",
+        "2192-result.json"
+      ],
+      "authorized_manifest": "inbox/LINE-0/20261225T044900Z-PLAN001C-119-2192-SCOPE-DISPATCH.md",
+      "note": "Exact PLAN001C owner intake. Scope-only parse.c fix, candidate SHA pinned; targeted four-axis test precedes F0 796/796 and FULL on a new SHA."
     }
   ]
 }
