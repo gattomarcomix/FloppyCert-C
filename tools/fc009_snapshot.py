@@ -170,3 +170,21 @@ def synchronize_local_bundle(root, fetch_authority, previous_trust, incoming_tru
         hashlib.sha256(previous).hexdigest(), previous_trust=previous_trust)
     return {"status": status, "generation": snapshot["registry"]["generation"],
             "binding_orders_allowed": False}
+
+
+def registry_sync_event(repository, branch, before, after, changed_paths):
+    """Classify a verified push event; caller must authenticate event provenance.
+
+    A missed event is recovered by comparing authoritative registry generations
+    during the periodic poll. Replica writes must not trigger another fanout.
+    """
+    if repository != AUTHORITY or branch != "refs/heads/main":
+        return False
+    if (not isinstance(before, str) or not SHA.fullmatch(before)
+            or not isinstance(after, str) or not SHA.fullmatch(after)
+            or before == "0" * 40 or after == "0" * 40):
+        raise ValueError("FC009_INVALID_SYNC_EVENT")
+    if not isinstance(changed_paths, (list, tuple, set)) or any(
+            not isinstance(path, str) for path in changed_paths):
+        raise ValueError("FC009_INVALID_SYNC_PATHS")
+    return before != after and "registry/qualified_baselines.json" in changed_paths
