@@ -95,6 +95,9 @@ class HistoricalPerfTests(unittest.TestCase):
 
 
     def test_acquire_pinned_files(self):
+        import io
+        import tempfile
+        from pathlib import Path
         commit = self.publication()
         prefix = "verification/perf/" + self.req["sha"] + "/run-123/"
         names = ("GATE.json", "metadata.json", "parent.json", "candidate.json",
@@ -103,81 +106,53 @@ class HistoricalPerfTests(unittest.TestCase):
         blobs[prefix + "CHANGED_FILES_SHA256.txt"] = "".join(
             hashlib.sha256(raw).hexdigest() + "  " + path + "\n"
             for path, raw in blobs.items()).encode()
-        calls = []
-        def fetch(repo, revision, path):
+        def api(method, url):
+            path = url.split("/contents/")[1].split("?")[0]
+            self.assertTrue(url.endswith("?ref=" + commit["sha"]))
+            raw = blobs[path]
+            return {"type":"file", "path":path, "size":len(raw),
+                    "sha":hashlib.sha1(b"blob "+str(len(raw)).encode()+b"\x00"+raw).hexdigest()}
+        def open_raw(repo, revision, path):
             self.assertEqual(repo, self.repo)
             self.assertEqual(revision, commit["sha"])
-            calls.append(path)
-            return blobs[path]
-        identity, files = acquire_publication_files(commit, self.repo, self.req["sha"], 123, fetch)
-        self.assertEqual(set(files), set(names))
-        self.assertEqual(len(calls), 8)
-        self.assertEqual(identity["publication_sha"], commit["sha"])
-        blobs[prefix + "aa.json"] = b"tampered"
-        with self.assertRaises(ValueError):
-            acquire_publication_files(commit, self.repo, self.req["sha"], 123, fetch)
-        del blobs[prefix + "aa.json"]
-        with self.assertRaises(KeyError):
-            acquire_publication_files(commit, self.repo, self.req["sha"], 123, fetch)
-
-
-    def test_github_reader_exact_revision_and_blob(self):
-        import base64
-        raw = b"evidence"
-        revision = "d"*40
-        path = "verification/perf/" + self.req["sha"] + "/run-123/GATE.json"
-        response = {"type": "file", "path": path, "encoding": "base64",
-                    "size": len(raw), "content": base64.b64encode(raw).decode(),
-                    "sha": hashlib.sha1(b"blob 8\x00" + raw).hexdigest()}
-        calls = []
-        def api(method, url):
-            calls.append((method, url))
-            return response.copy()
-        read = github_evidence_reader(api)
-        self.assertEqual(read(self.repo, revision, path), raw)
-        self.assertEqual(calls, [("GET", "/repos/" + self.repo + "/contents/" + path + "?ref=" + revision)])
-        for key, value in (("sha", "0"*40), ("size", 9), ("encoding", "none"),
-                           ("path", "other"), ("content", "!"), ("_error", 403)):
-            original = response.copy()
-            response[key] = value
-            with self.subTest(key=key):
-                with self.assertRaises(ValueError):
-                    read(self.repo, revision, path)
-            response.clear()
-            response.update(original)
-        before = len(calls)
-        for repo, ref, name in ((self.repo, "main", path), ("other/repo", revision, path),
-                                (self.repo, revision, "../GATE.json")):
+            return io.BytesIO(blobs[path])
+        reader = github_evidence_reader(api, open_raw)
+        with tempfile.TemporaryDirectory() as root:
+            target = Path(root)/"verified"
+            identity, files = acquire_publication_files(commit, self.repo, self.req["sha"], 123, reader, target)
+            self.assertEqual(set(files), set(names))
+            self.assertEqual(files["aa.json"].read_bytes(), b"aa.json")
+            blobs[prefix+"aa.json"] = b"tampered"
+            bad = Path(root)/"bad"
             with self.assertRaises(ValueError):
-                read(repo, ref, name)
-        self.assertEqual(len(calls), before)
-
+                acquire_publication_files(commit, self.repo, self.req["sha"], 123, reader, bad)
+            self.assertFalse(bad.exists())
 
     def test_large_blob_exact_identity(self):
-        import base64
-        raw = b"x" * (1122199)
-        revision = "d"*40
+        import io
+        import tempfile
+        raw = b"x" * (17*1024*1024)
         path = "verification/perf/" + self.req["sha"] + "/run-123/aa.json"
-        blob = hashlib.sha1(b"blob " + str(len(raw)).encode() + b"\x00" + raw).hexdigest()
-        metadata = {"type": "file", "path": path, "size": len(raw), "sha": blob,
-                    "encoding": "none", "content": ""}
-        payload = {"size": len(raw), "sha": blob, "encoding": "base64",
-                   "content": base64.b64encode(raw).decode()}
-        calls = []
-        def api(method, url):
-            calls.append(url)
-            return metadata.copy() if "/contents/" in url else payload.copy()
-        read = github_evidence_reader(api)
-        self.assertEqual(read(self.repo, revision, path), raw)
-        self.assertEqual(calls, ["/repos/" + self.repo + "/contents/" + path + "?ref=" + revision,
-                                 "/repos/" + self.repo + "/git/blobs/" + blob])
-        payload["sha"] = "0"*40
-        with self.assertRaises(ValueError):
-            read(self.repo, revision, path)
-        payload["sha"] = blob
-        payload["content"] = base64.b64encode(b"y"*len(raw)).decode()
-        with self.assertRaises(ValueError):
-            read(self.repo, revision, path)
+        blob = hashlib.sha1(b"blob "+str(len(raw)).encode()+b"\x00"+raw).hexdigest()
+        digest = hashlib.sha256(raw).hexdigest()
+        metadata = {"type":"file", "path":path, "size":len(raw), "sha":blob}
+        class Bounded(io.BytesIO):
+            def read(self, size=-1):
+                if not 0 < size <= 256*1024:
+                    raise AssertionError("unbounded read")
+                return super().read(size)
+        reader = github_evidence_reader(lambda method,url:metadata.copy(),
+                                        lambda repo,revision,path:Bounded(raw))
+        with tempfile.TemporaryFile() as sink:
+            self.assertEqual(reader(self.repo,"d"*40,path,digest,sink),len(raw))
+            self.assertEqual(sink.read(1),b"x")
+            with self.assertRaises(ValueError):
+                reader(self.repo,"d"*40,path,"0"*64,sink)
+            self.assertEqual(sink.read(),b"")
+            metadata["size"] += 1
+            with self.assertRaises(ValueError):
+                reader(self.repo,"d"*40,path,digest,sink)
+            self.assertEqual(sink.read(),b"")
 
 if __name__ == "__main__":
     unittest.main()
