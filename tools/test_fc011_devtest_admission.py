@@ -4,7 +4,7 @@ ROOT = Path(__file__).resolve().parent.parent
 BASE = "gattomarcomix/FloppyCert"
 
 class DevAdmissionTests(unittest.TestCase):
-    def invoke(self, node, selector, execution=None, change=None, duplicate=False, marker="FLOPPYC"):
+    def invoke(self, node, selector, execution=None, change=None, duplicate=False, marker="FLOPPYC", remove=()):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             for name in ("tools/fc011_devtest_admission.sh", "tools/fc011_devtest_contract.py", "tools/fc011_profiles.py", "config/fc011_node_profiles.json"):
@@ -15,6 +15,8 @@ class DevAdmissionTests(unittest.TestCase):
             if execution is not None:
                 row["execution"] = execution
             row.update(change or {})
+            for key in remove:
+                row.pop(key, None)
             (root / "registry").mkdir()
             (root / "registry/fc011_requests.json").write_text(json.dumps({"requests": [row,row] if duplicate else [row]}))
             env = dict(os.environ, GITHUB_REPOSITORY=node, TEST=selector, SHA="a"*40, RID="test-1", MARKER=marker, GITHUB_OUTPUT=str(root/"output"), GITHUB_ENV=str(root/"env"))
@@ -29,6 +31,26 @@ class DevAdmissionTests(unittest.TestCase):
                 for kw in (dict(marker="bad"),dict(duplicate=True),dict(change={"sha":"b"*40}),dict(change={"state":"DONE"}),dict(change={"dispatched_at":None})):
                     self.assertNotEqual(self.invoke(node,"smoke",**kw)[0],0)
                 self.assertNotEqual(self.invoke(node,"unknown")[0],0)
+
+    def test_legacy_queue_semantics(self):
+        for suffix in ("","-A","-B","-C"):
+            node = BASE+suffix
+            legacy = suffix == "-A"
+            cases = [
+                (dict(remove=("id",),change={"request_id":"test-1"}), legacy),
+                (dict(change={"id":None,"request_id":"test-1"}), False),
+                (dict(change={"id":"other","request_id":"test-1"}), False),
+                (dict(change={"dispatched_at":""}), not legacy),
+                (dict(change={"dispatched_at":False}), not legacy),
+                (dict(change={"dispatched_at":0}), not legacy),
+                (dict(remove=("dispatched_at",)), False),
+                (dict(change={"service":"CERT"}), False),
+                (dict(change={"test":"build"}), False),
+                (dict(execution={"executor":"BYTECODE"}), not legacy),
+            ]
+            for kwargs, expected in cases:
+                with self.subTest(node=node,kwargs=kwargs):
+                    self.assertEqual(self.invoke(node,"smoke",**kwargs)[0] == 0, expected)
 
     def test_specialized(self):
         cases = [
