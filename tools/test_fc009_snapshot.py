@@ -143,5 +143,49 @@ class SynchronizationTests(unittest.TestCase):
                 directory, lambda *args: new_raw, new, new)["status"], "UNCHANGED")
 
 
+class AutomaticSyncTests(unittest.TestCase):
+    def test_persistent_refresh_and_noop(self):
+        import base64
+        import os
+        from unittest.mock import patch
+        import fc009_hierarchical as engine
+        def evidence(generation, commit):
+            registry = {"schema_version": 1, "generation": generation, "plans": {}}
+            raw = json.dumps(registry).encode()
+            blob = hashlib.sha1(b"blob " + str(len(raw)).encode() + b"\0" + raw).hexdigest()
+            snapshot = dict(schema_version=1, authority_repository=AUTHORITY,
+                            authority_commit=commit, authority_blob=blob, registry=registry)
+            return raw, blob, snapshot
+        old, old_blob, snapshot = evidence(3, "a" * 40)
+        new, new_blob, _ = evidence(4, "b" * 40)
+        bundle = json.dumps(dict(schema_version=1, snapshot=snapshot,
+                                 authority_bytes_hex=old.hex())).encode()
+        state = {"type": "file", "sha": "c" * 40,
+                 "content": base64.b64encode(bundle).decode()}
+        writes = []
+        def api(method, endpoint, token, *args):
+            if method == "GET":
+                return dict(state)
+            self.assertEqual(method, "PUT")
+            payload = args[0]
+            self.assertEqual(payload["branch"], "main")
+            self.assertEqual(payload["sha"], state["sha"])
+            writes.append(payload)
+            state.update(content=payload["content"], sha="d" * 40)
+            return {}
+        def fetch(commit, blob, token):
+            return {("a" * 40, old_blob): old, ("b" * 40, new_blob): new}[commit, blob]
+        with patch.dict(os.environ, {"GITHUB_REPOSITORY": AUTHORITY,
+                        "GITHUB_REF": "refs/heads/main", "GITHUB_TOKEN": "fixture"}), \
+             patch.object(engine, "api", side_effect=api), \
+             patch.object(engine, "fetch_authority_registry", side_effect=fetch), \
+             patch.object(engine, "poll_authority_reference", side_effect=[("b" * 40, new_blob), None]):
+            engine.automatic_replica_sync()
+            engine.automatic_replica_sync()
+        self.assertEqual(len(writes), 1)
+        persisted = json.loads(base64.b64decode(state["content"]))
+        self.assertEqual(persisted["snapshot"]["registry"]["generation"], 4)
+
+
 if __name__ == "__main__":
     unittest.main()
