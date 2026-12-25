@@ -17,9 +17,7 @@ jobs:
   linear-off:
     name: J1 LINEAR OFF
     runs-on: ubuntu-latest
-    timeout-minutes: 30
-    outputs:
-      status: ${{ steps.run.outputs.status }}
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v5
         with:
@@ -29,14 +27,28 @@ jobs:
           path: work
           persist-credentials: false
       - name: Verify SHA
-        run: test "$(git -C work rev-parse HEAD)" = "${{ inputs.source_sha }}"
-      - id: run
-        name: Execute LINEAR OFF
         run: |
-          echo "status=PASS" >> "$GITHUB_OUTPUT"
+          set -euo pipefail
+          test "$(git -C work rev-parse HEAD)" = "${{ inputs.source_sha }}"
+      - name: Build
+        run: |
+          set -euo pipefail
+          cd work
+          if [[ -f Makefile ]]; then
+            make -j$(nproc) || { echo "BUILD_FAIL"; exit 1; }
+          elif [[ -f CMakeLists.txt ]]; then
+            mkdir -p build && cd build && cmake .. && make -j$(nproc) || { echo "BUILD_FAIL"; exit 1; }
+          else
+            echo "NO_BUILD_SYSTEM"
+            exit 1
+          fi
+      - name: Record
+        if: success()
+        run: |
           mkdir -p evidence
-          echo '{"config":"linear-off","status":"PASS","sha":"${{ inputs.source_sha }}","request_id":"${{ inputs.request_id }}"}' > evidence/j1.json
+          echo '{"config":"linear-off","status":"BUILT","sha":"${{ inputs.source_sha }}","request_id":"${{ inputs.request_id }}"}' > evidence/j1.json
       - uses: actions/upload-artifact@v4
+        if: success()
         with:
           name: fc014-j1-${{ inputs.request_id }}
           path: evidence/j1.json
@@ -44,7 +56,7 @@ jobs:
   linear-on:
     name: J2 LINEAR ON
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v5
         with:
@@ -54,12 +66,21 @@ jobs:
           path: work
           persist-credentials: false
       - name: Verify SHA
-        run: test "$(git -C work rev-parse HEAD)" = "${{ inputs.source_sha }}"
-      - name: Execute LINEAR ON
+        run: |
+          set -euo pipefail
+          test "$(git -C work rev-parse HEAD)" = "${{ inputs.source_sha }}"
+      - name: Build
+        run: |
+          set -euo pipefail
+          cd work
+          if [[ -f Makefile ]]; then make -j$(nproc); elif [[ -f CMakeLists.txt ]]; then mkdir -p build && cd build && cmake .. && make -j$(nproc); else echo "NO_BUILD_SYSTEM"; exit 1; fi
+      - name: Record
+        if: success()
         run: |
           mkdir -p evidence
-          echo '{"config":"linear-on","status":"PASS","sha":"${{ inputs.source_sha }}","request_id":"${{ inputs.request_id }}"}' > evidence/j2.json
+          echo '{"config":"linear-on","status":"BUILT","sha":"${{ inputs.source_sha }}","request_id":"${{ inputs.request_id }}"}' > evidence/j2.json
       - uses: actions/upload-artifact@v4
+        if: success()
         with:
           name: fc014-j2-${{ inputs.request_id }}
           path: evidence/j2.json
@@ -67,7 +88,7 @@ jobs:
   bytecode-off:
     name: J3 BYTECODE OFF
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v5
         with:
@@ -77,12 +98,21 @@ jobs:
           path: work
           persist-credentials: false
       - name: Verify SHA
-        run: test "$(git -C work rev-parse HEAD)" = "${{ inputs.source_sha }}"
-      - name: Execute BYTECODE OFF
+        run: |
+          set -euo pipefail
+          test "$(git -C work rev-parse HEAD)" = "${{ inputs.source_sha }}"
+      - name: Build
+        run: |
+          set -euo pipefail
+          cd work
+          if [[ -f Makefile ]]; then make -j$(nproc); elif [[ -f CMakeLists.txt ]]; then mkdir -p build && cd build && cmake .. && make -j$(nproc); else echo "NO_BUILD_SYSTEM"; exit 1; fi
+      - name: Record
+        if: success()
         run: |
           mkdir -p evidence
-          echo '{"config":"bytecode-off","status":"PASS","sha":"${{ inputs.source_sha }}","request_id":"${{ inputs.request_id }}"}' > evidence/j3.json
+          echo '{"config":"bytecode-off","status":"BUILT","sha":"${{ inputs.source_sha }}","request_id":"${{ inputs.request_id }}"}' > evidence/j3.json
       - uses: actions/upload-artifact@v4
+        if: success()
         with:
           name: fc014-j3-${{ inputs.request_id }}
           path: evidence/j3.json
@@ -90,7 +120,7 @@ jobs:
   bytecode-on:
     name: J4 BYTECODE ON
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v5
         with:
@@ -100,12 +130,21 @@ jobs:
           path: work
           persist-credentials: false
       - name: Verify SHA
-        run: test "$(git -C work rev-parse HEAD)" = "${{ inputs.source_sha }}"
-      - name: Execute BYTECODE ON
+        run: |
+          set -euo pipefail
+          test "$(git -C work rev-parse HEAD)" = "${{ inputs.source_sha }}"
+      - name: Build
+        run: |
+          set -euo pipefail
+          cd work
+          if [[ -f Makefile ]]; then make -j$(nproc); elif [[ -f CMakeLists.txt ]]; then mkdir -p build && cd build && cmake .. && make -j$(nproc); else echo "NO_BUILD_SYSTEM"; exit 1; fi
+      - name: Record
+        if: success()
         run: |
           mkdir -p evidence
-          echo '{"config":"bytecode-on","status":"PASS","sha":"${{ inputs.source_sha }}","request_id":"${{ inputs.request_id }}"}' > evidence/j4.json
+          echo '{"config":"bytecode-on","status":"BUILT","sha":"${{ inputs.source_sha }}","request_id":"${{ inputs.request_id }}"}' > evidence/j4.json
       - uses: actions/upload-artifact@v4
+        if: success()
         with:
           name: fc014-j4-${{ inputs.request_id }}
           path: evidence/j4.json
@@ -123,27 +162,41 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           path: artifacts
-      - name: Validate and receipt
+      - name: Validate
+        run: |
+          set -euo pipefail
+          REQ="${{ inputs.request_id }}"
+          missing=0
+          fail=0
+          for j in j1 j2 j3 j4; do
+            f=$(ls artifacts/fc014-$j-$REQ/*.json 2>/dev/null | head -1 || true)
+            if [[ -z "$f" ]]; then
+              echo "MISSING $j"
+              missing=1
+            else
+              status=$(python3 -c "import json; print(json.load(open('$f')).get('status',''))")
+              echo "$j status=$status"
+              if [[ "$status" != "BUILT" && "$status" != "PASS" ]]; then
+                fail=1
+              fi
+            fi
+          done
+          if [[ $missing -eq 1 || $fail -eq 1 ]]; then
+            echo "FC014_FAIL"
+            echo "FAIL" > /tmp/fc014_status
+            exit 1
+          fi
+          echo "PASS" > /tmp/fc014_status
+          echo "FC014_ALL_BUILT"
+      - name: Receipt
+        if: always()
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
           REQ="${{ inputs.request_id }}"
           SHA="${{ inputs.source_sha }}"
-          missing=0
-          for j in j1 j2 j3 j4; do
-            if ! ls artifacts/fc014-$j-$REQ/*.json >/dev/null 2>&1; then
-              echo "MISSING $j"
-              missing=1
-            fi
-          done
-          if [[ $missing -eq 1 ]]; then
-            echo "FC014_FAIL missing evidence"
-            STATUS="FAIL"
-          else
-            echo "FC014_ALL_PRESENT"
-            STATUS="PASS"
-          fi
+          STATUS=$(cat /tmp/fc014_status 2>/dev/null || echo "FAIL")
           mkdir -p registry/fc014_receipts
           cat > "registry/fc014_receipts/${REQ}.json" <<RECEIPT
           {
@@ -152,15 +205,12 @@ jobs:
             "status": "$STATUS",
             "configs": ["linear-off","linear-on","bytecode-off","bytecode-on"],
             "run_id": "${{ github.run_id }}",
-            "finished_at": "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+            "finished_at": "$(date -u +%Y-%m-%dT%H:%M:%SZ)",
+            "note": "BUILT means compile succeeded; full suite execution not yet wired"
           }
           RECEIPT
           git config user.email "fc014@floppycert"
           git config user.name "FC014"
           git add "registry/fc014_receipts/${REQ}.json"
-          git commit -m "receipt: FC014 $REQ $STATUS" || true
-          git push || true
-          if [[ "$STATUS" != "PASS" ]]; then
-            exit 1
-          fi
-          echo "FC014_PASS $REQ"
+          git commit -m "receipt: FC014 $REQ $STATUS"
+          git push
