@@ -94,3 +94,20 @@ def verify_publication_identity(commit, repository, candidate_sha, run_id):
         raise ValueError("evidence was not originally added")
     return {"publication_sha": revision, "manifest_path": prefix + "CHANGED_FILES_SHA256.txt",
             "gate_path": prefix + "GATE.json", "evidence_state": "PUBLICATION_IDENTITY_ONLY"}
+
+
+def acquire_publication_files(commit, repository, candidate_sha, run_id, fetch_bytes):
+    """Read evidence at the pinned revision using an injected repository reader."""
+    identity = verify_publication_identity(commit, repository, candidate_sha, run_id)
+    revision = identity["publication_sha"]
+    manifest = fetch_bytes(repository, revision, identity["manifest_path"])
+    files = {}
+    prefix = identity["gate_path"].rsplit("/", 1)[0] + "/"
+    for name in ("GATE.json", "metadata.json", "parent.json", "candidate.json",
+                 "aa.json", "perf-report.json", "perf-deltas.csv"):
+        digest = manifest_digest(manifest, candidate_sha, run_id, name)
+        raw = fetch_bytes(repository, revision, prefix + name)
+        if not isinstance(raw, bytes) or hashlib.sha256(raw).hexdigest() != digest:
+            raise ValueError("publication digest mismatch: " + name)
+        files[name] = raw
+    return identity, files
