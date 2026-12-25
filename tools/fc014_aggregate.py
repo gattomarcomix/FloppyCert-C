@@ -12,6 +12,7 @@ def main(root, out, sha):
         raise ValueError("FC014 artifact matrix mismatch")
     out.mkdir()
     manifest = out / "manifest.json"
+    failed = False
     for suite in ("functional", "san"):
         blocks = {}
         for config in CONFIGS:
@@ -33,7 +34,9 @@ def main(root, out, sha):
         print(json.dumps(report))
         (out / f"{suite}-report.json").write_text(json.dumps(report, indent=2))
         if report["overall_status"] != "PASS":
-            raise ValueError(f"FC013 failed for {suite}")
+            failed = True
+    if failed:
+        raise ValueError("FC013 failed for one or more suites; reports retained")
 
 
 if __name__ == "__main__":
