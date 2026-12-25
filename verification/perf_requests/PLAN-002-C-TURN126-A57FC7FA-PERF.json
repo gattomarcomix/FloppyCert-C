@@ -1,0 +1,11 @@
+{
+  "schema": "paired-perf-request/v1",
+  "request_id": "PLAN-002-C-TURN126-A57FC7FA-PERF",
+  "requester": "PLAN-002-C",
+  "repository": "gattomarcomix/FloppyC",
+  "candidate_sha": "a57fc7fac935e16465afbb143b77eecd84109d6f",
+  "parent_sha": "aa2e1007a43cda988bbc6adf1dce70d0434d1ea5",
+  "tools_sha": "d573f6695bdf91c73e3c73c3f24ce0c423bcc12b",
+  "reason": "Acquire missing paired PERF gate for exact integrated ABI001-T03 PICK SHA; R3 already PASS run 51706687650 and must not be repeated.",
+  "branch": "ci/group-c-abi-ffi"
+}
