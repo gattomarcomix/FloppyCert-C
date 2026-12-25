@@ -669,7 +669,7 @@
       "sha": "b60a647230b187e39efa256ade5939196c5b1a3c",
       "service": "DEV_TEST",
       "test": "D024_DIAGNOSTIC_RUNNER",
-      "state": "PENDING",
+      "state": "FAIL",
       "execution": {
         "tests": [
           "D024_DIAGNOSTIC_RUNNER"
@@ -679,8 +679,22 @@
         "expected": "four unittest tests PASS; exact count required"
       },
       "note": "Rerun D024 on corrected exact candidate SHA. Worker selection/count must be corrected to 4; count mismatch is INFRA_FAIL, never lower expected count.",
-      "classification": "DISPATCH_ACCEPTED",
-      "dispatched_at": "2026-12-25T07:50:57Z"
+      "classification": "RECEIPT_VERIFIED",
+      "dispatched_at": "2026-12-25T07:50:57Z",
+      "worker_workflow_sha": "530ef35b75491cda9a8e0a883f5747617fc36f2f",
+      "run_id": 51750458620,
+      "evidence": [
+        {
+          "gate": "DEV_TEST",
+          "run_id": 51750458620,
+          "url": "https://github.com/gattomarcomix/FloppyCert-C/actions/runs/51750458620",
+          "attempt": 1,
+          "status": "completed",
+          "conclusion": "failure",
+          "revision": "dfe569c1060e6f95edad6591d77e983adbb3087e",
+          "worker_workflow_sha": "530ef35b75491cda9a8e0a883f5747617fc36f2f"
+        }
+      ]
     }
   ]
 }
