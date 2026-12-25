@@ -1,0 +1,259 @@
+name: FC011 DEV_TEST
+run-name: 'DEV_TEST ${{ inputs.request_id }} SHA ${{ inputs.source_sha }}'
+on:
+  workflow_dispatch:
+    inputs:
+      source_sha:
+        description: 'Full 40-character FloppyC commit SHA'
+        required: true
+        type: string
+      request_id:
+        description: 'FC011 request id for unambiguous association'
+        required: true
+        type: string
+      test:
+        description: 'Authorized selector: smoke/build or exact numbered test'
+        required: false
+        type: string
+        default: ''
+permissions:
+  contents: read
+jobs:
+  dev-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    if: github.ref == 'refs/heads/main' && (github.repository == 'gattomarcomix/FloppyCert' || github.repository == 'gattomarcomix/FloppyCert-A' || github.repository == 'gattomarcomix/FloppyCert-B' || github.repository == 'gattomarcomix/FloppyCert-C')
+    env:
+      RID: ${{ inputs.request_id }}
+      SHA: ${{ inputs.source_sha }}
+      TEST: ${{ inputs.test }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Validate FC011 worker contract
+        run: python3 -m unittest discover -s tools -p 'test_fc011_*.py' -v
+      - id: request
+        name: Validate authorized FC011 request and resolve selector
+        env:
+          MARKER: ${{ secrets.FLOPPYC }}
+        run: |
+          bash tools/fc011_devtest_admission.sh
+      - uses: actions/checkout@v5
+        with:
+          repository: gattomarcomix/FloppyC
+          ref: ${{ inputs.source_sha }}
+          token: ${{ secrets.FLOPPYC_REPO_TOKEN }}
+          path: candidate
+          persist-credentials: false
+      - name: Verify SHA and build
+        if: inputs.test == '' || inputs.test == 'smoke' || inputs.test == 'build'
+        working-directory: candidate
+        run: |
+          bash ../tools/fc011_devtest_standard.sh build
+      - name: Verify exact SHA and build selected configuration
+        if: inputs.test == '1770_vm_cfg_proof_reuse' || inputs.test == '2358_vm_mono_wide_fibonacci' || inputs.test == '2387_expr_relational' || inputs.test == '2522_ini_get_bytecopy_source' || inputs.test == '2601_vm_recursive_profile' || inputs.test == 'abi_ffi_b009_repeat_gate' || inputs.test == 'fc013_aggregate_cells' || inputs.test == 'app110_linear_member_extent'
+        working-directory: candidate
+        env:
+          SAN: ${{ steps.request.outputs.san }}
+        run: |
+          bash ../tools/fc011_devtest_a.sh build
+      - name: Verify SHA and build
+        if: inputs.test == 'F0_REACHABLE_RECIPE_CENSUS' || inputs.test == 'ABI001-T03' || inputs.test == '2192_ffi_callback_int_native' || inputs.test == 'D024_DIAGNOSTIC_RUNNER'
+        working-directory: candidate
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$SHA"
+          make clean WITH_SQLITE=0 WITH_INIH=1 GCC_OPT=-O2 > "$RUNNER_TEMP/build.log" 2>&1
+          make -j2 all WITH_SQLITE=0 WITH_INIH=1 GCC_OPT=-O2 >> "$RUNNER_TEMP/build.log" 2>&1
+          test -x babyc
+      - name: Verify exact source SHA and build interpreter when selected
+        if: inputs.test == 'winapi_smoke'
+        working-directory: candidate
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$SHA"
+          if [[ "$TEST" != "winapi_smoke" ]]; then
+            make clean WITH_SQLITE=0 WITH_INIH=1 GCC_OPT="-O2" > "$RUNNER_TEMP/interpreter-build.log" 2>&1
+            make -j2 all WITH_SQLITE=0 WITH_INIH=1 GCC_OPT="-O2" >> "$RUNNER_TEMP/interpreter-build.log" 2>&1
+            test -x babyc
+          fi
+      - name: Execute smoke
+        if: inputs.test == '' || inputs.test == 'smoke'
+        working-directory: candidate
+        run: |
+          bash ../tools/fc011_devtest_standard.sh smoke
+      - name: Execute 2601 profiled BYTECODE OFF/ON with separate oracle and diagnostics
+        if: inputs.test == '2601_vm_recursive_profile'
+        working-directory: candidate
+        env:
+          TIMEOUT_SECONDS: ${{ steps.request.outputs.timeout }}
+        run: |
+          bash ../tools/fc011_devtest_a.sh profile2601
+      - name: Execute authorized numbered regression and persist sanitized evidence
+        if: inputs.test == '1770_vm_cfg_proof_reuse' || inputs.test == '2358_vm_mono_wide_fibonacci' || inputs.test == '2387_expr_relational' || inputs.test == '2522_ini_get_bytecopy_source'
+        working-directory: candidate
+        env:
+          MODE: ${{ steps.request.outputs.mode }}
+          ACCELS: ${{ steps.request.outputs.accels }}
+          SAN: ${{ steps.request.outputs.san }}
+          TIMEOUT_SECONDS: ${{ steps.request.outputs.timeout }}
+          TEST_ID: ${{ steps.request.outputs.test_id }}
+          STATIC: ${{ steps.request.outputs.static }}
+        run: |
+          bash ../tools/fc011_devtest_a.sh numbered
+      - name: Execute authorized repeat gate
+        if: inputs.test == 'abi_ffi_b009_repeat_gate'
+        working-directory: candidate
+        env:
+          EXPECTED_COUNT: ${{ steps.request.outputs.expected_test_count }}
+        run: |
+          bash ../tools/fc011_devtest_a.sh repeat
+      - name: Execute FC013 aggregate cells gate
+        if: inputs.test == 'fc013_aggregate_cells'
+        working-directory: candidate
+        env:
+          EXPECTED_COUNT: ${{ steps.request.outputs.expected_test_count }}
+        run: |
+          bash ../tools/fc011_devtest_a.sh aggregate
+      - name: Execute APP110 Linear member extent tests
+        if: inputs.test == 'app110_linear_member_extent'
+        working-directory: candidate
+        env:
+          EXPECTED_COUNT: ${{ steps.request.outputs.expected_test_count }}
+        run: |
+          bash ../tools/fc011_devtest_a.sh app110
+      - name: Execute 2192 four-axis scope regression
+        if: inputs.test == '2192_ffi_callback_int_native'
+        working-directory: candidate
+        env:
+          BABYC_FALLBACK: "0"
+          BABYC_NO_MEMO: "0"
+        run: |
+          bash ../tools/fc011_devtest_2192.sh
+      - name: Execute requested test
+        if: inputs.test == 'F0_REACHABLE_RECIPE_CENSUS' || inputs.test == 'ABI001-T03'
+        working-directory: candidate
+        run: |
+          bash ../tools/fc011_devtest_c_basic.sh
+      - name: Execute D024 diagnostic runner
+        if: inputs.test == 'D024_DIAGNOSTIC_RUNNER'
+        working-directory: candidate
+        run: |
+          bash ../tools/fc011_devtest_d024.sh
+      - name: Publish D024 evidence
+        if: always() && inputs.test == 'D024_DIAGNOSTIC_RUNNER'
+        uses: actions/upload-artifact@v4
+        with:
+          name: fc011-d024-${{ inputs.source_sha }}
+          path: |
+            ${{ runner.temp }}/d024.log
+            ${{ runner.temp }}/build.log
+      - name: Publish 2192 four-axis evidence
+        if: always() && inputs.test == '2192_ffi_callback_int_native'
+        uses: actions/upload-artifact@v4
+        with:
+          name: 'fc011-2192-scope-${{ inputs.source_sha }}'
+          path: |
+            ${{ runner.temp }}/build.log
+            ${{ runner.temp }}/2192-scope/
+          if-no-files-found: warn
+          retention-days: 7
+      - name: Publish F0 census evidence
+        if: always() && inputs.test == 'F0_REACHABLE_RECIPE_CENSUS'
+        uses: actions/upload-artifact@v4
+        with:
+          name: f0-reachable-recipe-census-${{ inputs.source_sha }}
+          path: ${{ runner.temp }}/census.json
+          if-no-files-found: warn
+          retention-days: 7
+      - id: winapi_configure
+        name: Configure canonical WinAPI CMake test project
+        if: inputs.test == 'winapi_smoke'
+        working-directory: candidate
+        continue-on-error: true
+        run: |
+          bash ../tools/fc011_devtest_winapi.sh configure
+      - id: winapi_build
+        name: Build canonical WinAPI static library
+        if: steps.winapi_configure.outcome == 'success'
+        working-directory: candidate
+        continue-on-error: true
+        run: |
+          bash ../tools/fc011_devtest_winapi.sh build
+      - id: winapi_link
+        name: Compile and link canonical WinAPI native test targets
+        if: steps.winapi_build.outcome == 'success'
+        working-directory: candidate
+        continue-on-error: true
+        run: |
+          bash ../tools/fc011_devtest_winapi.sh link
+      - id: winapi_runtime
+        name: Run canonical CTest suite including threaded fault-injection smoke
+        if: steps.winapi_link.outcome == 'success'
+        working-directory: candidate
+        continue-on-error: true
+        run: |
+          bash ../tools/fc011_devtest_winapi.sh runtime
+      - name: Persist separate WinAPI stage outcomes
+        if: always() && inputs.test == 'winapi_smoke'
+        env:
+          CONFIGURE: ${{ steps.winapi_configure.outcome }}
+          BUILD: ${{ steps.winapi_build.outcome }}
+          LINK: ${{ steps.winapi_link.outcome }}
+          RUNTIME: ${{ steps.winapi_runtime.outcome }}
+        run: |
+          python3 - <<'PY'
+          import json, os
+          from pathlib import Path
+          stages = {k.lower(): os.environ.get(k, "skipped")
+                    for k in ("CONFIGURE", "BUILD", "LINK", "RUNTIME")}
+          result = {
+              "schema": "fc011-winapi-cmake-evidence/v1",
+              "source_sha": os.environ["SHA"],
+              "request_id": os.environ["RID"],
+              "test": os.environ["TEST"],
+              "cmake_options": ["WINAPI_THREADS=ON", "WINAPI_SHMEM=ON", "BUILD_TESTING=ON"],
+              "canonical_targets": ["winapi", "winapi_smoke"],
+              "fault_injection": True,
+              "stages": stages,
+              "build_status": stages["build"],
+              "link_status": stages["link"],
+              "runtime_status": stages["runtime"],
+              "overall_status": "PASS" if all(stages[k] == "success" for k in ("configure", "build", "link", "runtime")) else "FAIL"
+          }
+          Path(os.environ["RUNNER_TEMP"], "winapi-result.json").write_text(json.dumps(result, indent=2) + "\n")
+          PY
+      - name: Publish native WinAPI CMake evidence
+        if: always() && inputs.test == 'winapi_smoke'
+        uses: actions/upload-artifact@v4
+        with:
+          name: 'winapi-cmake-smoke-${{ inputs.source_sha }}'
+          path: |
+            ${{ runner.temp }}/interpreter-build.log
+            ${{ runner.temp }}/winapi-configure.log
+            ${{ runner.temp }}/winapi-build.log
+            ${{ runner.temp }}/winapi-link.log
+            ${{ runner.temp }}/winapi-runtime.log
+            ${{ runner.temp }}/winapi-result.json
+          if-no-files-found: warn
+      - name: Enforce WinAPI stage results
+        if: always() && inputs.test == 'winapi_smoke'
+        run: |
+          python3 -c 'import json,os,sys; p=os.path.join(os.environ["RUNNER_TEMP"],"winapi-result.json"); d=json.load(open(p)); print(json.dumps(d,indent=2)); sys.exit(0 if d["overall_status"]=="PASS" else 1)'
+      - name: Stage build and sanitized evidence
+        if: always() && (inputs.test == '1770_vm_cfg_proof_reuse' || inputs.test == '2358_vm_mono_wide_fibonacci' || inputs.test == '2387_expr_relational' || inputs.test == '2522_ini_get_bytecopy_source' || inputs.test == '2601_vm_recursive_profile' || inputs.test == 'abi_ffi_b009_repeat_gate' || inputs.test == 'fc013_aggregate_cells' || inputs.test == 'app110_linear_member_extent')
+        run: |
+          mkdir -p "$RUNNER_TEMP/fc011-evidence"
+          cp "$RUNNER_TEMP/build.log" "$RUNNER_TEMP/fc011-evidence/" 2>/dev/null || true
+          cp "$RUNNER_TEMP/suite-"*.log "$RUNNER_TEMP/fc011-evidence/" 2>/dev/null || true
+          cp "$RUNNER_TEMP/profile-2601/"* "$RUNNER_TEMP/fc011-evidence/" 2>/dev/null || true
+          cp "$RUNNER_TEMP/static-check.log" "$RUNNER_TEMP/fc011-evidence/" 2>/dev/null || true
+          cp "$RUNNER_TEMP/result.json" "$RUNNER_TEMP/fc011-evidence/" 2>/dev/null || true
+          cp "$RUNNER_TEMP/suite-status.txt" "$RUNNER_TEMP/fc011-evidence/" 2>/dev/null || true
+      - uses: actions/upload-artifact@v4
+        if: always() && (inputs.test == '1770_vm_cfg_proof_reuse' || inputs.test == '2358_vm_mono_wide_fibonacci' || inputs.test == '2387_expr_relational' || inputs.test == '2522_ini_get_bytecopy_source' || inputs.test == '2601_vm_recursive_profile' || inputs.test == 'abi_ffi_b009_repeat_gate' || inputs.test == 'fc013_aggregate_cells' || inputs.test == 'app110_linear_member_extent')
+        with:
+          name: 'fc011-${{ inputs.request_id }}'
+          path: ${{ runner.temp }}/fc011-evidence/
+          if-no-files-found: warn
