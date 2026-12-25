@@ -41,8 +41,14 @@ def main():
     evidence_rows=[]
     counts={"pass":0,"fail":0,"timeout":0}
     for r in rows:
+        valid_returncode = (
+            isinstance(r["returncode"], int)
+            and ((r["timed_out"] is True and r["returncode"] < 0)
+                 or (r["timed_out"] is False and 0 <= r["returncode"] < 0xC0000000))
+        )
         require(r["mode"] == mode.upper() and r["accel"] == accel and isinstance(r["stderr"], str)
-                and 0 <= r["returncode"] < 0xC0000000, "case identity or exit")
+                and isinstance(r["matched"], bool) and isinstance(r["timed_out"], bool)
+                and valid_returncode, "case identity or exit")
         diagnostic=re.search(r"AddressSanitizer|LeakSanitizer|UndefinedBehaviorSanitizer|runtime error:",r.get("stderr") or "")
         if r["timed_out"]:
             status="TIMEOUT"; counts["timeout"]+=1
