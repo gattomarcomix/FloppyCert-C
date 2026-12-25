@@ -47,9 +47,12 @@ def load_selectors():
     values = data["dev_test_selectors"]
     if not isinstance(values, list) or any(not isinstance(v, str) for v in values) or len(values) != len(set(values)):
         raise RuntimeError("FC011 invalid selector configuration")
-    return set(values)
+    mode = data["cert_dispatch_mode"]
+    if mode not in ("owner_poll", "direct_gates"):
+        raise RuntimeError("FC011 invalid dispatch mode")
+    return set(values), mode
 
-DEV_TEST_SELECTORS = load_selectors()
+DEV_TEST_SELECTORS, CERT_DISPATCH_MODE = load_selectors()
 
 
 def checked(response):
@@ -166,8 +169,21 @@ def reconcile(r):
 
 def dispatch(r):
     if r["service"] == "CERT":
-        return api("POST", root + "/issues/1/comments", os.environ["FC008_OWNER_TOKEN"],
-                   {"body": "/fc008 poll"})
+        if CERT_DISPATCH_MODE == "owner_poll":
+            return api("POST", root + "/issues/1/comments", os.environ["FC008_OWNER_TOKEN"],
+                       {"body": "/fc008 poll"})
+        if os.getenv("FC008_OWNER_APPROVED") != "true":
+            raise RuntimeError("FC011 owner approval required")
+        accepted = {}
+        for gate in r["gates"]:
+            inputs = {"source_sha": r["sha"]}
+            if gate == "PERF" and r.get("parent_sha"):
+                inputs["parent_sha"] = r["parent_sha"]
+            response = api("POST", root + "/actions/workflows/" + GATES[gate] + "/dispatches",
+                           token, {"ref": "main", "inputs": inputs})
+            accepted[gate] = response.get("_status", 0)
+        complete = all(status == 204 for status in accepted.values())
+        return {"_status": 204 if complete else 202, "gate_dispatches": accepted}
     return api("POST", root + "/actions/workflows/" + DEV + "/dispatches", token,
                {"ref": "main", "inputs": {"request_id": r["id"], "source_sha": r["sha"],
                                           "test": r.get("test", "")}})
