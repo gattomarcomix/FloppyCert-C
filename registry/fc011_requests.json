@@ -574,7 +574,7 @@
       "sha": "aa5317e70dcbe81d47fe5539a424bd1fbf6a6c38",
       "service": "DEV_TEST",
       "test": "D024_DIAGNOSTIC_RUNNER",
-      "state": "PENDING",
+      "state": "FAIL",
       "execution": {
         "tests": [
           "D024_DIAGNOSTIC_RUNNER"
@@ -583,8 +583,22 @@
         "expected": "four unittest tests PASS on exact candidate SHA; no runtime certification implied"
       },
       "note": "Independent diagnostic harness check for f51b1d53 test added to candidate. No owner-token protected CERT request; does not replace 2192 owner confirmation.",
-      "classification": "DISPATCH_ACCEPTED",
-      "dispatched_at": "2026-12-25T07:45:12Z"
+      "classification": "RECEIPT_VERIFIED",
+      "dispatched_at": "2026-12-25T07:45:12Z",
+      "worker_workflow_sha": "530ef35b75491cda9a8e0a883f5747617fc36f2f",
+      "run_id": 51749727590,
+      "evidence": [
+        {
+          "gate": "DEV_TEST",
+          "run_id": 51749727590,
+          "url": "https://github.com/gattomarcomix/FloppyCert-C/actions/runs/51749727590",
+          "attempt": 1,
+          "status": "completed",
+          "conclusion": "failure",
+          "revision": "d17a3dfabc29ca8cc874064aa229ce367debe16e",
+          "worker_workflow_sha": "530ef35b75491cda9a8e0a883f5747617fc36f2f"
+        }
+      ]
     },
     {
       "id": "PLAN-002-C-2192-R3-RESTORE",
