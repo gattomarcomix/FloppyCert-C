@@ -1,9 +1,6 @@
 name: FC014 Federated Full Regression
 run-name: 'FC014 ${{ inputs.request_id }} SHA ${{ inputs.source_sha }}'
 on:
-  push:
-    branches: [line/0-fc014-full-infra]
-    paths: ['.github/workflows/fc014-full-regression.yml']
   workflow_dispatch:
     inputs:
       source_sha:
@@ -17,7 +14,7 @@ on:
 permissions:
   contents: read
 env:
-  SOURCE_SHA: ${{ inputs.source_sha || 'b267c049a45437072d7e9f1a887564b5cf7e2d3d' }}
+  SOURCE_SHA: ${{ inputs.source_sha }}
 jobs:
   contract:
     runs-on: ubuntu-latest
@@ -48,19 +45,27 @@ jobs:
           token: ${{ secrets.FLOPPYC_REPO_TOKEN }}
           path: work
           persist-credentials: false
-      - name: Run and verify full cell
+      - name: Build and run with the pinned configured runner
         env:
           CONFIG: ${{ matrix.config }}
           SUITE: ${{ matrix.suite }}
         run: |
           set -euo pipefail
-          mode=${CONFIG%-*}
-          accel=0
-          if [[ $CONFIG == *-on ]]; then accel=1; fi
-          flags=()
-          if [[ $SUITE == san ]]; then flags+=(--san); fi
-          python3 work/tools/run_full_regression_cell.py --sha "$SOURCE_SHA" --mode "${mode^^}" --accel "$accel" --out "$PWD/raw" "${flags[@]}"
-          python3 tools/fc014_cell_evidence.py work raw evidence "$SOURCE_SHA" "$CONFIG" "${flags[@]}"
+          if [[ "$SUITE" == san ]]; then
+            gcc_opt="-O1 -g -fsanitize=address,undefined -fno-omit-frame-pointer"
+            export ASAN_OPTIONS="detect_leaks=1:halt_on_error=1"
+            export UBSAN_OPTIONS="halt_on_error=1:print_stacktrace=1"
+          else
+            gcc_opt="-O3"
+          fi
+          cd work
+          make clean
+          make -j"$(nproc)" GCC_OPT="$gcc_opt"
+          cd ..
+          san_flag=()
+          if [[ "$SUITE" == san ]]; then san_flag+=(--san); fi
+          python3 tools/fc014_run_suite_adapter.py work raw "$SOURCE_SHA" "$CONFIG" "$SUITE"
+          python3 tools/fc014_cell_evidence.py work raw evidence "$SOURCE_SHA" "$CONFIG" "${san_flag[@]}"
       - name: Summarize failed cases without raw output
         if: failure()
         run: |
