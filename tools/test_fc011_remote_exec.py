@@ -29,8 +29,7 @@ class FC011Test(unittest.TestCase):
     def test_cert_dispatch_uses_owner_approved_workflow_token(self):
         request = dict(service="CERT", sha="a"*40, parent_sha="b"*40,
                        gates=["R3", "SAN", "PERF"])
-        with patch.object(worker, "CERT_DISPATCH_MODE", "direct_gates"), \
-                patch.dict("os.environ", {"FC008_OWNER_APPROVED": "true"}), \
+        with patch.dict("os.environ", {"FC008_OWNER_APPROVED": "true"}), \
                 patch.object(worker, "root", "/repos/test", create=True), \
                 patch.object(worker, "token", "mock", create=True), \
                 patch.object(worker, "api", return_value={"_status": 204}) as api:
@@ -47,8 +46,7 @@ class FC011Test(unittest.TestCase):
                 self.assertEqual(body["inputs"]["parent_sha"], request["parent_sha"])
 
     def test_cert_dispatch_requires_explicit_owner_poll(self):
-        with patch.object(worker, "CERT_DISPATCH_MODE", "direct_gates"), \
-                patch.dict("os.environ", {"FC008_OWNER_APPROVED": "false"}), \
+        with patch.dict("os.environ", {"FC008_OWNER_APPROVED": "false"}), \
                 patch.object(worker, "api") as api:
             with self.assertRaises(RuntimeError):
                 worker.dispatch({"service": "CERT"})
