@@ -88,20 +88,21 @@ def persist_verified_bundle(path, snapshot, raw, trusted_commit, trusted_blob,
                             previous_trust=None):
     """Atomic local replacement with cooperative exclusive writer lock.
 
-    Existing bundle digest is a CAS precondition. A stale lock fails closed.
+    Existing bundle digest is a CAS precondition. POSIX kernel locks recover on exit.
     Trust anchors must be authenticated outside this function.
     """
     import os
     import tempfile
+    import fcntl
     from pathlib import Path
     path = Path(path)
     incoming = verify_authority_bytes(snapshot, raw, trusted_commit, trusted_blob,
                                       minimum_generation)
     lock = path.with_name(path.name + ".lock")
-    fd = os.open(lock, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
+    fd = os.open(lock, os.O_CREAT | os.O_RDWR | os.O_NOFOLLOW, 0o600)
     temporary = None
     try:
-        os.close(fd)
+        fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
         previous = path.read_bytes() if path.exists() else None
         actual = hashlib.sha256(previous).hexdigest() if previous is not None else None
         if actual != expected_digest:
@@ -129,8 +130,13 @@ def persist_verified_bundle(path, snapshot, raw, trusted_commit, trusted_blob,
             os.fsync(handle.fileno())
         os.replace(temporary, path)
         temporary = None
+        directory_fd = os.open(path.parent, os.O_RDONLY | os.O_DIRECTORY)
+        try:
+            os.fsync(directory_fd)
+        finally:
+            os.close(directory_fd)
         return "ADVANCE"
     finally:
         if temporary is not None:
             os.unlink(temporary)
-        lock.unlink()
+        os.close(fd)
