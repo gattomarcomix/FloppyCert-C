@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-25T02:48:00Z",
+  "updated_at": "2026-12-25T02:55:00Z",
   "requests": [
     {
       "schema": "fc014-full-request/v1",
@@ -27,7 +27,11 @@
         "run_id": 51689945451,
         "status": "VOID"
       },
-      "state": "PENDING"
+      "state": "FAIL",
+      "classification": "INFRA_FAIL",
+      "run_id": 51703674883,
+      "closed_at": "2026-12-25T02:55:00Z",
+      "note": "FC008 run failed during request resolution because public runner could not checkout FloppyChat; no matrix cells executed. Immutable failure receipt retained."
     },
     {
       "schema": "fc014-full-request/v1",
