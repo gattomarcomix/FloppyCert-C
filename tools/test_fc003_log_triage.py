@@ -23,7 +23,8 @@ class Tests(unittest.TestCase):
         self.check("", "HOLD_MISSING_LOG")
         self.check("build passed", "HOLD_NO_VERIFIED_DIAGNOSTIC")
         self.check("error", "HOLD_SHA_MISMATCH", actual="b" * 40)
-        self.check("x" * 2_000_001, "HOLD_INVALID_LOG")
+        self.check("x" * 2_000_001, "HOLD_NO_VERIFIED_DIAGNOSTIC")
+        self.check("x" * 2_000_001 + "\nmake: *** failure", "DIAGNOSTIC_FOUND", "MAKE_ERROR")
 
     def test_invalid_sha(self):
         with self.assertRaises(ValueError):
