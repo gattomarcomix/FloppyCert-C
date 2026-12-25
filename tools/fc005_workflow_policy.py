@@ -69,7 +69,7 @@ def check():
                 raise ValueError("FC005_SCHEDULE_DRIFT:" + name)
         if name in FC008_ONLY:
             required_guard = (
-                "  issue_comment:\\n    types: [created]\n" in source
+                "  issue_comment:\n    types: [created]\n" in source
                 and "!github.event.issue.pull_request" in source
                 and "github.event.issue.number == 1" in source
                 and "github.event.comment.body == '/fc008 poll'" in source
