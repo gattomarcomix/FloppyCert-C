@@ -48,6 +48,21 @@ def load_selectors():
     values = data["dev_test_selectors"]
     if not isinstance(values, list) or any(not isinstance(v, str) for v in values) or len(values) != len(set(values)):
         raise RuntimeError("FC011 invalid selector configuration")
+    catalog = data.get("selector_catalog")
+    if not isinstance(catalog, dict) or set(catalog) != set(values):
+        raise RuntimeError("FC011 selector catalog mismatch")
+    for selector, entry in catalog.items():
+        if not isinstance(entry, dict) or entry.get("lifecycle") not in ("stable", "temporary"):
+            raise RuntimeError("FC011 invalid selector lifecycle")
+        if entry.get("status") != "active" or any(
+                not isinstance(entry.get(k), str) or not entry[k].strip()
+                for k in ("owner", "purpose")):
+            raise RuntimeError("FC011 invalid active selector metadata")
+        expected = {"workflow": ".github/workflows/fc011-devtest.yml",
+                    "selector": selector, "source_identity": "exact_sha",
+                    "scope": "declared_selector_only"}
+        if entry.get("contract") != expected:
+            raise RuntimeError("FC011 invalid selector execution contract")
     source_policy = data["dev_source_policy"]
     if source_policy not in ("historical_commit", "branch_head"):
         raise RuntimeError("FC011 invalid DEV source policy")
