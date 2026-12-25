@@ -38,6 +38,18 @@ GATES = {"R3": "floppyc-private-pilot.yml", "SAN": "floppyc-san-gate-experimenta
          "PERF": "floppyc-perf-gate-experimental.yml"}
 DEV = "fc011-devtest.yml"
 SOURCE = "gattomarcomix/FloppyC"
+from pathlib import Path
+
+SELECTOR_CONFIG = "config/fc011_selectors.json"
+
+def load_selectors():
+    data = json.loads((Path(__file__).resolve().parent.parent / SELECTOR_CONFIG).read_text(encoding="utf-8"))
+    values = data["dev_test_selectors"]
+    if not isinstance(values, list) or any(not isinstance(v, str) for v in values) or len(values) != len(set(values)):
+        raise RuntimeError("FC011 invalid selector configuration")
+    return set(values)
+
+DEV_TEST_SELECTORS = load_selectors()
 
 
 def checked(response):
@@ -60,7 +72,7 @@ def write(path, data, version):
         # Receipt and queue commits advance HEAD. Only allow identical worker code.
         if head["name"] != "main":
             raise RuntimeError("BG001")
-        for file in ("tools/fc011_remote_exec.py", ".github/workflows/fc011-devtest.yml"):
+        for file in ("tools/fc011_remote_exec.py", ".github/workflows/fc011-devtest.yml", SELECTOR_CONFIG):
             item = checked(api("GET", root + "/contents/" + file + "?ref=" + head["commit"]["sha"], token))
             with open(file, "rb") as f:
                 if base64.b64decode(item["content"]) != f.read():
@@ -182,7 +194,7 @@ def process():
                        or len(r["gates"]) != 3 or sum(x.get("sha") == sha and x["service"] == "CERT"
                                                        for x in queue) != 1):
             r["hold_reason"] = "missing_gates_or_ambiguous_cert"
-        elif not cert and (r["service"] != "DEV_TEST" or r.get("test", "") not in ("", "smoke", "build", "F0_REACHABLE_RECIPE_CENSUS", "ABI001-T03", "2192_ffi_callback_int_native", "D024_DIAGNOSTIC_RUNNER")):
+        elif not cert and (r["service"] != "DEV_TEST" or r.get("test", "") not in DEV_TEST_SELECTORS):
             r["hold_reason"] = "unsupported_test"
         elif r.get("dispatched_at"):
             r.pop("hold_reason", None)
