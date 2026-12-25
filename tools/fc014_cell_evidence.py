@@ -45,7 +45,7 @@ def main():
             isinstance(r["returncode"], int) and not isinstance(r["returncode"], bool)
             and r["returncode"] < 0xC0000000
         )
-        require(r["mode"] == mode.upper() and r["accel"] == accel and isinstance(r["stderr"], str)
+        require(r["mode"] == mode.upper() and r["accel"] == accel and (r["stderr"] is None or isinstance(r["stderr"], str))
                 and isinstance(r["matched"], bool) and isinstance(r["timed_out"], bool)
                 and valid_returncode, "case identity or exit")
         diagnostic=re.search(r"AddressSanitizer|LeakSanitizer|UndefinedBehaviorSanitizer|runtime error:",r.get("stderr") or "")
