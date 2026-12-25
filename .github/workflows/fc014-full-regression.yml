@@ -100,8 +100,8 @@ jobs:
             gcc_opt="-O3"
           fi
           cd work
-          make clean
-          make -j"$(nproc)" GCC_OPT="$gcc_opt"
+          make clean WITH_INIH=1
+          make -j"$(nproc)" GCC_OPT="$gcc_opt" WITH_INIH=1
           cd ..
           san_flag=()
           if [[ "$SUITE" == san ]]; then san_flag+=(--san); fi
