@@ -134,6 +134,7 @@ jobs:
     steps:
       - uses: actions/checkout@v5
         with:
+          ref: main
           persist-credentials: true
           token: ${{ secrets.GITHUB_TOKEN }}
       - name: Record matrix terminal state
