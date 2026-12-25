@@ -75,6 +75,26 @@ class ProfileTests(unittest.TestCase):
 
 
 class EngineTests(unittest.TestCase):
+
+    def test_workflow_admission_matches_profile(self):
+        import ast
+        import os
+        import re
+        import shlex
+        node = os.environ["GITHUB_REPOSITORY"]
+        source = (ROOT / ".github/workflows/fc011-devtest.yml").read_text(encoding="utf-8")
+        shell = re.findall(r'case "\$TEST" in (.*?)\) ;; \*\) exit 2 ;; esac', source)
+        python = re.findall(r'allowed = (\{[^}]*\})', source)
+        self.assertEqual(len(shell) + len(python), 1)
+        if shell:
+            admitted = {shlex.split(part)[0] if part != '""' else ""
+                        for part in shell[0].split("|")}
+        else:
+            admitted = ast.literal_eval(python[0])
+        self.assertEqual(admitted, load_profile(node, ROOT)[0])
+        self.assertIn("github.ref == 'refs/heads/main'", source)
+        self.assertIn("github.repository == '" + node + "'", source)
+
     def test_effective_profile(self):
         import os
         import fc011_remote_exec as engine
