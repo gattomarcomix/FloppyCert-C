@@ -39,7 +39,7 @@ jobs:
           test "$MARKER" = FLOPPYC
           [[ "$SHA" =~ ^[0-9a-f]{40}$ ]]
           [[ "$RID" =~ ^[A-Za-z0-9][A-Za-z0-9_.-]{0,99}$ ]]
-          case "$TEST" in ""|smoke|build|F0_REACHABLE_RECIPE_CENSUS|ABI001-T03|2192_ffi_callback_int_native) ;; *) exit 2 ;; esac
+          case "$TEST" in ""|smoke|build|F0_REACHABLE_RECIPE_CENSUS|ABI001-T03|2192_ffi_callback_int_native|D024_DIAGNOSTIC_RUNNER) ;; *) exit 2 ;; esac
           jq -e --arg id "$RID" --arg sha "$SHA" --arg test "$TEST" '
             [.requests[] | select(.id == $id)] |
             length == 1 and (.[0] | .service == "DEV_TEST" and .sha == $sha
@@ -114,7 +114,7 @@ jobs:
           if not passed: raise SystemExit(1)
           PY
       - name: Execute requested test
-        if: inputs.test != 'build' && inputs.test != '2192_ffi_callback_int_native'
+        if: inputs.test != 'build' && inputs.test != '2192_ffi_callback_int_native' && inputs.test != 'D024_DIAGNOSTIC_RUNNER'
         working-directory: candidate
         run: |
           set -euo pipefail
@@ -134,6 +134,22 @@ jobs:
             timeout 60 ./babyc fc011_smoke.c > "$RUNNER_TEMP/smoke" 2>&1
             grep -Fxq FC011_OK "$RUNNER_TEMP/smoke"
           fi
+      - name: Execute D024 diagnostic runner
+        if: inputs.test == 'D024_DIAGNOSTIC_RUNNER'
+        working-directory: candidate
+        run: |
+          set -euo pipefail
+          timeout 60 python3 verification/d024_gil_ownership/test_diagnostic_runner.py 2>&1 | tee "$RUNNER_TEMP/d024.log"
+          grep -Eq '^Ran 3 tests? in ' "$RUNNER_TEMP/d024.log"
+          grep -Fxq OK "$RUNNER_TEMP/d024.log"
+      - name: Publish D024 evidence
+        if: always() && inputs.test == 'D024_DIAGNOSTIC_RUNNER'
+        uses: actions/upload-artifact@v4
+        with:
+          name: fc011-d024-${{ inputs.source_sha }}
+          path: |
+            ${{ runner.temp }}/d024.log
+            ${{ runner.temp }}/build.log
       - name: Publish 2192 four-axis evidence
         if: always() && inputs.test == '2192_ffi_callback_int_native'
         uses: actions/upload-artifact@v4
