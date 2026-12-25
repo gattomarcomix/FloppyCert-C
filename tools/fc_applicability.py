@@ -40,11 +40,11 @@ def is_ancestor(token, candidate_sha, line_sha):
     """Return True if candidate_sha is an ancestor of (or equal to) line_sha."""
     if candidate_sha == line_sha:
         return True
-    try:
-        cmp = api("GET", f"/repos/{SOURCE}/compare/{candidate_sha}...{line_sha}", token)
-        return cmp.get("status") in ("ahead", "identical")
-    except Exception:
-        return False
+    cmp = api("GET", f"/repos/{SOURCE}/compare/{candidate_sha}...{line_sha}", token)
+    status = cmp.get("status")
+    if status not in ("ahead", "identical", "behind", "diverged"):
+        raise ValueError("FC_APPLICABILITY_UNKNOWN_COMPARE_STATUS")
+    return status in ("ahead", "identical")
 
 
 def ihr_received(acks, ready_events, line, candidate_sha):
@@ -73,6 +73,10 @@ def applicability(token, line_sha, candidate_sha, acks=None, ready_events=None, 
     """
     if line_sha == candidate_sha:
         return "OWN"
+
+    # Positive IHR evidence remains valid even when genealogy is unavailable.
+    if acks and ready_events and line and ihr_received(acks, ready_events, line, candidate_sha):
+        return "RECEIVED"
 
     # Genealogy check
     try:
