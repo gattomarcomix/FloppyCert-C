@@ -84,8 +84,7 @@ jobs:
               set -e
               echo "$mode ACCEL=$accel RC=$rc"
               if [ "$rc" -ne 0 ]; then exit "$rc"; fi
-              grep -Fxq "$mode SUMMARY PASS=1 FAIL=0 TIMEOUT=0 TOTAL=1" "$RUNNER_TEMP/2192-scope/$mode-$accel.log"
-              grep -Fq 'callback=13' "$RUNNER_TEMP/2192-scope/$mode-$accel.log" || true
+              grep -Eq "^$mode SUMMARY PASS=1 FAIL=0 TIMEOUT=0 TOTAL=1( |$)" "$RUNNER_TEMP/2192-scope/$mode-$accel.log"
             done
           done
           python3 - <<'PY'
