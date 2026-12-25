@@ -1,6 +1,12 @@
 name: FC014 Federated Full Regression
 run-name: 'FC014 FC008 FULL request'
 on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/fc014-full-regression.yml"
+      - "tools/fc013_coverage_validator.py"
+      - "tools/fc014_*.py"
   issue_comment:
     types: [created]
 permissions:
@@ -47,7 +53,6 @@ jobs:
                   out.write(f"{k}={v}\n")
           PY
   contract:
-    needs: resolve-request
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
