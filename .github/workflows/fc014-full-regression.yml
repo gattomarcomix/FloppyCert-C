@@ -60,7 +60,7 @@ jobs:
       - uses: actions/checkout@v5
         with:
           persist-credentials: false
-      - run: python3 -m unittest discover -s tools -p test_fc014_aggregate.py -v
+      - run: python3 -m unittest discover -s tools -p 'test_fc014_*.py' -v
   cell:
     needs: [contract, resolve-request]
     env:
