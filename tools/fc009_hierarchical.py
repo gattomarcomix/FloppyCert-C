@@ -113,7 +113,7 @@ def publish_notifications(notifications, dest, token):
     if dest not in FLEET:
         raise RuntimeError("FC009_BLOCKED_UNKNOWN_DESTINATION")
     body = "\n\n".join(notifications)
-    body += "\n\n---\nFCP v1.7 — hierarchical alignment is mandatory. This notice is a binding order. LINE owner realigns. No automatic merge."
+    body += "\n\n---\nFCP v1.19 — hierarchical alignment is mandatory. This notice is a binding order. LINE owner realigns. No automatic merge."
     try:
         api("POST", f"/repos/{dest}/issues/1/comments", token, {"body": body})
     except Exception as exc:
@@ -138,7 +138,22 @@ def main():
     if not source_token or not dest_token:
         raise RuntimeError("BLOCKED_AUTH")
 
-    designations = load_designations()
+    import base64
+    registry_file = api("GET", f"/repos/{HUB}/contents/registry/qualified_baselines.json", dest_token)
+    registry = json.loads(base64.b64decode(registry_file["content"]))
+    canonical = {}
+    for entry in registry["plans"].values():
+        if entry.get("qualification") != "QUALIFIED":
+            continue
+        candidate = entry.get("qualified_sha")
+        if not isinstance(candidate, str) or not re.fullmatch(r"[0-9a-f]{7,40}", candidate):
+            raise RuntimeError("FC009_INVALID_CANONICAL_SHA")
+        resolved = api("GET", f"/repos/{SOURCE}/commits/{candidate}", source_token)["sha"]
+        if not SHA_RE.fullmatch(resolved) or not resolved.startswith(candidate):
+            raise RuntimeError("FC009_INVALID_CANONICAL_SHA")
+        canonical[entry["branch"]] = resolved
+    designations = {name: item for name, item in load_designations().items()
+                    if canonical.get(name) == item["sha"]}
     if not designations:
         print("FC009_QUALIFIED_BASELINES=0")
         print("FC009_NOTIFICATIONS=0")
