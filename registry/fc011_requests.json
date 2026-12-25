@@ -747,7 +747,9 @@
         "BYTECODE-1.jsonl",
         "2192-result.json"
       ],
-      "note": "Intake only. Selector already active. Require owner event before dispatch; no CERT authorization inferred."
+      "note": "Intake only. Selector already active. Require owner event before dispatch; no CERT authorization inferred.",
+      "classification": "DISPATCHED_UNCONFIRMED",
+      "dispatched_at": "2026-12-25T08:46:39Z"
     }
   ]
 }
