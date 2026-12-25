@@ -1,0 +1,17 @@
+{
+  "schema_version": 1,
+  "profiles": {
+    "gattomarcomix/FloppyCert": {
+      "mode": "incremental"
+    },
+    "gattomarcomix/FloppyCert-A": {
+      "mode": "designated"
+    },
+    "gattomarcomix/FloppyCert-B": {
+      "mode": "designated"
+    },
+    "gattomarcomix/FloppyCert-C": {
+      "mode": "designated"
+    }
+  }
+}
