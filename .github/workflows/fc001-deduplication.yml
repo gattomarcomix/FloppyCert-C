@@ -17,6 +17,7 @@ on:
       - tools/fc003_artifact_inspector.py
       - tools/test_fc003_artifact_inspector.py
       - tools/fc005_workflow_policy.py
+      - config/fc005_node_profiles.json
       - '.github/workflows/**'
   workflow_dispatch:
 permissions:
