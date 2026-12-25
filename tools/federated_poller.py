@@ -4,6 +4,8 @@
 Only a published SHA is dispatched. A dispatch is not a certification.
 """
 import json
+import base64
+from pathlib import Path
 import os
 import re
 import sys
@@ -12,6 +14,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
+from fc_cert_admission import reserved_keys
 from fc002_registry import registry
 from fc_registry import load_registry, qualified_sha_for_plan, update_plan, save_registry_local
 from fc_blocks import load_blocks, auto_resolve_policy_blocks, save_blocks_local
@@ -81,6 +84,19 @@ def pages(url, token, limit):
         yield from items
         if len(items) < 100:
             break
+
+
+def explicit_reservations(token):
+    config = json.loads((Path(__file__).resolve().parent.parent /
+                         "config/fc011_selectors.json").read_text(encoding="utf-8"))
+    mode = config["cert_dispatch_mode"]
+    if mode == "owner_poll":
+        return frozenset()
+    if mode != "direct_gates":
+        raise RuntimeError("FC011 invalid dispatch mode")
+    item = api("GET", f"/repos/{DEST}/contents/registry/fc011_requests.json?ref=main", token)
+    data = json.loads(base64.b64decode(item["content"]))
+    return reserved_keys(data["requests"])
 
 
 def eligible(name):
@@ -305,6 +321,7 @@ def main():
             save_registry_local(canon)
             print("REGISTRY_SAVED_LOCAL")
 
+    reservations = explicit_reservations(dest_token)
     seen = set()
     dispatched = 0
     retried = 0
@@ -318,6 +335,9 @@ def main():
             continue
         seen.add(sha)
         if owner(name) != DEST or sha in foreign:
+            continue
+        if any((sha, gate) in reservations for gate in ("R3", "SAN", "PERF")):
+            print(f"FC011_RESERVED sha={sha}; automatic dispatch deferred")
             continue
         recorded = by_sha[sha]["r3_state"]
         if recorded.startswith("HOLD_") or recorded == "IN_PROGRESS_OR_UNKNOWN":
