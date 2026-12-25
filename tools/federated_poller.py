@@ -208,6 +208,17 @@ def main():
     if not source_token or not dest_token:
         raise RuntimeError("BLOCKED_AUTH: FLOPPYC_REPO_TOKEN or GITHUB_TOKEN absent")
 
+    # Infrastructure audit is independent of product gate receipts.
+    # Run only on the hub; no additional workflow dispatch.
+    if DEST == HUB:
+        from fc_alignment_guard import main as alignment_audit
+        try:
+            alignment_status = alignment_audit()
+            print(f"INFRA_ALIGNMENT_EXIT={alignment_status}")
+        except Exception as exc:
+            print(f"INFRA_ALIGNMENT_ERROR {type(exc).__name__}: {exc}", file=sys.stderr)
+            print("INFRA_ALIGNMENT_EXIT=2")
+
     # Load canonical registry (single source of truth for qualified baselines)
     try:
         canon = load_registry(dest_token)
