@@ -1792,6 +1792,16 @@
       "conclusion": null,
       "created_at": "2026-12-25T08:02:04Z",
       "body": "PERF_FAIL\nowner: gattomarcomix/FloppyCert-C\nsha: ef5b2e6c0b55df0e4409ca923dfaf238889b79f3\napplicability: RECEIVED\naffected_lines: line/7-docs\nreason: code-following applicability check\npromotion: BLOCKED\nFCP \u2014 blocks follow the code, not the hierarchy."
+    },
+    "8060494289": {
+      "type": "WORKFLOW_FAIL",
+      "gate": "PERF",
+      "branch": "unknown",
+      "sha": "aa5317e70dcbe81d47fe5539a424bd1fbf6a6c38",
+      "run_id": "51749803301",
+      "conclusion": "failure",
+      "created_at": "2026-12-25T08:04:16Z",
+      "body": "WORKFLOW_FAIL\ngate: PERF\nbranch: unknown\nsha: aa5317e70dcbe81d47fe5539a424bd1fbf6a6c38\nrun_id: 51749803301\nrun_attempt: 1\nconclusion: failure\nsteps_available: 18\nlogs_available: False\napi_error: none\nsource_failure: WORKFLOW_FAIL\npromotion: BLOCKED\naction_owner: gattomarcomix/FloppyCert-C\nBINDING: certification request ended without a clean success. Investigate before further promotion.\nFCP FC010 "
     }
   },
   "consumed_ids": [
@@ -2140,7 +2150,8 @@
     "8060346037",
     "8060441787",
     "8060443997",
-    "8060446447"
+    "8060446447",
+    "8060494289"
   ],
-  "updated_at": "2026-12-25T08:03:21Z"
+  "updated_at": "2026-12-25T08:04:42Z"
 }
