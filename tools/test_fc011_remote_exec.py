@@ -128,7 +128,13 @@ class FC011Test(unittest.TestCase):
         self.assertIn("profile-result.json", workflow)
         self.assertIn("stdout_oracle_match", workflow)
         self.assertIn("profile-{accel}.stderr.raw", workflow)
-        self.assertIn("inputs.test != '2601_vm_recursive_profile'", workflow)
+        numbered = workflow.split("      - name: Execute authorized numbered regression", 1)[1].split("\n      - ", 1)[0]
+        condition = next(line.strip() for line in numbered.splitlines() if line.strip().startswith("if:"))
+        if "inputs.test != '2601_vm_recursive_profile'" not in condition:
+            self.assertCountEqual(re.findall(r"inputs.test == '([^']*)'", condition), [
+                "1770_vm_cfg_proof_reuse", "2358_vm_mono_wide_fibonacci",
+                "2387_expr_relational", "2522_ini_get_bytecopy_source"])
+            self.assertNotIn("2601_vm_recursive_profile", condition)
 
     def test_dispatch_rejection_body_is_persisted_for_diagnosis(self):
         self.assertIn('last_error_body=(response.get("_body", "") or "")[:1000]', SRC)
