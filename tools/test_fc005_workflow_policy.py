@@ -2,7 +2,6 @@
 import tempfile
 import unittest
 from pathlib import Path
-from unittest.mock import patch
 
 import fc005_workflow_policy as policy
 
@@ -13,8 +12,26 @@ class TriggerPolicyTests(unittest.TestCase):
             root = Path(directory)
             name = "fixture.yml"
             (root / name).write_text(source, encoding="utf-8")
-            with patch.object(policy, "ROOT", root), patch.object(policy, "EXPECTED", {name}):
-                return policy.check()
+            profile = policy.load_profile("gattomarcomix/FloppyCert")
+            for key in ("scheduled", "fc008_only", "push_allowed", "schedule_dispatch", "surveillance", "push_only"):
+                profile[key] = []
+            profile["manual_only"] = [name]
+            # R3 is mandatory in production profiles; use a separate fixture.
+            profile["r3"] = "r3.yml"
+            (root / "r3.yml").write_text("on:\n  workflow_dispatch:\n  repository_dispatch:\njobs: {}\n", encoding="utf-8")
+            return policy.check(root=root, profile=profile) - 1
+
+    def test_all_node_profiles(self):
+        for index, suffix in enumerate(("", "-A", "-B", "-C"), 1):
+            with self.subTest(suffix=suffix):
+                profile = policy.load_profile("gattomarcomix/FloppyCert" + suffix)
+                self.assertEqual(profile["cron"], f"{index}-59/5 * * * *")
+                self.assertEqual(profile["scheduled_push"], bool(suffix))
+
+    def test_unknown_node(self):
+        for identity in (None, "", "other/repo"):
+            with self.assertRaisesRegex(ValueError, "FC005_UNKNOWN_NODE"):
+                policy.load_profile(identity)
 
     def test_manual_only(self):
         self.assertEqual(self.check_fixture("on:\n  workflow_dispatch:\njobs: {}\n"), 1)
