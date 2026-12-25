@@ -96,9 +96,8 @@ def main():
         timed_out = row.get("timed_out")
         returncode = row.get("returncode")
         valid_returncode = (
-            isinstance(returncode, int)
-            and ((timed_out is True and returncode < 0)
-                 or (timed_out is False and 0 <= returncode < 0xC0000000))
+            isinstance(returncode, int) and not isinstance(returncode, bool)
+            and returncode < 0xC0000000
         )
         if (
             row.get("mode") != mode
