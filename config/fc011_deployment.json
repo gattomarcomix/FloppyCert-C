@@ -2,7 +2,7 @@
   "schema_version": 1,
   "nodes": {
     "gattomarcomix/FloppyCert": "universal",
-    "gattomarcomix/FloppyCert-A": "legacy",
+    "gattomarcomix/FloppyCert-A": "universal",
     "gattomarcomix/FloppyCert-B": "universal",
     "gattomarcomix/FloppyCert-C": "universal"
   }
