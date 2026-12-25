@@ -149,7 +149,9 @@
       "test": "F0_REACHABLE_RECIPE_CENSUS",
       "authorized_manifest": "outbox/PLAN-001-C/20261224T230500Z-TURN-114.json",
       "authorized_request_id": "PLAN-001-C-114-F0",
-      "note": "Exact candidate acquired from PLAN-001-C TURN 114; 199 fixtures, 796 executor/accel runs, zero exclusions required. Independent of previous FORCE-PLAN001C-DEVTEST-001."
+      "note": "Exact candidate acquired from PLAN-001-C TURN 114; 199 fixtures, 796 executor/accel runs, zero exclusions required. Independent of previous FORCE-PLAN001C-DEVTEST-001.",
+      "classification": "DISPATCHED_UNCONFIRMED",
+      "dispatched_at": "2026-12-25T01:07:47Z"
     },
     {
       "id": "PLAN-001-B-ABI001-T03-20261224T202400Z",
