@@ -1,0 +1,147 @@
+{
+  "schema": "fc014-gate-receipt/v1",
+  "request_id": "FC014-FULL-20261225T024500Z",
+  "sha": "be07d110d01e00413674e3a0daa350a3374fb752",
+  "requester": "LINE-0",
+  "branch": "plan/001-c-abi-ffi",
+  "gate": "FULL",
+  "state": "FAIL",
+  "evidence": {
+    "run_id": 51703843091,
+    "run_attempt": 1,
+    "repository": "gattomarcomix/FloppyCert-C",
+    "infrastructure_sha": "aac11c909fadcd8104dabbde2c3e0a322ab23aaf",
+    "event": "issue_comment",
+    "cell_result": "failure",
+    "matrix_cells": [
+      {
+        "suite": "functional",
+        "config": "linear-off",
+        "job_id": 159831631391,
+        "status": "FAIL",
+        "total": 3944,
+        "pass": 3942,
+        "fail": 2,
+        "timeout": 0,
+        "failures": [
+          "2192_ffi_callback_int_native",
+          "2522_ini_get_bytecopy_source"
+        ]
+      },
+      {
+        "suite": "functional",
+        "config": "linear-on",
+        "job_id": 159831631395,
+        "status": "FAIL",
+        "total": 3944,
+        "pass": 3942,
+        "fail": 2,
+        "timeout": 0,
+        "failures": [
+          "2192_ffi_callback_int_native",
+          "2522_ini_get_bytecopy_source"
+        ]
+      },
+      {
+        "suite": "functional",
+        "config": "bytecode-off",
+        "job_id": 159831631394,
+        "status": "FAIL",
+        "total": 3944,
+        "pass": 3942,
+        "fail": 2,
+        "timeout": 0,
+        "failures": [
+          "2192_ffi_callback_int_native",
+          "2522_ini_get_bytecopy_source"
+        ]
+      },
+      {
+        "suite": "functional",
+        "config": "bytecode-on",
+        "job_id": 159831631473,
+        "status": "FAIL",
+        "total": 3944,
+        "pass": 3942,
+        "fail": 2,
+        "timeout": 0,
+        "failures": [
+          "2192_ffi_callback_int_native",
+          "2522_ini_get_bytecopy_source"
+        ]
+      },
+      {
+        "suite": "san",
+        "config": "linear-off",
+        "job_id": 159831631386,
+        "status": "FAIL",
+        "total": 3944,
+        "pass": 3942,
+        "fail": 2,
+        "timeout": 0,
+        "failures": [
+          "2192_ffi_callback_int_native",
+          "2522_ini_get_bytecopy_source"
+        ]
+      },
+      {
+        "suite": "san",
+        "config": "linear-on",
+        "job_id": 159831631365,
+        "status": "FAIL",
+        "total": 3944,
+        "pass": 3942,
+        "fail": 2,
+        "timeout": 0,
+        "failures": [
+          "2192_ffi_callback_int_native",
+          "2522_ini_get_bytecopy_source"
+        ]
+      },
+      {
+        "suite": "san",
+        "config": "bytecode-off",
+        "job_id": 159831631359,
+        "status": "FAIL",
+        "total": 3944,
+        "pass": 3940,
+        "fail": 2,
+        "timeout": 2,
+        "failures": [
+          "2192_ffi_callback_int_native",
+          "2522_ini_get_bytecopy_source"
+        ],
+        "timeouts": [
+          "2358_vm_mono_wide_fibonacci",
+          "2387_expr_relational"
+        ]
+      },
+      {
+        "suite": "san",
+        "config": "bytecode-on",
+        "job_id": 159831631399,
+        "status": "FAIL",
+        "total": 3944,
+        "pass": 3941,
+        "fail": 2,
+        "timeout": 1,
+        "failures": [
+          "2192_ffi_callback_int_native",
+          "2522_ini_get_bytecopy_source"
+        ],
+        "timeouts": [
+          "2358_vm_mono_wide_fibonacci"
+        ]
+      }
+    ],
+    "expected_tests_per_cell": 3944,
+    "observed_tests_per_cell": 3944,
+    "fc013": {
+      "state": "NOT_RUN",
+      "reason": "Legacy aggregate job stopped at 'Require all eight FC014 cells' before artifact download and FC013 validation. This is not a PASS and no coverage report was produced."
+    },
+    "sanitizer_diagnostics": "No ASan/UBSan diagnostic reported for the two functional mismatches; SAN Bytecode timeouts are recorded separately.",
+    "receipt_recovery": "Workflow attempted local receipt commit 0189bd6 but push was rejected because main advanced after issue_comment event checkout. LINE-0 persisted this exact FAIL receipt via current BG001-authorized main update."
+  },
+  "reason": "FULL certification FAIL: the same two functional cases fail in all eight configurations; Bytecode SAN also times out on 2358 and, with acceleration OFF, 2387. No promotion permitted."
+}
