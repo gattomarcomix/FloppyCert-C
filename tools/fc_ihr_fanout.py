@@ -45,18 +45,34 @@ def api(method, url, token, body=None):
         raise RuntimeError(f"GitHub API {method} {url}: HTTP {exc.code}") from exc
 
 
-def list_dir(token, path):
-    try:
-        result = api("GET", f"/repos/{REPO}/contents/{path}", token)
-    except RuntimeError as exc:
-        if "HTTP 404" in str(exc):
+def tree_entries(token, tree_sha):
+    result = api("GET", f"/repos/{REPO}/git/trees/{tree_sha}", token)
+    if result.get("truncated") is not False or not isinstance(result.get("tree"), list):
+        raise RuntimeError("IHR_FANOUT_INCOMPLETE_TREE")
+    return result["tree"]
+
+
+def directory_entries(token, path, root_sha):
+    tree_sha = root_sha
+    for component in path.split("/"):
+        matches = [item for item in tree_entries(token, tree_sha)
+                   if item["path"] == component]
+        if not matches:
             return []
-        raise
-    if not isinstance(result, list):
-        raise RuntimeError(f"IHR_FANOUT unexpected response for {path}")
-    if len(result) >= 1000:
-        raise RuntimeError(f"IHR_FANOUT_DIRECTORY_POTENTIALLY_TRUNCATED:{path}")
-    return [item for item in result if item.get("type") == "file" and item["name"].endswith(".json")]
+        if len(matches) != 1 or matches[0]["type"] != "tree":
+            raise RuntimeError(f"IHR_FANOUT_INVALID_DIRECTORY:{path}")
+        tree_sha = matches[0]["sha"]
+    return [{"name": item["path"], "path": path + "/" + item["path"],
+             "type": "dir" if item["type"] == "tree" else "file",
+             "sha": item["sha"]}
+            for item in tree_entries(token, tree_sha)
+            if item["type"] == "tree" or
+               (item["type"] == "blob" and item["mode"] in ("100644", "100755"))]
+
+
+def list_dir(token, path, root_sha):
+    return [item for item in directory_entries(token, path, root_sha)
+            if item["type"] == "file" and item["name"].endswith(".json")]
 
 
 def file_exists(token, path):
@@ -137,16 +153,9 @@ def fanout(token):
     purged = 0
     consumed = load_consumed(token)
 
-    try:
-        root = api("GET", f"/repos/{REPO}/contents/outbox", token)
-    except RuntimeError as exc:
-        if "HTTP 404" in str(exc):
-            print("IHR_FANOUT no outbox directory")
-            return 0
-        raise RuntimeError(f"IHR_FANOUT cannot access outbox: {exc}") from exc
-
-    if not isinstance(root, list):
-        raise RuntimeError("IHR_FANOUT outbox response is not a directory listing")
+    head = api("GET", f"/repos/{REPO}/git/ref/heads/main", token)["object"]["sha"]
+    root_sha = api("GET", f"/repos/{REPO}/git/commits/{head}", token)["tree"]["sha"]
+    root = directory_entries(token, "outbox", root_sha)
 
     readys = {}
     acks = {}
@@ -155,7 +164,7 @@ def fanout(token):
         if entry.get("type") != "dir" or entry["name"] in ("inbox",):
             continue
         issuer_dir = entry["path"]
-        for item in list_dir(token, issuer_dir):
+        for item in list_dir(token, issuer_dir, root_sha):
             path = item["path"]
             try:
                 event = get_json(token, path)
