@@ -123,6 +123,9 @@ class AggregateTests(unittest.TestCase):
         path.write_text(json.dumps(cell))
         with self.assertRaisesRegex(ValueError, "FC013 failed"):
             main(self.root, self.out, SHA)
+        report = json.loads((self.out / "san-report.json").read_text())
+        self.assertEqual(report["overall_status"], "FAIL")
+        self.assertTrue(any("INVALIDATING" in e for e in report["errors"]))
 
 
 if __name__ == "__main__":
