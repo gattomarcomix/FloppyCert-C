@@ -84,7 +84,8 @@ def reconcile_verified_registry(current, incoming):
 
 
 def persist_verified_bundle(path, snapshot, raw, trusted_commit, trusted_blob,
-                            minimum_generation, expected_digest):
+                            minimum_generation, expected_digest, *,
+                            previous_trust=None):
     """Atomic local replacement with cooperative exclusive writer lock.
 
     Existing bundle digest is a CAS precondition. A stale lock fails closed.
@@ -107,11 +108,14 @@ def persist_verified_bundle(path, snapshot, raw, trusted_commit, trusted_blob,
             raise ValueError("FC009_BUNDLE_CAS_CONFLICT")
         if previous is not None:
             current = json.loads(previous)
+            if previous_trust is None or len(previous_trust) != 3:
+                raise ValueError("FC009_PREVIOUS_TRUST_REQUIRED")
+            if current.get("schema_version") != 1:
+                raise ValueError("FC009_INVALID_LOCAL_BUNDLE")
             old_snapshot = current["snapshot"]
             old_raw = bytes.fromhex(current["authority_bytes_hex"])
             old_registry = verify_authority_bytes(
-                old_snapshot, old_raw, old_snapshot["authority_commit"],
-                old_snapshot["authority_blob"], 0)
+                old_snapshot, old_raw, *previous_trust)
             if reconcile_verified_registry(old_registry, incoming) == "UNCHANGED":
                 return "UNCHANGED"
         bundle = {"schema_version": 1, "snapshot": snapshot,
