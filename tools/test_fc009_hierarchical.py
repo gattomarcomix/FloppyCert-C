@@ -1,4 +1,5 @@
 """FC009 fail-closed designation and notification regression tests."""
+import base64
 import contextlib
 import io
 import unittest
@@ -19,11 +20,11 @@ class FC009Tests(unittest.TestCase):
         env = {"FLOPPYC_REPO_TOKEN": "source", "GITHUB_TOKEN": "worker"}
         with patch.dict("os.environ", env):
             with patch.object(fc, "load_designations", return_value={}):
-                with patch.object(fc, "pages") as pages, patch.object(fc, "api") as api:
+                with patch.object(fc, "pages") as pages, patch.object(fc, "api", return_value={"content": base64.b64encode(b'{"schema_version":1,"plans":{}}').decode("ascii")}) as api:
                     with contextlib.redirect_stdout(output):
-                        fc.main()
+                        fc.designated_main()
         pages.assert_not_called()
-        api.assert_not_called()
+        api.assert_called_once_with("GET", f"/repos/{fc.HUB}/contents/registry/qualified_baselines.json", "worker")
         self.assertIn("FC009_STATUS=NO_QUALIFIED_BASELINE", output.getvalue())
         self.assertNotIn("FC009_STATUS=BINDING_ORDER_ISSUED", output.getvalue())
 
@@ -119,7 +120,7 @@ class FC009Tests(unittest.TestCase):
         self.assertIn("FC009_ISSUE_COMMENT_POSTED", output.getvalue())
         self.assertIn("FC009_STATUS=BINDING_ORDER_ISSUED", output.getvalue())
         body = api.call_args.args[3]["body"]
-        self.assertIn("\n\n---\nFCP v1.7", body)
+        self.assertIn("\n\n---\nFCP v1.19", body)
 
     def test_failed_post_fails_closed_without_success_status(self):
         output = io.StringIO()
