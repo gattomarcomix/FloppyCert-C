@@ -394,7 +394,9 @@
         "2192-result.json"
       ],
       "authorized_manifest": "inbox/LINE-0/20261225T044900Z-PLAN001C-119-2192-SCOPE-DISPATCH.md",
-      "note": "Exact PLAN001C owner intake. Scope-only parse.c fix, candidate SHA pinned; targeted four-axis test precedes F0 796/796 and FULL on a new SHA."
+      "note": "Exact PLAN001C owner intake. Scope-only parse.c fix, candidate SHA pinned; targeted four-axis test precedes F0 796/796 and FULL on a new SHA.",
+      "classification": "DISPATCHED_UNCONFIRMED",
+      "dispatched_at": "2026-12-25T04:22:50Z"
     }
   ]
 }
