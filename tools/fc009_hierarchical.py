@@ -384,11 +384,24 @@ def designated_main():
     publish_notifications(notifications, DEST, dest_token)
 
 
-def main():
-    # Preserve existing authorized routing while sharing both capabilities.
-    if DEST not in FLEET:
+def load_node_mode(destination):
+    if destination not in FLEET:
         raise RuntimeError("FC009_BLOCKED_UNKNOWN_DESTINATION")
-    if DEST == HUB:
+    path = os.path.join(os.path.dirname(__file__), "..", "config", "fc009_node_profiles.json")
+    with open(path, encoding="utf-8") as handle:
+        policy = json.load(handle)
+    profiles = policy.get("profiles")
+    if policy.get("schema_version") != 1 or not isinstance(profiles, dict) or set(profiles) != set(FLEET):
+        raise RuntimeError("FC009_INVALID_NODE_PROFILES")
+    if any(not isinstance(item, dict) or item.get("mode") not in ("incremental", "designated")
+           for item in profiles.values()):
+        raise RuntimeError("FC009_INVALID_NODE_MODE")
+    return profiles[destination]["mode"]
+
+
+def main():
+    mode = load_node_mode(DEST)
+    if mode == "incremental":
         incremental_main()
     else:
         designated_main()
