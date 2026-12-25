@@ -5,6 +5,8 @@ import re
 import unittest
 
 SRC = pathlib.Path(__file__).with_name("fc011_remote_exec.py").read_text(encoding="utf-8")
+WORKFLOW = pathlib.Path(__file__).parents[1] / ".github" / "workflows" / "fc011-devtest.yml"
+WORKFLOW_SRC = WORKFLOW.read_text(encoding="utf-8")
 
 
 class FC011Test(unittest.TestCase):
@@ -31,6 +33,13 @@ class FC011Test(unittest.TestCase):
 
     def test_dispatch_rejection_body_is_persisted_for_diagnosis(self):
         self.assertIn('last_error_body=(response.get("_body", "") or "")[:1000]', SRC)
+
+    def test_f0_artifact_step_is_outside_shell_conditional(self):
+        close = '            grep -Fxq FC011_OK "$RUNNER_TEMP/smoke"\\n          fi\\n      - name: Publish F0 census evidence'
+        self.assertIn(close, WORKFLOW_SRC)
+        self.assertIn('if: always() && inputs.test == \'F0_REACHABLE_RECIPE_CENSUS\'', WORKFLOW_SRC)
+        self.assertIn('path: ${{ runner.temp }}/census.json', WORKFLOW_SRC)
+        self.assertNotIn('retention-days: 7\\n          fi', WORKFLOW_SRC)
 
     def test_no_silent_dispatch_without_sha(self):
         process = SRC.split("def process", 1)[1]
