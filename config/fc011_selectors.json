@@ -1,0 +1,11 @@
+{
+  "dev_test_selectors": [
+    "",
+    "smoke",
+    "build",
+    "F0_REACHABLE_RECIPE_CENSUS",
+    "ABI001-T03",
+    "2192_ffi_callback_int_native",
+    "D024_DIAGNOSTIC_RUNNER"
+  ]
+}
