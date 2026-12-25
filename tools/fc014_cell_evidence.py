@@ -35,18 +35,31 @@ def main():
             and captured["accel"] == accel and captured["tests"] == expected, "source manifest mismatch")
     result=json.loads((a.cell/"result.json").read_text())
     require(result["sha"]==a.sha and result["mode"]==mode.upper() and result["accel"]==accel and result["san"] is a.san,"cell identity")
-    require(result["pass"] is True and result["complete"] is True and result["runner_rc"]==0 and result["expected"]==len(tests) and result["observed"]==len(tests),"cell failed")
+    require(result["complete"] is True and result["expected"]==len(tests) and result["observed"]==len(tests),"incomplete cell")
     rows=[json.loads(line) for line in (a.cell/"cases.jsonl").read_text().splitlines()]
     require(sorted(r["test"] for r in rows)==tests,"coverage mismatch")
+    evidence_rows=[]
+    counts={"pass":0,"fail":0,"timeout":0}
     for r in rows:
         require(r["mode"] == mode.upper() and r["accel"] == accel and isinstance(r["stderr"], str)
                 and 0 <= r["returncode"] < 0xC0000000, "case identity or exit")
-        require(r["matched"] is True and r["timed_out"] is False,"case failed")
-        require(not re.search(r"AddressSanitizer|LeakSanitizer|UndefinedBehaviorSanitizer|runtime error:",r.get("stderr") or ""),"sanitizer failure")
+        diagnostic=re.search(r"AddressSanitizer|LeakSanitizer|UndefinedBehaviorSanitizer|runtime error:",r.get("stderr") or "")
+        if r["timed_out"]:
+            status="TIMEOUT"; counts["timeout"]+=1
+        elif diagnostic or not r["matched"]:
+            status="FAIL"; counts["fail"]+=1
+        else:
+            status="PASS"; counts["pass"]+=1
+        evidence_rows.append({"id":r["test"],"status":status,
+                              "diagnostic":diagnostic[0] if diagnostic else "",
+                              "returncode":r["returncode"],"timed_out":bool(r["timed_out"])})
     a.output.mkdir(parents=True,exist_ok=False)
     manifest=a.output/"manifest.json"
     write(manifest,{"tests":tests})
-    write(a.output/"cell.json",{"candidate_sha":a.sha,"manifest_sha256":hashlib.sha256(manifest.read_bytes()).hexdigest(),"san":a.san,"configuration":a.config,"results":[{"id":r["test"],"status":"PASS"} for r in rows],"summary":{"pass":len(rows),"fail":0,"timeout":0}})
+    write(a.output/"cell.json",{"candidate_sha":a.sha,"manifest_sha256":hashlib.sha256(manifest.read_bytes()).hexdigest(),
+                                "san":a.san,"configuration":a.config,"results":evidence_rows,
+                                "summary":counts,"runner_rc":result["runner_rc"],
+                                "complete":result["complete"],"expected":result["expected"],"observed":result["observed"]})
 
 if __name__=="__main__":
     main()
