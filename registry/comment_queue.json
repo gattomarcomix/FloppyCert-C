@@ -1698,6 +1698,40 @@
       "conclusion": null,
       "created_at": "2026-12-25T07:48:10Z",
       "body": "PERF_FAIL\nowner: gattomarcomix/FloppyCert-C\nsha: ef5b2e6c0b55df0e4409ca923dfaf238889b79f3\napplicability: RECEIVED\naffected_lines: line/7-docs\nreason: code-following applicability check\npromotion: BLOCKED\nFCP \u2014 blocks follow the code, not the hierarchy."
+    },
+    "8059353693": {
+      "type": "FC008",
+      "created_at": "2026-12-25T07:11:52Z"
+    },
+    "8060251008": {
+      "type": "PERF_FAIL",
+      "gate": null,
+      "branch": null,
+      "sha": "b3d1ce10ad53c5141694911135173169dfc81d9a",
+      "run_id": null,
+      "conclusion": null,
+      "created_at": "2026-12-25T07:53:01Z",
+      "body": "PERF_FAIL\nowner: gattomarcomix/FloppyCert-C\nsha: b3d1ce10ad53c5141694911135173169dfc81d9a\napplicability: RECEIVED\naffected_lines: line/0-ci001-b054-gate-hold-20261222\nreason: code-following applicability check\npromotion: BLOCKED\nFCP \u2014 blocks follow the code, not the hierarchy."
+    },
+    "8060253299": {
+      "type": "PERF_FAIL",
+      "gate": null,
+      "branch": null,
+      "sha": "b4ab2da31a5b72b6c52ba8e27111c1a1145530b0",
+      "run_id": null,
+      "conclusion": null,
+      "created_at": "2026-12-25T07:53:07Z",
+      "body": "PERF_FAIL\nowner: gattomarcomix/FloppyCert-C\nsha: b4ab2da31a5b72b6c52ba8e27111c1a1145530b0\napplicability: RECEIVED\naffected_lines: line/0-ci001-b054-gate-hold-20261222\nreason: code-following applicability check\npromotion: BLOCKED\nFCP \u2014 blocks follow the code, not the hierarchy."
+    },
+    "8060255706": {
+      "type": "PERF_FAIL",
+      "gate": null,
+      "branch": null,
+      "sha": "ef5b2e6c0b55df0e4409ca923dfaf238889b79f3",
+      "run_id": null,
+      "conclusion": null,
+      "created_at": "2026-12-25T07:53:14Z",
+      "body": "PERF_FAIL\nowner: gattomarcomix/FloppyCert-C\nsha: ef5b2e6c0b55df0e4409ca923dfaf238889b79f3\napplicability: RECEIVED\naffected_lines: line/7-docs\nreason: code-following applicability check\npromotion: BLOCKED\nFCP \u2014 blocks follow the code, not the hierarchy."
     }
   },
   "consumed_ids": [
@@ -1987,6 +2021,7 @@
     "8058129772",
     "8058661209",
     "8058685078",
+    "8059353693",
     "8059379130",
     "8059379693",
     "8059380181",
@@ -2036,7 +2071,10 @@
     "8059603225",
     "8060140418",
     "8060143471",
-    "8060146801"
+    "8060146801",
+    "8060251008",
+    "8060253299",
+    "8060255706"
   ],
-  "updated_at": "2026-12-25T07:50:08Z"
+  "updated_at": "2026-12-25T07:54:41Z"
 }
