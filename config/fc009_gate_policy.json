@@ -1,0 +1,10 @@
+{
+  "schema_version": 1,
+  "default_required_gates": [
+    "R3",
+    "SAN",
+    "PERF"
+  ],
+  "plan_overrides": {},
+  "known_candidate_failure_blocks_qualification": true
+}
