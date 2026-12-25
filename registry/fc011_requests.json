@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-25T02:01:00Z",
+  "updated_at": "2026-12-25T03:19:00Z",
   "services": [
     "DEV_TEST",
     "CERT"
@@ -192,6 +192,40 @@
           "revision": "99a7df64a5095475effbe9fd1161fd1328cdaa20"
         }
       ]
+    },
+    {
+      "id": "PLAN-001-C-118-F0",
+      "request_id": "PLAN-001-C-118-F0",
+      "requester": "PLAN-001-C",
+      "service": "DEV_TEST",
+      "state": "PENDING",
+      "repository": "gattomarcomix/FloppyC",
+      "branch": "plan/001-c-abi-ffi",
+      "sha": "8e4b29995c878a140f7b3a720c92b5b1abc76f71",
+      "test": "F0_REACHABLE_RECIPE_CENSUS",
+      "authorized_manifest": "outbox/PLAN-001-C/20261225T031800Z-118-F0-MANIFEST.json",
+      "authorized_request_id": "PLAN-001-C-118-F0",
+      "configuration": {
+        "executor": [
+          "LINEAR",
+          "BYTECODE"
+        ],
+        "accel": [
+          0,
+          1
+        ],
+        "fallback": 0,
+        "memo": 0
+      },
+      "timeout": 1200,
+      "expected_results": "199 fixtures, 796 runs, zero exclusions and failures; otherwise ORACLE_EXCLUSION log",
+      "artifacts": [
+        "census.json if available",
+        "CI logs",
+        "ORACLE_EXCLUSION diagnostics"
+      ],
+      "note": "Owner-approved intake from FloppyChat PLAN-001-C TURN 118; exact candidate source SHA verified. Full census only; no --limit, no exclusions, preserve diagnostic manifest and all 796 executor/accel axes.",
+      "created_at": "2026-12-25T03:19:00Z"
     }
   ]
 }
