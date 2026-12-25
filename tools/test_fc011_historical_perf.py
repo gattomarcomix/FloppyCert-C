@@ -152,5 +152,32 @@ class HistoricalPerfTests(unittest.TestCase):
                 read(repo, ref, name)
         self.assertEqual(len(calls), before)
 
+
+    def test_large_blob_exact_identity(self):
+        import base64
+        raw = b"x" * (1122199)
+        revision = "d"*40
+        path = "verification/perf/" + self.req["sha"] + "/run-123/aa.json"
+        blob = hashlib.sha1(b"blob " + str(len(raw)).encode() + b"\x00" + raw).hexdigest()
+        metadata = {"type": "file", "path": path, "size": len(raw), "sha": blob,
+                    "encoding": "none", "content": ""}
+        payload = {"size": len(raw), "sha": blob, "encoding": "base64",
+                   "content": base64.b64encode(raw).decode()}
+        calls = []
+        def api(method, url):
+            calls.append(url)
+            return metadata.copy() if "/contents/" in url else payload.copy()
+        read = github_evidence_reader(api)
+        self.assertEqual(read(self.repo, revision, path), raw)
+        self.assertEqual(calls, ["/repos/" + self.repo + "/contents/" + path + "?ref=" + revision,
+                                 "/repos/" + self.repo + "/git/blobs/" + blob])
+        payload["sha"] = "0"*40
+        with self.assertRaises(ValueError):
+            read(self.repo, revision, path)
+        payload["sha"] = blob
+        payload["content"] = base64.b64encode(b"y"*len(raw)).decode()
+        with self.assertRaises(ValueError):
+            read(self.repo, revision, path)
+
 if __name__ == "__main__":
     unittest.main()
