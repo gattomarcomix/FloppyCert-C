@@ -41,3 +41,29 @@ def verify_perf_identity(request, run, gate, repository, gate_bytes, expected_di
     return {"run_id": rid, "candidate_sha": sha, "parent_sha": parent,
             "gate_sha256": expected_digest, "evidence_state": "IDENTITY_VERIFIED",
             "certification": "NOT_ESTABLISHED"}
+
+
+def manifest_digest(manifest_bytes, candidate_sha, run_id, filename="GATE.json"):
+    """Extract one exact evidence digest; caller must pin manifest provenance."""
+    if not isinstance(candidate_sha, str) or not SHA.fullmatch(candidate_sha):
+        raise ValueError("invalid candidate")
+    if type(run_id) is not int or run_id <= 0:
+        raise ValueError("invalid run")
+    if filename not in ("GATE.json", "metadata.json", "parent.json", "candidate.json",
+                        "aa.json", "perf-report.json", "perf-deltas.csv"):
+        raise ValueError("unsupported evidence file")
+    target = f"verification/perf/{candidate_sha}/run-{run_id}/{filename}"
+    if not isinstance(manifest_bytes, bytes) or len(manifest_bytes) > 1024*1024:
+        raise ValueError("invalid manifest size")
+    entries = {}
+    for line in manifest_bytes.decode("utf-8").splitlines():
+        match = re.fullmatch(r"([0-9a-f]{64})  (.+)", line)
+        if not match:
+            raise ValueError("malformed manifest")
+        digest, path = match.groups()
+        if path in entries or path.startswith("/") or any(x in ("", ".", "..") for x in path.split("/")):
+            raise ValueError("ambiguous manifest path")
+        entries[path] = digest
+    if target not in entries:
+        raise ValueError("missing evidence digest")
+    return entries[target]
