@@ -67,3 +67,30 @@ def manifest_digest(manifest_bytes, candidate_sha, run_id, filename="GATE.json")
     if target not in entries:
         raise ValueError("missing evidence digest")
     return entries[target]
+
+
+def verify_publication_identity(commit, repository, candidate_sha, run_id):
+    """Check publication metadata; not proof of runner authorship or certification."""
+    if not isinstance(candidate_sha, str) or not SHA.fullmatch(candidate_sha):
+        raise ValueError("invalid candidate")
+    if type(run_id) is not int or run_id <= 0:
+        raise ValueError("invalid run")
+    revision = commit.get("sha")
+    if not isinstance(revision, str) or not SHA.fullmatch(revision):
+        raise ValueError("invalid publication revision")
+    if commit.get("url") != f"https://api.github.com/repos/{repository}/commits/{revision}":
+        raise ValueError("publication repository mismatch")
+    prefix = f"verification/perf/{candidate_sha}/run-{run_id}/"
+    required = {prefix + name for name in ("GATE.json", "CHANGED_FILES_SHA256.txt")}
+    files = commit.get("files")
+    if not isinstance(files, list) or not files:
+        raise ValueError("missing publication files")
+    paths = [item.get("filename") for item in files]
+    if len(paths) != len(set(paths)):
+        raise ValueError("duplicate publication files")
+    if not required.issubset(paths):
+        raise ValueError("missing publication evidence")
+    if any(item.get("status") != "added" for item in files if item.get("filename") in required):
+        raise ValueError("evidence was not originally added")
+    return {"publication_sha": revision, "manifest_path": prefix + "CHANGED_FILES_SHA256.txt",
+            "gate_path": prefix + "GATE.json", "evidence_state": "PUBLICATION_IDENTITY_ONLY"}
