@@ -51,9 +51,12 @@ def load_selectors():
     mode = data["cert_dispatch_mode"]
     if mode not in ("owner_poll", "direct_gates"):
         raise RuntimeError("FC011 invalid dispatch mode")
-    return set(values), mode
+    source_policy = data["dev_source_policy"]
+    if source_policy not in ("historical_commit", "branch_head"):
+        raise RuntimeError("FC011 invalid DEV source policy")
+    return set(values), mode, source_policy
 
-DEV_TEST_SELECTORS, CERT_DISPATCH_MODE = load_selectors()
+DEV_TEST_SELECTORS, CERT_DISPATCH_MODE, DEV_SOURCE_POLICY = load_selectors()
 
 
 def checked(response):
@@ -255,7 +258,7 @@ def process():
             r["hold_reason"] = "missing_source_manifest"
         else:
             branch = urllib.parse.quote(r["branch"], safe="")
-            if not cert and repo == "gattomarcomix/FloppyCert-C":
+            if not cert and DEV_SOURCE_POLICY == "historical_commit":
                 src = checked(api("GET", "/repos/"+SOURCE+"/commits/"+sha, os.environ["FLOPPYC_REPO_TOKEN"]))
                 valid_source = src.get("sha") == sha
             else:
