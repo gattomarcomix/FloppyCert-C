@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-25T02:55:00Z",
+  "updated_at": "2026-12-25T02:59:00Z",
   "requests": [
     {
       "schema": "fc014-full-request/v1",
@@ -55,7 +55,9 @@
       ],
       "inbox_source": "FloppyChat/inbox/LINE-0/20261225T024500Z-FC014-FULL-RETRY.json",
       "supersedes": "FC014-FULL-20261225T023700Z",
-      "state": "PENDING"
+      "state": "RUNNING",
+      "run_id": 51703843091,
+      "started_at": "2026-12-25T01:43:46Z"
     }
   ]
 }
