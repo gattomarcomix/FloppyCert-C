@@ -1,0 +1,246 @@
+{
+  "schema_version": 1,
+  "branch": "main",
+  "repositories": [
+    "FloppyCert",
+    "FloppyCert-A",
+    "FloppyCert-B",
+    "FloppyCert-C"
+  ],
+  "common": [
+    ".github/workflows/encrypted-multifile-prototype.yml",
+    ".github/workflows/encrypted-package-prototype.yml",
+    ".github/workflows/fc004-targeted-triage.yml",
+    ".github/workflows/fc013-coverage-validator.yml",
+    ".github/workflows/fc014-full-regression.yml",
+    ".github/workflows/floppyc-perf-gate-experimental.yml",
+    ".github/workflows/floppyc-scale-synthetic.yml",
+    ".github/workflows/github-evidence-verifier.yml",
+    ".github/workflows/package-library-test.yml",
+    ".github/workflows/package-v2-test.yml",
+    ".github/workflows/public-admission-test.yml",
+    ".github/workflows/public-c-smoke.yml",
+    ".github/workflows/public-evidence-test.yml",
+    ".github/workflows/runner-diagnostic.yml",
+    "docs/FC011_PUBLIC_REMOTE_EXECUTION.md",
+    "docs/FC013_COVERAGE_ACCELERATION.md",
+    "docs/FC014_STATUS.md",
+    "docs/FEDERATED_CERTIFICATION_PROTOCOL.md",
+    "tools/fc002_registry.py",
+    "tools/fc003_log_triage.py",
+    "tools/fc003_triage.py",
+    "tools/fc010_failure_reporting.py",
+    "tools/fc011_historical_perf.py",
+    "tools/fc011_remote_exec.py",
+    "tools/fc013_coverage_validator.py",
+    "tools/fc014_aggregate.py",
+    "tools/fc014_cell_evidence.py",
+    "tools/fc014_receipt.py",
+    "tools/fc014_run_suite_adapter.py",
+    "tools/fc_applicability.py",
+    "tools/fc_blocks.py",
+    "tools/fc_branch_guard.py",
+    "tools/fc_cert_admission.py",
+    "tools/fc_comment_queue.py",
+    "tools/fc_ihr.py",
+    "tools/fc_registry.py",
+    "tools/fc_retention.py",
+    "tools/federated_poller.py",
+    "tools/floppycert_admission.py",
+    "tools/floppycert_evidence.py",
+    "tools/floppycert_github_verify.py",
+    "tools/floppycert_package.py",
+    "tools/floppycert_package_v2.py",
+    "tools/test_fc002_registry.py",
+    "tools/test_fc003_log_triage.py",
+    "tools/test_fc003_triage.py",
+    "tools/test_fc005_workflow_policy.py",
+    "tools/test_fc011_admission.py",
+    "tools/test_fc011_historical_perf.py",
+    "tools/test_fc011_remote_exec.py",
+    "tools/test_fc011_selector_catalog.py",
+    "tools/test_fc013_coverage_validator.py",
+    "tools/test_fc014_aggregate.py",
+    "tools/test_fc014_cell_evidence.py",
+    "tools/test_fc014_workflow_contract.py",
+    "tools/test_federated_poller.py",
+    "tools/test_ihr_purge_recovery.py"
+  ],
+  "observed_variants": {
+    ".github/workflows/fc001-deduplication.yml": {
+      "FloppyCert": "7c73feb68de6bba9d3698e85d48c75a6cd3f17c1",
+      "FloppyCert-A": "eefd2aac8d8824cd1737730a0147d0a4367347df",
+      "FloppyCert-B": "647f87cf3f1ea91b00aedfbc732eac42d848a587",
+      "FloppyCert-C": "647f87cf3f1ea91b00aedfbc732eac42d848a587"
+    },
+    ".github/workflows/fc011-devtest.yml": {
+      "FloppyCert": "91f00a9e28da5526e5d34363ed471f585c09fb97",
+      "FloppyCert-A": "1e1580567c1a16b39f4bb7f04b21964e5d1123da",
+      "FloppyCert-B": "af41ef646a3ce01e05682e414e093b54756bdf55",
+      "FloppyCert-C": "488833f40b61371e6c31e3ccc73f979c4325cd0d"
+    },
+    ".github/workflows/floppyc-private-pilot.yml": {
+      "FloppyCert": "1dc604184c355449931668a1a0dbf1d41f1306a6",
+      "FloppyCert-A": "b7d00da4816989227b80abb98baf89debe32ebd5",
+      "FloppyCert-B": "db1135ffed177b32ef1f0ecaeeb19daddbb855c9",
+      "FloppyCert-C": "b7d00da4816989227b80abb98baf89debe32ebd5"
+    },
+    ".github/workflows/floppyc-san-gate-experimental.yml": {
+      "FloppyCert": "8c6a616fe0ac3c37509f96a299fc4d7852af0284",
+      "FloppyCert-A": "8c6a616fe0ac3c37509f96a299fc4d7852af0284",
+      "FloppyCert-B": "914e941d331821af27c626d4d9cdca2e64214ec5",
+      "FloppyCert-C": "8c6a616fe0ac3c37509f96a299fc4d7852af0284"
+    },
+    ".github/workflows/floppycert-federated-poller.yml": {
+      "FloppyCert": "ef99de4454a6e4409328276e8e6df4b1731096a8",
+      "FloppyCert-A": "6e9b57773d43649ba926855b8f3cc68db1206692",
+      "FloppyCert-B": "1156762b4b22a3ee527b4ab92ab6616401cec507",
+      "FloppyCert-C": "10803352288fe20869513d189532562e85769689"
+    },
+    ".github/workflows/floppycert-poller-sched-00.yml": {
+      "FloppyCert": "833ab5521af6d80547dd7622d6bb061f83f540e7",
+      "FloppyCert-A": "f3146ca5dbaafeee5fe6a9b0b6550b79b4e12a1f",
+      "FloppyCert-B": "e4caf7d38b1e813beb654236a25f9ca4d1228ebf",
+      "FloppyCert-C": "abcfa5581197822e21d31cf19dd0e329fbe633f1"
+    },
+    ".github/workflows/floppycert-poller-sched-01.yml": {
+      "FloppyCert": "7c5b0f25f43346a74a3abd88f1cf71b0d44df006",
+      "FloppyCert-A": "562a35daaf148fd948aac237f2995b400db05814",
+      "FloppyCert-B": "5a8b797cb432afcabc0406bf30eb5c73a80b72f2",
+      "FloppyCert-C": "250a0a3b4c05b5fad247cd9c826517a73869da73"
+    },
+    ".github/workflows/floppycert-poller-sched-02.yml": {
+      "FloppyCert": "1a4a41f41547ed728986d84c800645c95ae781a6",
+      "FloppyCert-A": "22cf77742e6f1ff22b9662943cd153e8ca55ff82",
+      "FloppyCert-B": "89b64fceda9e2f87552a2d7aef7831299ffd02fe",
+      "FloppyCert-C": "7243c369894d79cd7418bff345f00d19b039ab93"
+    },
+    ".github/workflows/floppycert-poller-sched-03.yml": {
+      "FloppyCert": "84f460bebbc6ce95b228f162581f7f3acc3f1aed",
+      "FloppyCert-A": "075cfcc5d7900299ff5dfe4a584b24a8d6f3ed0d",
+      "FloppyCert-B": "36ec754c96269966c0f108e7217ef95cbb599491",
+      "FloppyCert-C": "ca624bfa263d21f3143c92d364481f5fdb7dd729"
+    },
+    ".github/workflows/floppycert-poller-sched-04.yml": {
+      "FloppyCert": "999968e0156d8971a862a151a9dffe3618d5a9f6",
+      "FloppyCert-A": "0d1ec3cae378e615fa91377cd7dff6523a8d07ab",
+      "FloppyCert-B": "5e4b44bd8ead1678eeb31fd76d55c7a40276bd47",
+      "FloppyCert-C": "d38911fdfb5cdf4e49bfb01fa61d6908090a0989"
+    },
+    ".github/workflows/floppycert-poller-sched-05.yml": {
+      "FloppyCert": "4ce6217fd64f2c11ea2348fa63f73dd8a0e776c6",
+      "FloppyCert-A": "bdae374b6883e327c6fcef28e7c64bc59fd94b39",
+      "FloppyCert-B": "3ed064aa73293122c56f275bf586c0a3c984f39c",
+      "FloppyCert-C": "00d0f0567df0321c4178028a21d7eb1f71ede16a"
+    },
+    ".github/workflows/floppycert-poller-sched-06.yml": {
+      "FloppyCert": "fa8689dd2a14ef9cc7e5b852bfccd6f245e0ed12",
+      "FloppyCert-A": "fe619d2aa16f29a286ba3bde8930bfb8d8bc0eec",
+      "FloppyCert-B": "2ce7057380582ab92c4f627e59d642d56544f962",
+      "FloppyCert-C": "5c66e673bdc214b3dca712a301a4a914555c3176"
+    },
+    ".github/workflows/floppycert-poller-sched-07.yml": {
+      "FloppyCert": "30f9d5adafb635b1e0f8646f317add1771c1e6ce",
+      "FloppyCert-A": "ae7b9fc92f3888920ab1c80c6c8ac7ff1bd02046",
+      "FloppyCert-B": "7860dc3cffa721682c5137ac97f3b97608821bed",
+      "FloppyCert-C": "4eeb6ab1b847cf041666be96150113c90bd6f46b"
+    },
+    ".github/workflows/floppycert-poller-sched-08.yml": {
+      "FloppyCert": "13cb589c60ea2ca68640b754dc4f9005027be31d",
+      "FloppyCert-A": "7bfd8f03705907d6a8dbc23cfc12b40fcef96dec",
+      "FloppyCert-B": "ad5f169fbe3396dfd8873bf8bf3de41b67aa99d9",
+      "FloppyCert-C": "3461f308e9bc439da45e1abef74fb918d6e09900"
+    },
+    ".github/workflows/floppycert-poller-sched-09.yml": {
+      "FloppyCert": "0c32a15ebd8931909236cfa3b926dc2e60f50928",
+      "FloppyCert-A": "6cf46f9c39c1522358b2ceff6b971e1ae5d6d56b",
+      "FloppyCert-B": "4031b38ace3866c98278065d65b5fb4876a78f7f",
+      "FloppyCert-C": "557302bace88de2d1b7709ccade9a161c8328915"
+    },
+    ".github/workflows/floppycert-poller-sched-10.yml": {
+      "FloppyCert": "fd62301d3914bf3fb504a59659f8dd01e8ad1918",
+      "FloppyCert-A": "6a129f52d54f64b13b4e919f03155ce91180cc27",
+      "FloppyCert-B": "91e6de8b9dd8902411594c8438174b8e6852c183",
+      "FloppyCert-C": "876bdb07c9fd7878b9ee2028b86bd13fc6d76e38"
+    },
+    ".github/workflows/floppycert-poller-sched-11.yml": {
+      "FloppyCert": "5934052fcdcc9462e6c35c562adc699461d103b3",
+      "FloppyCert-A": "60201078a275f48c866030619b52425b4e6a6e7e",
+      "FloppyCert-B": "4eda6a1aa88cb4a274a9c561f780240dacf56d30",
+      "FloppyCert-C": "566e905c809a8404139053aad4d5f1c14515304b"
+    },
+    ".github/workflows/floppycert-poller-sched-b.yml": {
+      "FloppyCert": "5341848c2dd49fa8969edadb600f0ee799104208",
+      "FloppyCert-A": "5bb0a5a75799bbd36f1ff7102c916bf1c1f6b442",
+      "FloppyCert-B": "a696f0320baf34091599ee37a3a5c072e4105121",
+      "FloppyCert-C": "d0ac351617bce627445680cb977134262b285c70"
+    },
+    ".github/workflows/floppycert-poller-sched-c.yml": {
+      "FloppyCert": "1ac5a0f9b3427171a2a1c05108c0ef3192b27998",
+      "FloppyCert-A": "2847306c2bf554babe8993a1115b2c64bc6b8809",
+      "FloppyCert-B": "352544e6fb2bee9c917580c216b789a7216451df",
+      "FloppyCert-C": "d75bda5acbb836c271d8d0a3a11e6156467e5ad7"
+    },
+    ".github/workflows/independent-evidence-consumer.yml": {
+      "FloppyCert": "f900b04cb050b865477adbcf89d47950e40b60ac",
+      "FloppyCert-A": "e92a8362bee33b6e699d0d314e7d583b7c019afb",
+      "FloppyCert-B": "57da4effa67c9370ae7bfd87085e7c2b079845fe",
+      "FloppyCert-C": "058cf9a29b954e5f8e2f11fd1718400a58edf41c"
+    },
+    ".github/workflows/public-evidence-artifact.yml": {
+      "FloppyCert": "fc80bd2b0465dcdc90f485668ccaa7f9acae3435",
+      "FloppyCert-A": "5e4e0057496208958e62d31a322bcb219098b297",
+      "FloppyCert-B": "0254d4834649e88fc0cf75c9054ea79d6d4d83cb",
+      "FloppyCert-C": "ae39bb35cb4899a998173f5317b448c8d615d72f"
+    },
+    ".github/workflows/public-sanitizer-smoke.yml": {
+      "FloppyCert": "d92414968a850c360f809ed0044aef0927278a0b",
+      "FloppyCert-A": "4c5b8764030184d1535ae09922e68d679b0245a8",
+      "FloppyCert-B": "4c5b8764030184d1535ae09922e68d679b0245a8",
+      "FloppyCert-C": "4c5b8764030184d1535ae09922e68d679b0245a8"
+    },
+    "config/fc011_selectors.json": {
+      "FloppyCert": "ea3350ee1839649b6e25ca7ddc1c9f35d529719c",
+      "FloppyCert-A": "d6088cc7f4f9a62fce483f531c46b5724407f66d",
+      "FloppyCert-B": "03a77c1394c765870ffb5bd434bf669c85a9faeb",
+      "FloppyCert-C": "5ff41b4690a9c3a0f963f811688f1202ed1a30fd"
+    },
+    "docs/BRANCH_GUARD.md": {
+      "FloppyCert": "7164f71ef68d00c69051f9b086f723f30063d53d",
+      "FloppyCert-A": "77c59819046f5600b1f335c37d0323caedd16ca0",
+      "FloppyCert-B": "f3c10e7f55928da821bc505eecfa54538229bf18",
+      "FloppyCert-C": "f3c10e7f55928da821bc505eecfa54538229bf18"
+    },
+    "tools/fc003_artifact_inspector.py": {
+      "FloppyCert": "097b5f7f4d9fe920fbd570debc8b640014cb495b",
+      "FloppyCert-A": "975c181c7015f3c8fae9e7eb0e39ca1a9376b009",
+      "FloppyCert-B": "23f8ce2cec08a88b01a746ef693b38a8d10eaa60",
+      "FloppyCert-C": "dd572fd9b717f7da359babb357f05af700b3b609"
+    },
+    "tools/fc005_workflow_policy.py": {
+      "FloppyCert": "d32eed64b52825b5f8baa0d65651a442dcd02eb1",
+      "FloppyCert-A": "bf72bfce051cb0d30417c9c584e7afe0aaae690e",
+      "FloppyCert-B": "2b6674de3a7979f2f23bdccf57013aecf3fa2253",
+      "FloppyCert-C": "a5792721f905c7cd7b4e7d4f128ee7ce88e14d13"
+    },
+    "tools/fc009_hierarchical.py": {
+      "FloppyCert": "719c7588249e23ee2713b3f5dccc0407f0ae5836",
+      "FloppyCert-A": "9bee8416677c50c6b8dcc5d5278155f0d77545e3",
+      "FloppyCert-B": "9bee8416677c50c6b8dcc5d5278155f0d77545e3",
+      "FloppyCert-C": "9bee8416677c50c6b8dcc5d5278155f0d77545e3"
+    },
+    "tools/fc_ihr_fanout.py": {
+      "FloppyCert": "02f759044d49a299e0e535f2feafe52a3f978add",
+      "FloppyCert-A": "c23f254c36f7a0aafc9645f77b107a6d2e57463e",
+      "FloppyCert-B": "8a886ded09b76c7b2359110dd4300957b02bb2ac",
+      "FloppyCert-C": "c334024eaaf2b3331cd078d36535ef026196335f"
+    },
+    "tools/test_fc003_artifact_inspector.py": {
+      "FloppyCert": "06183d42c4b2fdd402fbb53197c3d3c89fbf7c42",
+      "FloppyCert-A": "6c803a7885767910f138fe0dd9fa27bfe06e4cb1",
+      "FloppyCert-B": "590d0f57163acf98794a53a30cfabdb891751d7d",
+      "FloppyCert-C": "f93f2adbd81221b8158bbe27e8cc01da5d8805e8"
+    }
+  },
+  "variant_status": "REVIEW_REQUIRED"
+}
