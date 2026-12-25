@@ -39,7 +39,6 @@ jobs:
       - name: FC011 process pending remote execution requests
         env:
           GITHUB_TOKEN: ${{ github.token }}
-          FC008_OWNER_TOKEN: ${{ secrets.FC008_OWNER_TOKEN }}
           FC008_OWNER_APPROVED: ${{ github.event_name == 'issue_comment' && github.event.issue.number == 1 && !github.event.issue.pull_request && github.event.action == 'created' && github.event.comment.body == '/fc008 poll' && github.event.comment.user.id == 94183109 && github.actor == github.repository_owner }}
           FLOPPYC_REPO_TOKEN: ${{ secrets.FLOPPYC_REPO_TOKEN }}
         run: python3 tools/fc011_remote_exec.py process
