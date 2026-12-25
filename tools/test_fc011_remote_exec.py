@@ -125,8 +125,11 @@ class FC011Test(unittest.TestCase):
 
     @unittest.skipUnless("F0_REACHABLE_RECIPE_CENSUS" in worker.DEV_TEST_SELECTORS, "C selector contract")
     def test_f0_artifact_step_is_outside_shell_conditional(self):
-        close = '            grep -Fxq FC011_OK "$RUNNER_TEMP/smoke"\n          fi\n      - name: Publish F0 census evidence'
-        self.assertIn(close, WORKFLOW_SRC)
+        self.assertRegex(WORKFLOW_SRC, r"(?m)^          fi\n      - name: ")
+        self.assertRegex(WORKFLOW_SRC, r"(?m)^      - name: Publish F0 census evidence$")
+        block = WORKFLOW_SRC.split("      - name: Publish F0 census evidence", 1)[1].split("\n      - name:", 1)[0]
+        self.assertIn("uses: actions/upload-artifact@v4", block)
+        self.assertIn("path: ${{ runner.temp }}/census.json", block)
         self.assertIn('if: always() && inputs.test == \'F0_REACHABLE_RECIPE_CENSUS\'', WORKFLOW_SRC)
         self.assertIn('path: ${{ runner.temp }}/census.json', WORKFLOW_SRC)
         self.assertNotIn('retention-days: 7\n          fi', WORKFLOW_SRC)
