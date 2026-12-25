@@ -173,13 +173,14 @@ def main():
         print("FC009_STATUS=NO_QUALIFIED_BASELINE")
         return
 
-    success_shas = set()
+    r3_receipts = {}
     for peer in FLEET:
         for run in pages(f"/repos/{peer}/actions/workflows/floppyc-private-pilot.yml/runs", dest_token, 3):
-            if run.get("conclusion") == "success":
-                match = RUN_RE_R3.fullmatch(run.get("display_title", ""))
-                if match:
-                    success_shas.add(match.group(1))
+            match = RUN_RE_R3.fullmatch(run.get("display_title", ""))
+            if match:
+                r3_receipts.setdefault(match.group(1), []).append(run)
+    success_shas = {sha for sha, runs in r3_receipts.items()
+                    if gate_pass(runs, "R3", sha)}
 
     print(f"FC009_CERTIFIED_SHAS={len(success_shas)}")
 
@@ -195,10 +196,7 @@ def main():
         designation = designations.get(name)
         if not designation or designation.get("sha") != sha:
             continue
-        if not gate_pass(
-            [{"display_title": f"R3 SHA {sha}", "status": "completed", "conclusion": "success"}]
-            if sha in success_shas else [], "R3", sha
-        ):
+        if sha not in success_shas:
             print(f"FC009_SKIP_UNQUALIFIED plan={name} sha={sha} reason=R3_NOT_PASS")
             continue
         if not exact_gate_pass("SAN", sha, dest_token):
