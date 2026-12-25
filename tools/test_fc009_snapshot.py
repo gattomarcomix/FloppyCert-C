@@ -50,30 +50,37 @@ class PersistenceTests(unittest.TestCase):
         from fc009_snapshot import persist_verified_bundle
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "bundle.json"
-            def write(generation, expected):
+            def write(generation, expected, trust=None):
                 registry = {"schema_version": 1, "generation": generation, "plans": {}}
                 raw = json.dumps(registry).encode()
                 blob = hashlib.sha1(b"blob " + str(len(raw)).encode() + b"\0" + raw).hexdigest()
                 commit = "a" * 40
                 snapshot = dict(schema_version=1, authority_repository=AUTHORITY,
                                 authority_commit=commit, authority_blob=blob, registry=registry)
-                return persist_verified_bundle(path, snapshot, raw, commit, blob, 0, expected)
+                return persist_verified_bundle(path, snapshot, raw, commit, blob, 0, expected, previous_trust=trust)
             self.assertEqual(write(3, None), "ADVANCE")
             original = path.read_bytes()
             digest = hashlib.sha256(original).hexdigest()
-            self.assertEqual(write(3, digest), "UNCHANGED")
+            previous = json.loads(original)["snapshot"]
+            trust = ("a" * 40, previous["authority_blob"], 3)
+            with self.assertRaisesRegex(ValueError, "FC009_PREVIOUS_TRUST_REQUIRED"):
+                write(4, digest)
+            with self.assertRaisesRegex(ValueError, "FC009_UNTRUSTED_SNAPSHOT"):
+                write(4, digest, ("b" * 40, trust[1], 3))
+            self.assertEqual(path.read_bytes(), original)
+            self.assertEqual(write(3, digest, trust), "UNCHANGED")
             with self.assertRaises(ValueError):
-                write(2, digest)
+                write(2, digest, trust)
             with self.assertRaises(ValueError):
                 write(4, None)
             self.assertEqual(path.read_bytes(), original)
             lock = path.with_name(path.name + ".lock")
             lock.touch()
             with self.assertRaises(FileExistsError):
-                write(4, digest)
+                write(4, digest, trust)
             self.assertEqual(path.read_bytes(), original)
             lock.unlink()
-            self.assertEqual(write(4, digest), "ADVANCE")
+            self.assertEqual(write(4, digest, trust), "ADVANCE")
             self.assertFalse(lock.exists())
 
     def test_equal_generation_conflict(self):
