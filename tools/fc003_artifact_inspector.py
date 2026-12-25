@@ -5,6 +5,8 @@ Requires authenticated GitHub Actions access. Output is bounded category metadat
 No automatic owner assignment, source disclosure, or certification.
 """
 import io
+import tempfile
+import hashlib
 import json
 import os
 import re
@@ -13,11 +15,10 @@ import urllib.error
 import urllib.request
 import zipfile
 
-from fc003_log_triage import classify
+from fc003_log_triage import classify_lines
 
 REPO = "gattomarcomix/FloppyCert-C"
 NAME = "floppyc-r3-build-log"
-MAX_ZIP = 3_000_000
 
 
 def request(url, token):
@@ -31,7 +32,21 @@ def request(url, token):
         return resp.read()
 
 
-def inspect(run_id, sha, token, get=request):
+def open_artifact(url, token):
+    # Actions returns a short-lived signed download URL. Never forward the token.
+    class SafeRedirect(urllib.request.HTTPRedirectHandler):
+        def redirect_request(self, req, fp, code, msg, headers, newurl):
+            from urllib.parse import urlsplit
+            if urlsplit(newurl).scheme != "https":
+                raise ValueError("unsafe artifact redirect")
+            return urllib.request.Request(newurl)
+    opener = urllib.request.build_opener(SafeRedirect())
+    req = urllib.request.Request(url, headers={"Authorization": "Bearer " + token,
+                                 "Accept": "application/vnd.github+json"})
+    return opener.open(req, timeout=120)
+
+
+def inspect(run_id, sha, token, get=request, download=None):
     if type(run_id) is not int or run_id <= 0:
         raise ValueError("BLOCKED_INVALID_RUN_ID")
     if not re.fullmatch(r"[0-9a-f]{40}", sha):
@@ -56,24 +71,39 @@ def inspect(run_id, sha, token, get=request):
     artifact = matches[0]
     size = artifact.get("size_in_bytes")
     if (type(artifact.get("id")) is not int or artifact["id"] <= 0
-            or type(size) is not int or not 0 < size <= MAX_ZIP):
+            or type(size) is not int or size <= 0):
         return {"run_id": run_id, "sha": sha, "status": "HOLD_ARTIFACT_SIZE"}
-    raw = get(f"https://api.github.com/repos/{REPO}/actions/artifacts/{artifact['id']}/zip", token)
-    if len(raw) > MAX_ZIP:
-        return {"run_id": run_id, "sha": sha, "status": "HOLD_ARTIFACT_SIZE"}
+    url = f"https://api.github.com/repos/{REPO}/actions/artifacts/{artifact['id']}/zip"
     try:
-        with zipfile.ZipFile(io.BytesIO(raw)) as archive:
-            members = archive.infolist()
-            if (len(members) != 1 or members[0].filename != "r3-build.log"
-                    or members[0].is_dir() or members[0].flag_bits & 1
-                    or members[0].file_size > 2_000_000
-                    or members[0].compress_size > MAX_ZIP):
+        with tempfile.TemporaryFile() as spool:
+            # Injected metadata readers in legacy tests also provide fixture bytes.
+            source = (download or open_artifact)(url, token) if download or get is request else io.BytesIO(get(url, token))
+            total = 0
+            digest = hashlib.sha256()
+            with source:
+                while True:
+                    block = source.read(256*1024)
+                    if not block:
+                        break
+                    total += len(block)
+                    digest.update(block)
+                    spool.write(block)
+            expected = artifact.get("digest")
+            if expected is not None and expected != "sha256:" + digest.hexdigest():
                 return {"run_id": run_id, "sha": sha, "status": "HOLD_ARTIFACT_CONTENT"}
-            log = archive.read(members[0]).decode("utf-8", errors="replace")
+            if not total:
+                return {"run_id": run_id, "sha": sha, "status": "HOLD_ARTIFACT_CONTENT"}
+            spool.seek(0)
+            with zipfile.ZipFile(spool) as archive:
+                members = archive.infolist()
+                if (len(members) != 1 or members[0].filename != "r3-build.log"
+                        or members[0].is_dir() or members[0].flag_bits & 1):
+                    return {"run_id": run_id, "sha": sha, "status": "HOLD_ARTIFACT_CONTENT"}
+                with archive.open(members[0]) as member:
+                    with io.TextIOWrapper(member, encoding="utf-8", errors="replace") as log:
+                        result = classify_lines(log, expected_sha=sha, actual_sha=sha)
     except (ValueError, zipfile.BadZipFile, RuntimeError, OSError, UnicodeError):
         return {"run_id": run_id, "sha": sha, "status": "HOLD_ARTIFACT_CONTENT"}
-    # SHA identity is bound to the workflow run's dispatch title, not a log string.
-    result = classify(log, expected_sha=sha, actual_sha=sha)
     return {"run_id": run_id, "sha": sha, "status": result["status"],
             "category": result["category"], "owner": None,
             "functional_certification": "NOT_ESTABLISHED"}
