@@ -35,20 +35,7 @@ jobs:
         env:
           MARKER: ${{ secrets.FLOPPYC }}
         run: |
-          set -euo pipefail
-          test "$MARKER" = FLOPPYC
-          [[ "$SHA" =~ ^[0-9a-f]{40}$ ]]
-          [[ "$RID" =~ ^[A-Za-z0-9][A-Za-z0-9_.-]{0,99}$ ]]
-          case "$TEST" in ""|smoke|build|F0_REACHABLE_RECIPE_CENSUS|ABI001-T03|2192_ffi_callback_int_native|D024_DIAGNOSTIC_RUNNER) ;; *) exit 2 ;; esac
-          jq -e --arg id "$RID" --arg sha "$SHA" --arg test "$TEST" '
-            [.requests[] | select(.id == $id)] |
-            length == 1 and (.[0] | .service == "DEV_TEST" and .sha == $sha
-            and (.test // "") == $test and .state == "PENDING" and .dispatched_at != null)
-          ' registry/fc011_requests.json >/dev/null
-          if [ "$TEST" = "D024_DIAGNOSTIC_RUNNER" ]; then
-            expected_count=$(jq -er --arg id "$RID" '.requests[] | select(.id == $id) | .execution.expected_unittest_count | select(type == "number" and . > 0)' registry/fc011_requests.json)
-            echo "EXPECTED_D024_COUNT=$expected_count" >> "$GITHUB_ENV"
-          fi
+          bash tools/fc011_devtest_admission.sh
       - uses: actions/checkout@v5
         with:
           repository: gattomarcomix/FloppyC
