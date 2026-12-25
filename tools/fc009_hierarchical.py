@@ -431,6 +431,47 @@ def poll_authority_reference(token, previous_blob):
     return None if blob == previous_blob else (commit, blob)
 
 
+def automatic_replica_sync():
+    """Persist only historical evidence, using local repository blob CAS."""
+    import base64
+    import tempfile
+    from pathlib import Path
+    from fc009_snapshot import synchronize_local_bundle
+    repository = os.environ["GITHUB_REPOSITORY"]
+    if repository not in FLEET or os.environ.get("GITHUB_REF") != "refs/heads/main":
+        raise ValueError("FC009_SYNC_BRANCH_GUARD")
+    token = os.environ["GITHUB_TOKEN"]
+    path = "registry/fc009_verified_bundle.json"
+    endpoint = f"/repos/{repository}/contents/{path}"
+    item = api("GET", endpoint + "?ref=main", token)
+    if item.get("type") != "file" or not SHA_RE.fullmatch(item["sha"]):
+        raise ValueError("FC009_INVALID_LOCAL_BUNDLE")
+    raw = base64.b64decode("".join(item["content"].split()), validate=True)
+    old = json.loads(raw)["snapshot"]
+    commit, blob = old["authority_commit"], old["authority_blob"]
+    authoritative = fetch_authority_registry(commit, blob, token)
+    previous = (commit, blob, json.loads(authoritative)["generation"])
+    with tempfile.TemporaryDirectory() as root:
+        local = Path(root) / path
+        local.parent.mkdir()
+        local.write_bytes(raw)
+        from fc009_snapshot import load_local_snapshot
+        load_local_snapshot(root, *previous)
+        changed = poll_authority_reference(token, blob)
+        if changed is None:
+            print("FC009_STATUS=HISTORICAL_REPLICA_UNCHANGED")
+            return
+        result = synchronize_local_bundle(root,
+            lambda c, b: fetch_authority_registry(c, b, token),
+            previous, (*changed, previous[2]))
+        if result["status"] == "ADVANCE":
+            api("PUT", endpoint, token, {
+                "message": "FC009: refresh historical replica [skip ci]",
+                "branch": "main", "sha": item["sha"],
+                "content": base64.b64encode(local.read_bytes()).decode("ascii")})
+        print(json.dumps(result))
+
+
 def synchronize_main():
     from fc009_snapshot import synchronize_local_bundle
     root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -472,6 +513,9 @@ def independent_main():
 def main():
     mode = load_node_mode(DEST)
     operation = os.environ.get("FC009_OPERATION_MODE", "coordinated")
+    if operation == "automatic-sync":
+        automatic_replica_sync()
+        return
     if operation == "synchronize":
         synchronize_main()
         return
