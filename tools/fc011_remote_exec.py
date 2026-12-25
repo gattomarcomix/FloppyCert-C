@@ -245,47 +245,53 @@ def process():
         elif r.get("dispatched_at"):
             r.pop("hold_reason", None)
             reconcile(r)
+        elif cert and CERT_DISPATCH_MODE == "direct_gates" and os.getenv("FC008_OWNER_APPROVED") != "true":
+            r["hold_reason"] = "owner_poll_required"
+        elif cert and CERT_DISPATCH_MODE == "owner_poll" and not os.getenv("FC008_OWNER_TOKEN"):
+            r["hold_reason"] = "owner_token_required"
         elif r.get("run_id") or r["state"] in ("RUNNING", "DISPATCHED_UNCONFIRMED"):
             r["hold_reason"] = "missing_dispatch_time"
         elif not r.get("branch") or r.get("repository") != SOURCE:
             r["hold_reason"] = "missing_source_manifest"
-        elif cert and not os.getenv("FC008_OWNER_TOKEN"):
-            r["hold_reason"] = "owner_token_required"
         else:
             branch = urllib.parse.quote(r["branch"], safe="")
-            if cert:
+            if not cert and repo == "gattomarcomix/FloppyCert-C":
+                src = checked(api("GET", "/repos/"+SOURCE+"/commits/"+sha, os.environ["FLOPPYC_REPO_TOKEN"]))
+                valid_source = src.get("sha") == sha
+            else:
                 src = checked(api("GET", "/repos/"+SOURCE+"/branches/"+branch, os.environ["FLOPPYC_REPO_TOKEN"]))
-                if src["name"] != r["branch"] or src["commit"]["sha"] != sha:
-                    r["hold_reason"] = "source_head_mismatch"
-                    continue
+                valid_source = src["name"] == r["branch"] and src["commit"]["sha"] == sha
+            if not valid_source:
+                r["hold_reason"] = "source_head_mismatch"
             else:
-                commit = checked(api("GET", "/repos/"+SOURCE+"/commits/"+sha, os.environ["FLOPPYC_REPO_TOKEN"]))
-                if commit.get("sha") != sha:
-                    r["hold_reason"] = "source_sha_not_found"
+                if cert and CERT_DISPATCH_MODE == "direct_gates":
+                    existing = existing_cert_runs(r)
+                    if existing:
+                        r.update(hold_reason="existing_cert_runs_require_acquisition", existing_gate_runs=existing)
+                        if before != r:
+                            version = write(REGISTRY, data, version)
+                        continue
+                r.pop("hold_reason", None)
+                r.update(state="PENDING", classification="DISPATCHED_UNCONFIRMED",
+                         dispatched_at=time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()))
+                version = write(REGISTRY, data, version)
+                response = dispatch(r)
+                status = response.get("_status", 0)
+                if status in (400, 401, 403, 404, 422):
+                    r.pop("dispatched_at")
+                    r.update(classification="REJECTED", last_error=status,
+                             last_error_body=(response.get("_body", "") or "")[:1000])
+                elif cert and response.get("body") == "/fc008 poll":
+                    r["comment_id"] = response["id"]
+                elif status == 204:
+                    r["classification"] = "DISPATCH_ACCEPTED"
+                    if cert:
+                        r["gate_dispatches"] = response.get("gate_dispatches", {})
+                elif status == 202 and cert:
+                    r["classification"] = "DISPATCH_PARTIAL"
+                    r["gate_dispatches"] = response.get("gate_dispatches", {})
+                else:
                     continue
-            if cert and CERT_DISPATCH_MODE == "direct_gates":
-                existing = existing_cert_runs(r)
-                if existing:
-                    r.update(hold_reason="existing_cert_runs_require_acquisition", existing_gate_runs=existing)
-                    if before != r:
-                        version = write(REGISTRY, data, version)
-                    continue
-            r.pop("hold_reason", None)
-            r.update(state="PENDING", classification="DISPATCHED_UNCONFIRMED",
-                     dispatched_at=time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()))
-            version = write(REGISTRY, data, version)
-            response = dispatch(r)
-            status = response.get("_status", 0)
-            if status in (400, 401, 403, 404, 422):
-                r.pop("dispatched_at")
-                r.update(classification="REJECTED", last_error=status,
-                         last_error_body=(response.get("_body", "") or "")[:1000])
-            elif cert and response.get("body") == "/fc008 poll":
-                r["comment_id"] = response["id"]
-            elif not cert and status == 204:
-                r["classification"] = "DISPATCH_ACCEPTED"
-            else:
-                continue
         if before != r:
             version = write(REGISTRY, data, version)
 
@@ -294,7 +300,7 @@ if __name__ == "__main__":
     import urllib.parse
     repo = os.environ["GITHUB_REPOSITORY"]
     if (sys.argv[1:] != ["process"] or os.environ["GITHUB_REF"] != "refs/heads/main"
-            or repo != "gattomarcomix/FloppyCert-C"):
+            or repo not in {"gattomarcomix/FloppyCert" + suffix for suffix in ("", "-A", "-B", "-C")}):
         sys.exit("BG001")
     root = "/repos/" + repo
     token = os.environ["GITHUB_TOKEN"]
