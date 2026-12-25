@@ -4,6 +4,9 @@ on:
     branches: [main]
     paths:
       - 'tools/fc011_profiles.py'
+      - 'tools/fc011_remote_exec.py'
+      - 'tools/fc_cert_admission.py'
+      - '.github/workflows/fc011-devtest.yml'
       - 'tools/test_fc011_profiles.py'
       - 'config/fc011_node_profiles.json'
       - 'config/fc011_selectors.json'
@@ -24,4 +27,5 @@ jobs:
           test "$GITHUB_REF" = refs/heads/main
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
           python3 tools/test_fc011_profiles.py -v
+          python3 -O tools/test_fc011_profiles.py -v
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
