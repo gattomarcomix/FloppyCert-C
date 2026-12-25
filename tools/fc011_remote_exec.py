@@ -174,7 +174,7 @@ def process():
                        or len(r["gates"]) != 3 or sum(x.get("sha") == sha and x["service"] == "CERT"
                                                        for x in queue) != 1):
             r["hold_reason"] = "missing_gates_or_ambiguous_cert"
-        elif not cert and (r["service"] != "DEV_TEST" or r.get("test", "") not in ("", "smoke", "build", "F0_REACHABLE_RECIPE_CENSUS")):
+        elif not cert and (r["service"] != "DEV_TEST" or r.get("test", "") not in ("", "smoke", "build", "F0_REACHABLE_RECIPE_CENSUS", "ABI001-T03")):
             r["hold_reason"] = "unsupported_test"
         elif r.get("dispatched_at"):
             r.pop("hold_reason", None)
