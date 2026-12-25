@@ -539,16 +539,17 @@
       "sha": "f51b1d53f32964e2f04590aa5dfb852bfb8cbe3e",
       "service": "DEV_TEST",
       "test": "D024_DIAGNOSTIC_RUNNER",
-      "state": "FAIL",
+      "state": "INFRA_FAIL",
       "execution": {
         "tests": [
           "D024_DIAGNOSTIC_RUNNER"
         ],
         "timeout_seconds": 60,
-        "expected": "four unittest tests PASS"
+        "expected": "four unittest tests PASS",
+        "expected_unittest_count": 4
       },
       "authorized_manifest": "outbox/PLAN-001-D/20261225T054200Z-TURN-022.json",
-      "classification": "RECEIPT_VERIFIED",
+      "classification": "INFRA_FAIL",
       "dispatched_at": "2026-12-25T07:45:07Z",
       "worker_workflow_sha": "530ef35b75491cda9a8e0a883f5747617fc36f2f",
       "run_id": 51749712642,
@@ -563,7 +564,9 @@
           "revision": "efb17d62342b8fb8eeba2cb137aca497fd4ad389",
           "worker_workflow_sha": "530ef35b75491cda9a8e0a883f5747617fc36f2f"
         }
-      ]
+      ],
+      "infrastructure_failure": "all four unittest tests passed; workflow grep expected three",
+      "observed_unittest_count": 4
     },
     {
       "id": "PLAN-002-C-2192-ATOMIC-D024-DEVTEST",
@@ -669,7 +672,7 @@
       "sha": "b60a647230b187e39efa256ade5939196c5b1a3c",
       "service": "DEV_TEST",
       "test": "D024_DIAGNOSTIC_RUNNER",
-      "state": "FAIL",
+      "state": "INFRA_FAIL",
       "execution": {
         "tests": [
           "D024_DIAGNOSTIC_RUNNER"
@@ -679,7 +682,7 @@
         "expected": "four unittest tests PASS; exact count required"
       },
       "note": "Rerun D024 on corrected exact candidate SHA. Worker selection/count must be corrected to 4; count mismatch is INFRA_FAIL, never lower expected count.",
-      "classification": "RECEIPT_VERIFIED",
+      "classification": "INFRA_FAIL",
       "dispatched_at": "2026-12-25T07:50:57Z",
       "worker_workflow_sha": "530ef35b75491cda9a8e0a883f5747617fc36f2f",
       "run_id": 51750458620,
@@ -694,7 +697,57 @@
           "revision": "dfe569c1060e6f95edad6591d77e983adbb3087e",
           "worker_workflow_sha": "530ef35b75491cda9a8e0a883f5747617fc36f2f"
         }
-      ]
+      ],
+      "infrastructure_failure": "all four unittest tests passed; workflow grep expected three",
+      "observed_unittest_count": 4
+    },
+    {
+      "id": "PLAN-001-C-120-IR-LEXICAL-BINDING",
+      "request_id": "PLAN-001-C-120-IR-LEXICAL-BINDING",
+      "requester": "PLAN-001-C",
+      "repository": "gattomarcomix/FloppyC",
+      "branch": "plan/001-c-abi-ffi",
+      "sha": "a4d40a40dfbcf08e37122c7ccba8742f231b16c1",
+      "service": "DEV_TEST",
+      "test": "2192_ffi_callback_int_native",
+      "state": "PENDING",
+      "created_at": "2026-12-25T09:18:00Z",
+      "authorized_manifest": "inbox/LINE-0/20261225T081700Z-SUPERVISOR-receipts-and-selectors.md",
+      "execution": {
+        "executor": [
+          "LINEAR",
+          "BYTECODE"
+        ],
+        "accel": [
+          "0",
+          "1"
+        ],
+        "fallback": 0,
+        "memo": 0,
+        "timeout_seconds": 60,
+        "tests": [
+          "2192_ffi_callback_int_native"
+        ],
+        "axes": [
+          "LINEAR_OFF",
+          "LINEAR_ON",
+          "BYTECODE_OFF",
+          "BYTECODE_ON"
+        ],
+        "run_all_axes_even_after_failure": true,
+        "expected_stdout": "callback=13\\nclose=0\\n",
+        "expected_returncode": 0,
+        "invariant": "Lexical binding regression on exact branch-head SHA; preserve same-scope incompatible typedef/tag rejection; do not modify fixture or .expect."
+      },
+      "artifacts": [
+        "build.log",
+        "LINEAR-0.jsonl",
+        "LINEAR-1.jsonl",
+        "BYTECODE-0.jsonl",
+        "BYTECODE-1.jsonl",
+        "2192-result.json"
+      ],
+      "note": "Intake only. Selector already active. Require owner event before dispatch; no CERT authorization inferred."
     }
   ]
 }
