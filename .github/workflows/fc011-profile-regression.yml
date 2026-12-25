@@ -4,12 +4,12 @@ on:
     branches: [main]
     paths:
       - 'tools/fc011_profiles.py'
+      - 'tools/fc011_devtest_contract.py'
       - 'tools/fc011_devtest_*.sh'
       - 'tools/fc011_remote_exec.py'
       - 'tools/fc_cert_admission.py'
       - '.github/workflows/fc011-devtest.yml'
       - 'tools/test_fc011_*.py'
-      - 'tools/test_fc011_devtest_admission.py'
       - 'config/fc011_node_profiles.json'
       - 'config/fc011_selectors.json'
       - '.github/workflows/fc011-profile-regression.yml'
