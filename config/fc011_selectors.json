@@ -8,6 +8,5 @@
     "2192_ffi_callback_int_native",
     "D024_DIAGNOSTIC_RUNNER"
   ],
-  "cert_dispatch_mode": "direct_gates",
   "dev_source_policy": "historical_commit"
 }
