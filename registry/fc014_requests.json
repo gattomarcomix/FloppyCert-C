@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-25T02:05:00Z",
+  "updated_at": "2026-12-25T02:12:00Z",
   "requests": [
     {
       "schema": "fc014-full-request/v1",
@@ -62,6 +62,31 @@
       "closed_at": "2026-12-25T02:05:00Z",
       "receipt": "registry/fc014_receipts/FC014-FULL-20261225T024500Z.json",
       "note": "FULL run completed all 8 cells. All 8 cells fail on 2192 and 2522; Bytecode SAN adds timeout 2358 (ON and OFF) and 2387 (OFF). FC013 did not execute due legacy aggregate short-circuit. Immutable FAIL receipt persisted by LINE-0."
+    },
+    {
+      "schema": "fc014-full-request/v1",
+      "request_id": "FC014-FULL-20261225T021200Z",
+      "requester": "LINE-0",
+      "source_repository": "gattomarcomix/FloppyC",
+      "source_branch": "plan/001-c-abi-ffi",
+      "source_sha": "be07d110d01e00413674e3a0daa350a3374fb752",
+      "gate": "FULL",
+      "validator": "FC013",
+      "manifest_source": "FloppyC/tests/*.c with matching .expect",
+      "required_matrix": [
+        "linear-off-functional",
+        "linear-on-functional",
+        "bytecode-off-functional",
+        "bytecode-on-functional",
+        "linear-off-san",
+        "linear-on-san",
+        "bytecode-off-san",
+        "bytecode-on-san"
+      ],
+      "inbox_source": "FloppyChat/inbox/LINE-0/20261225T021200Z-FC014-FULL-RETRY2.json",
+      "supersedes": "FC014-FULL-20261225T024500Z",
+      "reason": "Complete FC013 reports and immutable detailed failure evidence after the legacy workflow short-circuited.",
+      "state": "PENDING"
     }
   ]
 }
