@@ -1,7 +1,7 @@
 import hashlib
 import json
 import unittest
-from fc011_historical_perf import verify_perf_identity, manifest_digest, verify_publication_identity, acquire_publication_files
+from fc011_historical_perf import verify_perf_identity, manifest_digest, verify_publication_identity, acquire_publication_files, github_evidence_reader
 
 class HistoricalPerfTests(unittest.TestCase):
     def setUp(self):
@@ -119,6 +119,38 @@ class HistoricalPerfTests(unittest.TestCase):
         del blobs[prefix + "aa.json"]
         with self.assertRaises(KeyError):
             acquire_publication_files(commit, self.repo, self.req["sha"], 123, fetch)
+
+
+    def test_github_reader_exact_revision_and_blob(self):
+        import base64
+        raw = b"evidence"
+        revision = "d"*40
+        path = "verification/perf/" + self.req["sha"] + "/run-123/GATE.json"
+        response = {"type": "file", "path": path, "encoding": "base64",
+                    "size": len(raw), "content": base64.b64encode(raw).decode(),
+                    "sha": hashlib.sha1(b"blob 8\x00" + raw).hexdigest()}
+        calls = []
+        def api(method, url):
+            calls.append((method, url))
+            return response.copy()
+        read = github_evidence_reader(api)
+        self.assertEqual(read(self.repo, revision, path), raw)
+        self.assertEqual(calls, [("GET", "/repos/" + self.repo + "/contents/" + path + "?ref=" + revision)])
+        for key, value in (("sha", "0"*40), ("size", 9), ("encoding", "none"),
+                           ("path", "other"), ("content", "!"), ("_error", 403)):
+            original = response.copy()
+            response[key] = value
+            with self.subTest(key=key):
+                with self.assertRaises(ValueError):
+                    read(self.repo, revision, path)
+            response.clear()
+            response.update(original)
+        before = len(calls)
+        for repo, ref, name in ((self.repo, "main", path), ("other/repo", revision, path),
+                                (self.repo, revision, "../GATE.json")):
+            with self.assertRaises(ValueError):
+                read(repo, ref, name)
+        self.assertEqual(len(calls), before)
 
 if __name__ == "__main__":
     unittest.main()
