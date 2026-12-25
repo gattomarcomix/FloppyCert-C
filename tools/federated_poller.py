@@ -13,7 +13,10 @@ import urllib.parse
 import urllib.request
 
 from fc002_registry import registry
-from fc_registry import load_registry, qualified_sha_for_plan
+from fc_registry import load_registry, qualified_sha_for_plan, update_plan, save_registry_local
+from fc_blocks import load_blocks, auto_resolve_policy_blocks, save_blocks_local
+from fc010_failure_reporting import scan_and_report as fc010_scan
+from fc_applicability import applicability, should_block, format_applicability_notice
 
 SOURCE = "gattomarcomix/FloppyC"
 HUB = "gattomarcomix/FloppyCert"
@@ -145,23 +148,6 @@ LINE_TO_GROUP = {
 }
 
 
-def notify_gate_fail(dest_token, gate, sha, branch, run_id, reason):
-    """Post a binding FAIL notification. LINE must address this before other work."""
-    body = (
-        f"{gate}_FAIL\n"
-        f"branch: {branch}\n"
-        f"sha: {sha}\n"
-        f"run_id: {run_id}\n"
-        f"reason: {reason}\n"
-        f"BINDING: the LINE must work on this failure before any other objective.\n"
-        f"FCP — gate failure is blocking."
-    )
-    try:
-        api("POST", f"/repos/{DEST}/issues/1/comments", dest_token, {"body": body})
-        print(f"{gate}_FAIL_NOTIFIED sha={sha} branch={branch}")
-    except Exception as exc:
-        print(f"{gate}_FAIL_NOTIFY_ERROR {type(exc).__name__}")
-
 
 def line_designation(name, designated):
     """Return (plan, sha) only from an explicit designation. No implicit mapping."""
@@ -220,6 +206,16 @@ def main():
     except Exception as exc:
         print(f"REGISTRY_ERROR {exc}", file=sys.stderr)
         raise
+
+    # Auto-resolve policy-aligned administrative blocks (hub only)
+    if DEST == HUB:
+        try:
+            blocks = load_blocks(dest_token)
+            if auto_resolve_policy_blocks(blocks, canon):
+                save_blocks_local(blocks)
+                print("BLOCKS_REGISTRY_SAVED_LOCAL")
+        except Exception as exc:
+            print(f"BLOCKS_AUTO_RESOLVE_ERROR {type(exc).__name__}: {exc}", file=sys.stderr)
 
     branches = [
         b for b in pages(f"/repos/{SOURCE}/branches", source_token, 20)
@@ -282,6 +278,32 @@ def main():
     summary = registry(branches, all_runs)
     by_sha = {candidate["sha"]: candidate for candidate in summary["candidates"]}
     print(f"FC002_CANDIDATES={len(by_sha)}")
+
+    # Auto-update canonical registry on hub when a PLAN tip has successful R3
+    if DEST == HUB:
+        updated = False
+        for b in branches:
+            n = b["name"]
+            s = b["commit"]["sha"]
+            if not n.startswith("plan/001-"):
+                continue
+            key = None
+            if n.startswith("plan/001-a") or n.startswith("plan/001-b"):
+                key = "001.A"
+            elif n.startswith("plan/001-c") or n.startswith("plan/001-d"):
+                key = "001.C"
+            if not key:
+                continue
+            state, _ = decision(history_r3.get(s, []), dest_token)
+            if state == "SUCCESS_RECORDED":
+                current = qualified_sha_for_plan(canon, key)
+                if current != s:
+                    update_plan(canon, key, candidate_sha=s, qualified_sha=s, r3="PASS", qualification="QUALIFIED", branch=n)
+                    print(f"REGISTRY_UPDATE plan={key} sha={s}")
+                    updated = True
+        if updated:
+            save_registry_local(canon)
+            print("REGISTRY_SAVED_LOCAL")
 
     seen = set()
     dispatched = 0
@@ -372,6 +394,7 @@ def main():
                     print(f"ALIGNMENT_FAIL_NOTIFIED branch={name}")
                 except Exception as exc:
                     print(f"ALIGNMENT_FAIL_NOTIFY_ERROR {type(exc).__name__}")
+                    raise
                 continue
 
         api(
@@ -387,25 +410,42 @@ def main():
     print(f"NEW_DISPATCHES={dispatched}")
     print(f"RETRIES_ACCEPTED={retried}")
     print(f"EXTRA_GATE_DISPATCHES={extra}")
-    
-    # Scan recent FAIL runs and emit binding notifications
-    for gate, wf, title_re in (
-        ("BUILD", WORKFLOW_R3, RUN_RE_R3),
-        ("SAN", WORKFLOW_SAN, RUN_RE_SAN),
-        ("PERF", WORKFLOW_PERF, RUN_RE_PERF),
-    ):
-        for run in pages(f"/repos/{DEST}/actions/workflows/{wf}/runs", dest_token, 2):
-            if run.get("conclusion") != "failure":
+
+    # FC010: guaranteed failure reporting for every non-success certification run
+    # Covers BUILD/SAN/PERF, all failure conclusions, plan/ and ci/ branches, unknown SHAs.
+    # Raises on notification failure so the poller does not silently succeed.
+    try:
+        fc010_scan(dest_token, branches)
+    except Exception as exc:
+        print(f"FC010_FAILED {exc}", file=sys.stderr)
+        raise
+
+    # Applicability: for each recent non-success PERF/SAN SHA, determine which current line tips are affected
+    line_tips = {b["name"]: b["commit"]["sha"] for b in branches if b["name"].startswith("line/")}
+    for gate, hist in (("PERF", history_perf), ("SAN", history_san), ("BUILD", history_r3)):
+        for sha, runs in hist.items():
+            if not any(r.get("conclusion") in ("failure", "timed_out", "cancelled", "startup_failure") for r in runs):
                 continue
-            m = title_re.fullmatch(run.get("display_title", ""))
-            if not m:
-                continue
-            sha = m.group(1)
-            # Find owning branch
-            branch = next((b["name"] for b in branches if b["commit"]["sha"] == sha), "unknown")
-            if not branch.startswith("line/"):
-                continue
-            notify_gate_fail(dest_token, gate, sha, branch, run.get("id"), f"{gate} gate failed")
+            affected = []
+            for lname, lsha in line_tips.items():
+                result = applicability(source_token, lsha, sha)
+                if should_block(result):
+                    affected.append(lname)
+            notice = format_applicability_notice(
+                owner=DEST,
+                sha=sha,
+                gate=gate,
+                result="RECEIVED" if affected else "NOT_RECEIVED",
+                affected_lines=affected,
+                reason="code-following applicability check",
+            )
+            print(f"APPLICABILITY gate={gate} sha={sha} affected={affected or 'none'}")
+            # Optional: post only when there are affected lines (avoid noise)
+            if affected:
+                try:
+                    api("POST", f"/repos/{DEST}/issues/1/comments", dest_token, {"body": notice})
+                except Exception as exc:
+                    print(f"APPLICABILITY_NOTIFY_ERROR {type(exc).__name__}")
 
     print("CERTIFICATION_STATUS=CHECK_INDIVIDUAL_RUNS")
 
