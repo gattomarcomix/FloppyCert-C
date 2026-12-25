@@ -23,6 +23,7 @@ jobs:
       github.actor == github.repository_owner
     runs-on: ubuntu-latest
     outputs:
+      has_request: ${{ steps.request.outputs.has_request }}
       source_sha: ${{ steps.request.outputs.source_sha }}
       request_id: ${{ steps.request.outputs.request_id }}
       requester: ${{ steps.request.outputs.requester }}
@@ -44,13 +45,18 @@ jobs:
           receipt_root = Path("cert/registry/fc014_receipts")
           pending = [x for x in doc["requests"] if x.get("state") == "PENDING"
                      and not (receipt_root / (x.get("request_id", "") + ".json")).exists()]
-          assert pending, "no unreceipted FC014 FULL request"
+          if not pending:
+              print("FC014_NO_WORK: no unreceipted FULL request")
+              with open(os.environ["GITHUB_OUTPUT"], "a") as out:
+                  out.write("has_request=false\n")
+              raise SystemExit(0)
           r = pending[0]
           assert r["schema"] == "fc014-full-request/v1"
           assert r["gate"] == "FULL" and r["validator"] == "FC013"
           assert r["source_repository"] == "gattomarcomix/FloppyC"
           assert re.fullmatch(r"[0-9a-f]{40}", r["source_sha"])
           with open(os.environ["GITHUB_OUTPUT"], "a") as out:
+              out.write("has_request=true\n")
               for k, v in (("source_sha",r["source_sha"]),("request_id",r["request_id"]),
                            ("requester",r["requester"]),("source_branch",r["source_branch"])):
                   out.write(f"{k}={v}\n")
@@ -65,6 +71,7 @@ jobs:
       - run: python3 -m unittest discover -s tools -p 'test_fc014_*.py' -v
   cell:
     needs: [contract, resolve-request]
+    if: needs.resolve-request.outputs.has_request == 'true'
     env:
       SOURCE_SHA: ${{ needs.resolve-request.outputs.source_sha }}
     strategy:
@@ -137,7 +144,7 @@ jobs:
           if-no-files-found: warn
   aggregate:
     needs: [resolve-request, cell]
-    if: always() && needs.resolve-request.result == 'success'
+    if: always() && needs.resolve-request.result == 'success' && needs.resolve-request.outputs.has_request == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
