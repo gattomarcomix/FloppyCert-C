@@ -48,15 +48,12 @@ def load_selectors():
     values = data["dev_test_selectors"]
     if not isinstance(values, list) or any(not isinstance(v, str) for v in values) or len(values) != len(set(values)):
         raise RuntimeError("FC011 invalid selector configuration")
-    mode = data.get("cert_dispatch_mode", "direct_gates")
-    if mode != "direct_gates":
-        raise RuntimeError("FC011 invalid dispatch mode")
     source_policy = data["dev_source_policy"]
     if source_policy not in ("historical_commit", "branch_head"):
         raise RuntimeError("FC011 invalid DEV source policy")
-    return set(values), mode, source_policy
+    return set(values), source_policy
 
-DEV_TEST_SELECTORS, CERT_DISPATCH_MODE, DEV_SOURCE_POLICY = load_selectors()
+DEV_TEST_SELECTORS, DEV_SOURCE_POLICY = load_selectors()
 
 
 def checked(response):
