@@ -460,7 +460,7 @@
       ],
       "authorized_manifest": "inbox/LINE-0/20261225T044900Z-PLAN001C-119-2192-SCOPE-DISPATCH.md",
       "note": "Harness-only retry: R1 stopped after first failing axis. No source or fixture changes; collect complete four-axis evidence.",
-      "classification": "DISPATCHED_UNCONFIRMED",
+      "classification": "DISPATCH_ACCEPTED",
       "dispatched_at": "2026-12-25T04:27:05Z"
     }
   ]
