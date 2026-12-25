@@ -219,7 +219,12 @@ def existing_cert_runs(request):
             titles.append("Paired PERF request " + request["sha"])
         matches = runs(GATES[gate], titles, since, ">=" + since)
         if matches:
-            found[gate] = [row["id"] for row in matches]
+            found[gate] = [dict(run_id=row["id"], attempt=row["run_attempt"],
+                                url=row["html_url"], status=row["status"],
+                                conclusion=row["conclusion"], revision=row["head_sha"],
+                                title=row["display_title"],
+                                evidence_state="UNVERIFIED")
+                           for row in sorted(matches, key=lambda x: x["id"])]
     return found
 
 
