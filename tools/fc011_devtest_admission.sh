@@ -14,7 +14,6 @@ node, test = os.environ["GITHUB_REPOSITORY"], os.environ["TEST"]
 if test not in load_profile(node)[0]:
     raise SystemExit("unsupported_test_selector")
 row = validate_queue(json.loads(Path("registry/fc011_requests.json").read_text()), os.environ["RID"], os.environ["SHA"], test)
-# Preserve legacy A workflow outputs until workflow federation is complete.
-output = os.environ["GITHUB_OUTPUT"] if node == "gattomarcomix/FloppyCert-A" else os.devnull
+output = os.environ["GITHUB_OUTPUT"]
 resolve_contract(test, row, output, os.environ.get("GITHUB_ENV"))
 PY
