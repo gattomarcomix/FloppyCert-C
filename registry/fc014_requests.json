@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-25T15:20:00Z",
+  "updated_at": "2026-12-25T15:21:00Z",
   "requests": [
     {
       "schema": "fc014-full-request/v1",
@@ -142,8 +142,11 @@
       ],
       "inbox_source": "FloppyChat/inbox/LINE-0/20261225T151500Z-FC014-FULL-BO157.json",
       "receipt": "registry/fc014_receipts/FC014-FULL-20261225T151500Z.json",
-      "state": "PENDING",
-      "note": "Authorized by BO-157. Exact final LINE-0 candidate; require all eight cells, FC013 revalidation, functional and ASan/UBSan reports, and persistent immutable receipt."
+      "state": "FAIL",
+      "note": "All eight matrix cells failed at compile time because AT_EMPTY_PATH was undeclared in winapi/src/wfiles.c:34; no functional or SAN fixtures ran. Corrected by subsequent SHA f6fcb379.",
+      "classification": "BUILD_FAIL",
+      "run_id": 51805549651,
+      "closed_at": "2026-12-25T15:21:00Z"
     }
   ]
 }
