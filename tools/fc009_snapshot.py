@@ -63,3 +63,24 @@ def load_registry_for_mode(mode, coordinated_loader, local_loader):
     if mode == "independent":
         return {"registry": local_loader(), "binding_orders_allowed": False}
     raise ValueError("FC009_INVALID_OPERATION_MODE")
+
+
+def reconcile_verified_registry(current, incoming):
+    """Compare already authenticated registries before any persistent write.
+
+    Equal generations must have equal contents. Never silently roll back.
+    """
+    for registry in (current, incoming):
+        if (not isinstance(registry, dict) or registry.get("schema_version") != 1
+                or type(registry.get("generation")) is not int
+                or registry["generation"] < 0
+                or not isinstance(registry.get("plans"), dict)):
+            raise ValueError("FC009_INVALID_RECONCILIATION_REGISTRY")
+    previous, candidate = current["generation"], incoming["generation"]
+    if candidate < previous:
+        raise ValueError("FC009_RECONCILIATION_ROLLBACK")
+    if candidate == previous:
+        if incoming != current:
+            raise ValueError("FC009_RECONCILIATION_CONFLICT")
+        return "UNCHANGED"
+    return "ADVANCE"
