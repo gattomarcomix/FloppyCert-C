@@ -486,7 +486,7 @@
       "sha": "1adc11b663c16186de52e8bf8179e31cbfe5c27f",
       "service": "DEV_TEST",
       "test": "D024_DIAGNOSTIC_RUNNER",
-      "state": "PENDING",
+      "state": "PASS",
       "execution": {
         "tests": [
           "D024_DIAGNOSTIC_RUNNER"
@@ -494,8 +494,22 @@
         "timeout_seconds": 60,
         "expected": "three unittest tests PASS"
       },
-      "classification": "DISPATCH_ACCEPTED",
-      "dispatched_at": "2026-12-25T06:15:41Z"
+      "classification": "RECEIPT_VERIFIED",
+      "dispatched_at": "2026-12-25T06:15:41Z",
+      "worker_workflow_sha": "530ef35b75491cda9a8e0a883f5747617fc36f2f",
+      "run_id": 51738028417,
+      "evidence": [
+        {
+          "gate": "DEV_TEST",
+          "run_id": 51738028417,
+          "url": "https://github.com/gattomarcomix/FloppyCert-C/actions/runs/51738028417",
+          "attempt": 1,
+          "status": "completed",
+          "conclusion": "success",
+          "revision": "f40d10e290ca5e0515795acee6413284348e8e89",
+          "worker_workflow_sha": "530ef35b75491cda9a8e0a883f5747617fc36f2f"
+        }
+      ]
     },
     {
       "id": "PLAN-002-C-BO139-b0a78fc4",
