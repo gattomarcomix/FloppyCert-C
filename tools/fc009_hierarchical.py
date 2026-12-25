@@ -145,6 +145,19 @@ def load_designations():
         return validate_designations(json.load(handle))
 
 
+def load_required_gates():
+    """Load the local shared policy; no exemption is authorized by schema v1."""
+    path = os.path.join(os.path.dirname(__file__), "..", "config", "fc009_gate_policy.json")
+    with open(path, encoding="utf-8") as handle:
+        policy = json.load(handle)
+    if (policy.get("schema_version") != 1
+            or policy.get("default_required_gates") != ["R3", "SAN", "PERF"]
+            or policy.get("plan_overrides") != {}
+            or policy.get("known_candidate_failure_blocks_qualification") is not True):
+        raise RuntimeError("FC009_INVALID_GATE_POLICY")
+    return tuple(policy["default_required_gates"])
+
+
 def qualification_ready(states, required_gates=("R3", "SAN", "PERF")):
     """Evaluate an explicitly authorized gate scope; default is conservative.
 
@@ -233,7 +246,7 @@ def main():
             continue
         states = {"R3": "PASS", **{gate: exact_gate_state(gate, sha, dest_token)
                                     for gate in ("SAN", "PERF")}}
-        if not qualification_ready(states):
+        if not qualification_ready(states, load_required_gates()):
             print(f"FC009_SKIP_UNQUALIFIED plan={name} sha={sha} gates={states}")
             continue
         if sha in success_shas:
