@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-24T20:59:00Z",
+  "updated_at": "2026-12-25T01:58:00Z",
   "services": [
     "DEV_TEST",
     "CERT"
@@ -46,7 +46,7 @@
       "id": "FORCE-PLAN001D-CERT-001",
       "requester": "PLAN-001-D",
       "service": "CERT",
-      "state": "FAIL",
+      "state": "PASS",
       "repository": "gattomarcomix/FloppyC",
       "branch": "plan/001-d-certification",
       "sha": "ef48697b7468484b062a14984427a6469fd0685f",
@@ -56,7 +56,7 @@
         "PERF"
       ],
       "authorized_manifest": "outbox/PLAN-001-D/2026-12-24T11-09-00Z-076.json",
-      "note": "Gates dispatched directly on authorized SHA; owner token absent so worker cannot post /fc008. Exact SHA retained.",
+      "note": "Corrected after independent run/job-log verification: all three workflows checked out exact candidate SHA; revision remains FloppyCert-C workflow commit.",
       "classification": "RECEIPT_VERIFIED",
       "dispatched_at": "2026-12-24T11:50:42Z",
       "run_id": 51579006778,
@@ -68,7 +68,8 @@
           "attempt": 1,
           "status": "completed",
           "conclusion": "success",
-          "revision": "3e92627ccff79e6eb3c697a26e71c5de5add7afe"
+          "revision": "3e92627ccff79e6eb3c697a26e71c5de5add7afe",
+          "candidate_sha": "ef48697b7468484b062a14984427a6469fd0685f"
         },
         {
           "gate": "SAN",
@@ -77,7 +78,8 @@
           "attempt": 1,
           "status": "completed",
           "conclusion": "success",
-          "revision": "3e92627ccff79e6eb3c697a26e71c5de5add7afe"
+          "revision": "3e92627ccff79e6eb3c697a26e71c5de5add7afe",
+          "candidate_sha": "ef48697b7468484b062a14984427a6469fd0685f"
         },
         {
           "gate": "PERF",
@@ -85,8 +87,9 @@
           "url": "https://github.com/gattomarcomix/FloppyCert-C/actions/runs/51579012755",
           "attempt": 1,
           "status": "completed",
-          "conclusion": "failure",
-          "revision": "3e92627ccff79e6eb3c697a26e71c5de5add7afe"
+          "conclusion": "success",
+          "revision": "3e92627ccff79e6eb3c697a26e71c5de5add7afe",
+          "candidate_sha": "ef48697b7468484b062a14984427a6469fd0685f"
         }
       ]
     },
