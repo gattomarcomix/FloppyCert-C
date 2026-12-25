@@ -1,0 +1,244 @@
+{
+  "schema_version": 1,
+  "selector_catalog": {
+    "": {
+      "lifecycle": "stable",
+      "owner": "FC011",
+      "purpose": "Default smoke execution",
+      "contract": {
+        "workflow": ".github/workflows/fc011-devtest.yml",
+        "selector": "",
+        "source_identity": "exact_sha",
+        "scope": "declared_selector_only"
+      },
+      "status": "active"
+    },
+    "smoke": {
+      "lifecycle": "stable",
+      "owner": "FC011",
+      "purpose": "Smoke execution",
+      "contract": {
+        "workflow": ".github/workflows/fc011-devtest.yml",
+        "selector": "smoke",
+        "source_identity": "exact_sha",
+        "scope": "declared_selector_only"
+      },
+      "status": "active"
+    },
+    "build": {
+      "lifecycle": "stable",
+      "owner": "FC011",
+      "purpose": "Build only",
+      "contract": {
+        "workflow": ".github/workflows/fc011-devtest.yml",
+        "selector": "build",
+        "source_identity": "exact_sha",
+        "scope": "declared_selector_only"
+      },
+      "status": "active"
+    },
+    "1770_vm_cfg_proof_reuse": {
+      "lifecycle": "temporary",
+      "owner": "LINE 4",
+      "purpose": "1770 CFG proof reuse regression",
+      "contract": {
+        "workflow": ".github/workflows/fc011-devtest.yml",
+        "selector": "1770_vm_cfg_proof_reuse",
+        "source_identity": "exact_sha",
+        "scope": "declared_selector_only"
+      },
+      "status": "active"
+    },
+    "2358_vm_mono_wide_fibonacci": {
+      "lifecycle": "temporary",
+      "owner": "LINE 2",
+      "purpose": "2358 recursive regression",
+      "contract": {
+        "workflow": ".github/workflows/fc011-devtest.yml",
+        "selector": "2358_vm_mono_wide_fibonacci",
+        "source_identity": "exact_sha",
+        "scope": "declared_selector_only"
+      },
+      "status": "active"
+    },
+    "2387_expr_relational": {
+      "lifecycle": "temporary",
+      "owner": "LINE 2",
+      "purpose": "2387 relational regression",
+      "contract": {
+        "workflow": ".github/workflows/fc011-devtest.yml",
+        "selector": "2387_expr_relational",
+        "source_identity": "exact_sha",
+        "scope": "declared_selector_only"
+      },
+      "status": "active"
+    },
+    "2522_ini_get_bytecopy_source": {
+      "lifecycle": "temporary",
+      "owner": "LINE 2",
+      "purpose": "2522 bytecopy regression",
+      "contract": {
+        "workflow": ".github/workflows/fc011-devtest.yml",
+        "selector": "2522_ini_get_bytecopy_source",
+        "source_identity": "exact_sha",
+        "scope": "declared_selector_only"
+      },
+      "status": "active"
+    },
+    "2601_vm_recursive_profile": {
+      "lifecycle": "temporary",
+      "owner": "LINE 2",
+      "purpose": "2601 recursive profiling",
+      "contract": {
+        "workflow": ".github/workflows/fc011-devtest.yml",
+        "selector": "2601_vm_recursive_profile",
+        "source_identity": "exact_sha",
+        "scope": "declared_selector_only"
+      },
+      "status": "active"
+    },
+    "abi_ffi_b009_repeat_gate": {
+      "lifecycle": "temporary",
+      "owner": "PLAN 001.B",
+      "purpose": "B009 repeat gate",
+      "contract": {
+        "workflow": ".github/workflows/fc011-devtest.yml",
+        "selector": "abi_ffi_b009_repeat_gate",
+        "source_identity": "exact_sha",
+        "scope": "declared_selector_only"
+      },
+      "status": "active"
+    },
+    "fc013_aggregate_cells": {
+      "lifecycle": "temporary",
+      "owner": "LINE 0",
+      "purpose": "FC013 aggregate cell diagnostics",
+      "contract": {
+        "workflow": ".github/workflows/fc011-devtest.yml",
+        "selector": "fc013_aggregate_cells",
+        "source_identity": "exact_sha",
+        "scope": "declared_selector_only"
+      },
+      "status": "active"
+    },
+    "app110_linear_member_extent": {
+      "lifecycle": "temporary",
+      "owner": "PLAN 001.A",
+      "purpose": "APP110 Linear member extent proof before pointer arithmetic; expected test count is bound to authorized request execution.expected_test_count",
+      "contract": {
+        "workflow": ".github/workflows/fc011-devtest.yml",
+        "selector": "app110_linear_member_extent",
+        "source_identity": "exact_sha",
+        "scope": "declared_selector_only"
+      },
+      "status": "active"
+    },
+    "winapi_smoke": {
+      "lifecycle": "stable",
+      "owner": "LINE 6",
+      "purpose": "WINAPI build and runtime smoke",
+      "contract": {
+        "workflow": ".github/workflows/fc011-devtest.yml",
+        "selector": "winapi_smoke",
+        "source_identity": "exact_sha",
+        "scope": "declared_selector_only"
+      },
+      "status": "active"
+    },
+    "F0_REACHABLE_RECIPE_CENSUS": {
+      "lifecycle": "temporary",
+      "owner": "PLAN 001.C",
+      "purpose": "F0 recipe census",
+      "contract": {
+        "workflow": ".github/workflows/fc011-devtest.yml",
+        "selector": "F0_REACHABLE_RECIPE_CENSUS",
+        "source_identity": "exact_sha",
+        "scope": "declared_selector_only"
+      },
+      "status": "active"
+    },
+    "ABI001-T03": {
+      "lifecycle": "temporary",
+      "owner": "PLAN 001.B",
+      "purpose": "ABI001 T03 diagnostic",
+      "contract": {
+        "workflow": ".github/workflows/fc011-devtest.yml",
+        "selector": "ABI001-T03",
+        "source_identity": "exact_sha",
+        "scope": "declared_selector_only"
+      },
+      "status": "active"
+    },
+    "2192_ffi_callback_int_native": {
+      "lifecycle": "temporary",
+      "owner": "PLAN 001.C",
+      "purpose": "2192 four-axis regression",
+      "contract": {
+        "workflow": ".github/workflows/fc011-devtest.yml",
+        "selector": "2192_ffi_callback_int_native",
+        "source_identity": "exact_sha",
+        "scope": "declared_selector_only"
+      },
+      "status": "active"
+    },
+    "D024_DIAGNOSTIC_RUNNER": {
+      "lifecycle": "temporary",
+      "owner": "PLAN 001.D",
+      "purpose": "D024 diagnostic runner",
+      "contract": {
+        "workflow": ".github/workflows/fc011-devtest.yml",
+        "selector": "D024_DIAGNOSTIC_RUNNER",
+        "source_identity": "exact_sha",
+        "scope": "declared_selector_only"
+      },
+      "status": "active"
+    }
+  },
+  "profiles": {
+    "gattomarcomix/FloppyCert": {
+      "dev_test_selectors": [
+        "",
+        "smoke",
+        "build"
+      ],
+      "dev_source_policy": "branch_head"
+    },
+    "gattomarcomix/FloppyCert-A": {
+      "dev_test_selectors": [
+        "",
+        "smoke",
+        "build",
+        "1770_vm_cfg_proof_reuse",
+        "2358_vm_mono_wide_fibonacci",
+        "2387_expr_relational",
+        "2522_ini_get_bytecopy_source",
+        "2601_vm_recursive_profile",
+        "abi_ffi_b009_repeat_gate",
+        "fc013_aggregate_cells",
+        "app110_linear_member_extent"
+      ],
+      "dev_source_policy": "branch_head"
+    },
+    "gattomarcomix/FloppyCert-B": {
+      "dev_test_selectors": [
+        "",
+        "smoke",
+        "build",
+        "winapi_smoke"
+      ],
+      "dev_source_policy": "branch_head"
+    },
+    "gattomarcomix/FloppyCert-C": {
+      "dev_test_selectors": [
+        "",
+        "smoke",
+        "build",
+        "F0_REACHABLE_RECIPE_CENSUS",
+        "ABI001-T03",
+        "2192_ffi_callback_int_native",
+        "D024_DIAGNOSTIC_RUNNER"
+      ],
+      "dev_source_policy": "historical_commit"
+    }
+  }
+}
