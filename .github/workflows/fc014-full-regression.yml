@@ -32,14 +32,15 @@ jobs:
           import json, os, re
           from pathlib import Path
           doc = json.loads(Path("cert/registry/fc014_requests.json").read_text())
-          matches = [x for x in doc["requests"] if x.get("request_id") == "FC014-FULL-20261225T024500Z"]
-          assert len(matches) == 1
-          r = matches[0]
+          receipt_root = Path("cert/registry/fc014_receipts")
+          pending = [x for x in doc["requests"] if x.get("state") == "PENDING"
+                     and not (receipt_root / (x.get("request_id", "") + ".json")).exists()]
+          assert pending, "no unreceipted FC014 FULL request"
+          r = pending[0]
           assert r["schema"] == "fc014-full-request/v1"
           assert r["gate"] == "FULL" and r["validator"] == "FC013"
           assert r["source_repository"] == "gattomarcomix/FloppyC"
           assert re.fullmatch(r"[0-9a-f]{40}", r["source_sha"])
-          assert not Path("cert/registry/fc014_receipts/" + r["request_id"] + ".json").exists()
           with open(os.environ["GITHUB_OUTPUT"], "a") as out:
               for k, v in (("source_sha",r["source_sha"]),("request_id",r["request_id"]),
                            ("requester",r["requester"]),("source_branch",r["source_branch"])):
