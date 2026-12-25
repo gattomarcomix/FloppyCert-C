@@ -46,6 +46,7 @@ class CellEvidenceTests(unittest.TestCase):
                     "source_sha256": hashlib.sha256(source_file.read_bytes()).hexdigest(),
                     "expect_sha256": hashlib.sha256(expect_file.read_bytes()).hexdigest(),
                 })
+            manifest_tests.sort(key=lambda item: item["test"])
             manifest = {
                 "sha": sha, "san": False, "mode": "LINEAR", "accel": "0",
                 "tests": manifest_tests,
