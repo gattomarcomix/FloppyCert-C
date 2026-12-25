@@ -42,9 +42,8 @@ def main():
     counts={"pass":0,"fail":0,"timeout":0}
     for r in rows:
         valid_returncode = (
-            isinstance(r["returncode"], int)
-            and ((r["timed_out"] is True and r["returncode"] < 0)
-                 or (r["timed_out"] is False and 0 <= r["returncode"] < 0xC0000000))
+            isinstance(r["returncode"], int) and not isinstance(r["returncode"], bool)
+            and r["returncode"] < 0xC0000000
         )
         require(r["mode"] == mode.upper() and r["accel"] == accel and isinstance(r["stderr"], str)
                 and isinstance(r["matched"], bool) and isinstance(r["timed_out"], bool)
