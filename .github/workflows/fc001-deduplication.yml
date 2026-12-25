@@ -18,6 +18,8 @@ on:
       - tools/test_fc003_artifact_inspector.py
       - tools/fc005_workflow_policy.py
       - config/fc005_node_profiles.json
+      - config/fc009_node_profiles.json
+      - config/fc009_gate_policy.json
       - '.github/workflows/**'
   workflow_dispatch:
 permissions:
