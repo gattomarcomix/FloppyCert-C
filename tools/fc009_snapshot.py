@@ -140,3 +140,33 @@ def persist_verified_bundle(path, snapshot, raw, trusted_commit, trusted_blob,
         if temporary is not None:
             os.unlink(temporary)
         os.close(fd)
+
+
+def synchronize_local_bundle(root, fetch_authority, previous_trust, incoming_trust):
+    """Refresh historical evidence from an authenticated transport adapter.
+
+    The caller supplies independently authenticated (commit, blob, generation)
+    anchors. Transport failures propagate without changing the local bundle.
+    This operation never grants qualification or emits binding orders.
+    """
+    from pathlib import Path
+    path = Path(root) / "registry" / "fc009_verified_bundle.json"
+    previous = path.read_bytes()
+    current = json.loads(previous)
+    if current.get("schema_version") != 1:
+        raise ValueError("FC009_INVALID_LOCAL_BUNDLE")
+    verify_authority_bytes(current["snapshot"],
+                           bytes.fromhex(current["authority_bytes_hex"]),
+                           *previous_trust)
+    commit, blob, minimum = incoming_trust
+    raw = fetch_authority(commit, blob)
+    if not isinstance(raw, bytes):
+        raise ValueError("FC009_INVALID_AUTHORITY_BYTES")
+    snapshot = {"schema_version": 1, "authority_repository": AUTHORITY,
+                "authority_commit": commit, "authority_blob": blob,
+                "registry": json.loads(raw)}
+    status = persist_verified_bundle(
+        path, snapshot, raw, commit, blob, minimum,
+        hashlib.sha256(previous).hexdigest(), previous_trust=previous_trust)
+    return {"status": status, "generation": snapshot["registry"]["generation"],
+            "binding_orders_allowed": False}
