@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-25T08:20:00Z",
+  "updated_at": "2026-12-25T08:48:00Z",
   "services": [
     "DEV_TEST",
     "CERT"
@@ -571,6 +571,70 @@
       "note": "Independent diagnostic harness check for f51b1d53 test added to candidate. No owner-token protected CERT request; does not replace 2192 owner confirmation.",
       "classification": "DISPATCH_ACCEPTED",
       "dispatched_at": "2026-12-25T07:45:12Z"
+    },
+    {
+      "id": "PLAN-002-C-2192-R3-RESTORE",
+      "request_id": "PLAN-002-C-2192-R3-RESTORE",
+      "requester": "PLAN-002.C",
+      "repository": "gattomarcomix/FloppyC",
+      "branch": "ci/group-c-abi-ffi",
+      "sha": "b60a647230b187e39efa256ade5939196c5b1a3c",
+      "service": "DEV_TEST",
+      "test": "2192_ffi_callback_int_native",
+      "state": "PENDING",
+      "execution": {
+        "executor": [
+          "LINEAR",
+          "BYTECODE"
+        ],
+        "accel": [
+          "0",
+          "1"
+        ],
+        "fallback": 0,
+        "memo": 0,
+        "timeout_seconds": 60,
+        "tests": [
+          "2192_ffi_callback_int_native"
+        ],
+        "axes": [
+          "LINEAR_OFF",
+          "LINEAR_ON",
+          "BYTECODE_OFF",
+          "BYTECODE_ON"
+        ],
+        "run_all_axes_even_after_failure": true,
+        "expected_stdout": "callback=13\\nclose=0\\n",
+        "expected_returncode": 0,
+        "negative_same_scope": {
+          "required": true,
+          "source": "typedef int ScopeT; typedef long ScopeT;",
+          "expected": "compile rejection",
+          "same_scope": true
+        },
+        "invariant": "Different lexical scopes may reuse tags; incompatible redeclaration in the same scope must remain an error. Do not modify .expect."
+      },
+      "note": "Exact candidate after restoring ParseReusable* declarations and prototype reuse. Coordinate PLAN001.C, but dispatch this exact SHA without indefinite wait; run all four axes."
+    },
+    {
+      "id": "PLAN-002-C-D024-FOUR-UNIT-RESTORE",
+      "request_id": "PLAN-002-C-D024-FOUR-UNIT-RESTORE",
+      "requester": "PLAN-002.C",
+      "repository": "gattomarcomix/FloppyC",
+      "branch": "ci/group-c-abi-ffi",
+      "sha": "b60a647230b187e39efa256ade5939196c5b1a3c",
+      "service": "DEV_TEST",
+      "test": "D024_DIAGNOSTIC_RUNNER",
+      "state": "PENDING",
+      "execution": {
+        "tests": [
+          "D024_DIAGNOSTIC_RUNNER"
+        ],
+        "timeout_seconds": 60,
+        "expected_unittest_count": 4,
+        "expected": "four unittest tests PASS; exact count required"
+      },
+      "note": "Rerun D024 on corrected exact candidate SHA. Worker selection/count must be corrected to 4; count mismatch is INFRA_FAIL, never lower expected count."
     }
   ]
 }
