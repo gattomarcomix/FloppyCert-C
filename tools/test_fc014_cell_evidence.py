@@ -27,6 +27,10 @@ class CellEvidenceTests(unittest.TestCase):
             exp2 = tests / "two.expect"
             src2.write_text("int main(void) { return 0; }\n")
             exp2.write_text("ok\n")
+            src3 = tests / "three.c"
+            exp3 = tests / "three.expect"
+            src3.write_text("int main(void) { return 2; }\n")
+            exp3.write_text("ok\n")
             subprocess.run(["git", "init", "-q", str(source)], check=True)
             env = dict(os.environ, GIT_AUTHOR_NAME="FC014 test", GIT_AUTHOR_EMAIL="fc014-test@example.invalid",
                        GIT_COMMITTER_NAME="FC014 test", GIT_COMMITTER_EMAIL="fc014-test@example.invalid")
@@ -36,7 +40,7 @@ class CellEvidenceTests(unittest.TestCase):
             cell = root / "raw"
             cell.mkdir()
             manifest_tests = []
-            for name, source_file, expect_file in (("one", src, exp), ("two", src2, exp2)):
+            for name, source_file, expect_file in (("one", src, exp), ("two", src2, exp2), ("three", src3, exp3)):
                 manifest_tests.append({
                     "test": name,
                     "source_sha256": hashlib.sha256(source_file.read_bytes()).hexdigest(),
@@ -49,7 +53,7 @@ class CellEvidenceTests(unittest.TestCase):
             (cell / "manifest.json").write_text(json.dumps(manifest))
             result = {
                 "sha": sha, "mode": "LINEAR", "accel": "0", "san": False,
-                "pass": False, "complete": True, "runner_rc": 1, "expected": 2, "observed": 2,
+                "pass": False, "complete": True, "runner_rc": 1, "expected": 3, "observed": 3,
             }
             (cell / "result.json").write_text(json.dumps(result))
             rows = [
@@ -57,6 +61,8 @@ class CellEvidenceTests(unittest.TestCase):
                  "returncode": 1, "matched": False, "timed_out": False},
                 {"test": "two", "mode": "LINEAR", "accel": "0", "stderr": "",
                  "returncode": 0, "matched": True, "timed_out": False},
+                {"test": "three", "mode": "LINEAR", "accel": "0", "stderr": "",
+                 "returncode": -1, "matched": False, "timed_out": True},
             ]
             (cell / "cases.jsonl").write_text("".join(json.dumps(row) + "\n" for row in rows))
             output = root / "evidence"
@@ -65,10 +71,10 @@ class CellEvidenceTests(unittest.TestCase):
                 check=True,
             )
             evidence = json.loads((output / "cell.json").read_text())
-            self.assertEqual([x["status"] for x in evidence["results"]], ["FAIL", "PASS"])
-            self.assertEqual(evidence["summary"], {"pass": 1, "fail": 1, "timeout": 0})
-            self.assertEqual(evidence["expected"], 2)
-            self.assertEqual(evidence["observed"], 2)
+            self.assertEqual([x["status"] for x in evidence["results"]], ["FAIL", "PASS", "TIMEOUT"])
+            self.assertEqual(evidence["summary"], {"pass": 1, "fail": 1, "timeout": 1})
+            self.assertEqual(evidence["expected"], 3)
+            self.assertEqual(evidence["observed"], 3)
 
 
 if __name__ == "__main__":
