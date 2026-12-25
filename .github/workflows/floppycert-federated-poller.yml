@@ -64,6 +64,13 @@ jobs:
           FC_QUARANTINE_DAYS: "3"
           FC_PURGE_DAYS: "7"
         run: python3 tools/fc_retention.py
+      - name: FC009 automatic historical replica
+        if: always() && github.ref == 'refs/heads/main'
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          FC_WORKER: ${{ github.repository }}
+          FC009_OPERATION_MODE: automatic-sync
+        run: python3 tools/fc009_hierarchical.py
       - name: FC009 hierarchical baseline detection
         if: always()
         env:
