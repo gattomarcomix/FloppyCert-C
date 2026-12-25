@@ -6,6 +6,7 @@ on:
       - 'tools/fc011_profiles.py'
       - 'tools/fc011_devtest_contract.py'
       - 'tools/fc011_devtest_queue.py'
+      - 'tools/fc011_devtest_universal.draft.yml'
       - 'tools/fc011_devtest_*.sh'
       - 'tools/fc011_remote_exec.py'
       - 'tools/fc_cert_admission.py'
