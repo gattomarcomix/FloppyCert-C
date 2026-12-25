@@ -126,20 +126,30 @@ def github_evidence_reader(api):
             raise ValueError("invalid evidence path")
         response = api("GET", f"/repos/{repository}/contents/{quote(path, safe='/')}?ref={revision}")
         if (not isinstance(response, dict) or response.get("_error") or
-                response.get("type") != "file" or response.get("path") != path or
-                response.get("encoding") != "base64"):
+                response.get("type") != "file" or response.get("path") != path):
             raise ValueError("unavailable exact-revision evidence")
         size = response.get("size")
-        if type(size) is not int or not 0 <= size <= 1024*1024:
+        if type(size) is not int or not 0 <= size <= 16*1024*1024:
             raise ValueError("unsupported evidence size")
+        expected_blob = response.get("sha")
+        if not isinstance(expected_blob, str) or not SHA.fullmatch(expected_blob):
+            raise ValueError("invalid Git blob identity")
+        if size > 1024*1024:
+            # Contents API omits inline data for large files. Use the immutable blob.
+            response = api("GET", f"/repos/{repository}/git/blobs/{expected_blob}")
+            if (not isinstance(response, dict) or response.get("_error") or
+                    response.get("sha") != expected_blob or response.get("size") != size):
+                raise ValueError("large evidence blob identity mismatch")
+        if response.get("encoding") != "base64":
+            raise ValueError("unsupported evidence encoding")
         content = response.get("content")
-        if not isinstance(content, str):
-            raise ValueError("missing evidence content")
-        raw = base64.b64decode(content.replace("\\n", "").replace("\n", ""), validate=True)
+        if not isinstance(content, str) or len(content) > 24*1024*1024:
+            raise ValueError("missing or oversized evidence content")
+        raw = base64.b64decode(content.replace("\n", ""), validate=True)
         if len(raw) != size:
             raise ValueError("incomplete evidence content")
         blob = hashlib.sha1(b"blob " + str(size).encode() + b"\x00" + raw).hexdigest()
-        if response.get("sha") != blob:
+        if expected_blob != blob:
             raise ValueError("Git blob identity mismatch")
         return raw
     return read
