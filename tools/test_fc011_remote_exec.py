@@ -29,6 +29,9 @@ class FC011Test(unittest.TestCase):
         self.assertIn("FC011_WORKFLOW_REVISION_MISMATCH", evidence)
         self.assertNotIn("unverified DEV_TEST revision", evidence)
 
+    def test_dispatch_rejection_body_is_persisted_for_diagnosis(self):
+        self.assertIn('last_error_body=(response.get("_body", "") or "")[:1000]', SRC)
+
     def test_no_silent_dispatch_without_sha(self):
         process = SRC.split("def process", 1)[1]
         self.assertLess(process.find("missing_or_invalid_sha"), process.find("dispatch(r)"))
