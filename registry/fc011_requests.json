@@ -493,7 +493,9 @@
         ],
         "timeout_seconds": 60,
         "expected": "three unittest tests PASS"
-      }
+      },
+      "classification": "DISPATCHED_UNCONFIRMED",
+      "dispatched_at": "2026-12-25T06:15:41Z"
     }
   ]
 }
