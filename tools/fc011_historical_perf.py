@@ -153,3 +153,52 @@ def github_evidence_reader(api):
             raise ValueError("Git blob identity mismatch")
         return raw
     return read
+
+
+def stream_verified_blob(open_raw, repository, revision, path, expected_blob,
+                         expected_size, expected_digest, sink, chunk_size=256*1024):
+    """Stream an immutable raw response to a caller-owned temporary sink.
+    The sink must not be published or consumed until this function succeeds.
+    No application-level file size ceiling; transport limits still apply.
+    """
+    allowed = {"gattomarcomix/FloppyCert" + suffix for suffix in ("", "-A", "-B", "-C")}
+    if repository not in allowed or not isinstance(revision, str) or not SHA.fullmatch(revision):
+        raise ValueError("invalid evidence repository or revision")
+    if not re.fullmatch(r"verification/perf/[0-9a-f]{40}/run-[1-9][0-9]*/[A-Za-z0-9_.-]+", path):
+        raise ValueError("invalid evidence path")
+    if not isinstance(expected_blob, str) or not SHA.fullmatch(expected_blob):
+        raise ValueError("invalid blob identity")
+    if not isinstance(expected_digest, str) or not re.fullmatch(r"[0-9a-f]{64}", expected_digest):
+        raise ValueError("invalid evidence digest")
+    if type(expected_size) is not int or expected_size < 0:
+        raise ValueError("invalid evidence size")
+    if type(chunk_size) is not int or not 1 <= chunk_size <= 1024*1024:
+        raise ValueError("invalid chunk size")
+    git_hash = hashlib.sha1(b"blob " + str(expected_size).encode() + b"\x00")
+    digest = hashlib.sha256()
+    total = 0
+    try:
+        sink.seek(0)
+        sink.truncate(0)
+        with open_raw(repository, revision, path) as source:
+            while True:
+                block = source.read(chunk_size)
+                if not isinstance(block, bytes):
+                    raise ValueError("invalid raw evidence block")
+                if not block:
+                    break
+                total += len(block)
+                if total > expected_size:
+                    raise ValueError("oversized raw evidence")
+                git_hash.update(block)
+                digest.update(block)
+                if sink.write(block) != len(block):
+                    raise IOError("incomplete evidence write")
+        if total != expected_size or git_hash.hexdigest() != expected_blob or digest.hexdigest() != expected_digest:
+            raise ValueError("raw evidence integrity mismatch")
+        sink.seek(0)
+        return total
+    except Exception:
+        sink.seek(0)
+        sink.truncate(0)
+        raise
