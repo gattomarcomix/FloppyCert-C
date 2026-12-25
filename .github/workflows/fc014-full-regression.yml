@@ -15,6 +15,7 @@ permissions:
 jobs:
   resolve-request:
     if: >-
+      github.repository == 'gattomarcomix/FloppyCert-C' &&
       github.event.issue.number == 1 &&
       !github.event.issue.pull_request &&
       github.event.comment.body == '/fc008 poll' &&
