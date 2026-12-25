@@ -110,11 +110,15 @@ def gate_state(runs, label, sha):
 
 
 def exact_gate_pass(label, sha, token):
+    return exact_gate_state(label, sha, token) == "PASS"
+
+
+def exact_gate_state(label, sha, token):
     runs = []
     workflow = "floppyc-san-gate-experimental.yml" if label == "SAN" else "floppyc-perf-gate-experimental.yml"
     for peer in FLEET:
         runs.extend(pages(f"/repos/{peer}/actions/workflows/{workflow}/runs", token, 2))
-    return gate_pass(runs, label, sha)
+    return gate_state(runs, label, sha)
 
 
 def publish_notifications(notifications, dest, token):
@@ -139,6 +143,23 @@ def load_designations():
     path = os.path.join(os.path.dirname(__file__), "fc009_designations.json")
     with open(path, "r", encoding="utf-8") as handle:
         return validate_designations(json.load(handle))
+
+
+def qualification_ready(states, required_gates=("R3", "SAN", "PERF")):
+    """Evaluate an explicitly authorized gate scope; default is conservative.
+
+    The caller must establish any exemption from authoritative policy.
+    A known failure on the candidate is never waived by an exemption.
+    This is an acquisition decision, not a development HOLD decision.
+    """
+    gates = {"R3", "SAN", "PERF"}
+    required = set(required_gates)
+    if "R3" not in required or not required <= gates:
+        raise ValueError("FC009_INVALID_REQUIRED_GATES")
+    if set(states) != gates or any(value not in ("PASS", "FAIL", "UNKNOWN")
+                                   for value in states.values()):
+        raise ValueError("FC009_INVALID_GATE_STATES")
+    return "FAIL" not in states.values() and all(states[gate] == "PASS" for gate in required)
 
 
 def resolve_qualified_registry(registry, source_token):
@@ -210,11 +231,10 @@ def main():
         if sha not in success_shas:
             print(f"FC009_SKIP_UNQUALIFIED plan={name} sha={sha} reason=R3_NOT_PASS")
             continue
-        if not exact_gate_pass("SAN", sha, dest_token):
-            print(f"FC009_SKIP_UNQUALIFIED plan={name} sha={sha} reason=SAN_NOT_PASS")
-            continue
-        if not exact_gate_pass("PERF", sha, dest_token):
-            print(f"FC009_SKIP_UNQUALIFIED plan={name} sha={sha} reason=PERF_NOT_PASS")
+        states = {"R3": "PASS", **{gate: exact_gate_state(gate, sha, dest_token)
+                                    for gate in ("SAN", "PERF")}}
+        if not qualification_ready(states):
+            print(f"FC009_SKIP_UNQUALIFIED plan={name} sha={sha} gates={states}")
             continue
         if sha in success_shas:
             plan_baselines.append((name, sha, designation["lines"]))
