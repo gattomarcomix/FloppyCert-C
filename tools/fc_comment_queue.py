@@ -50,30 +50,30 @@ def now():
 
 
 def load_registry(token):
-    try:
-        item = api("GET", f"/repos/{REPO}/contents/{REGISTRY_PATH}", token)
-        if item and "content" in item:
-            import base64
-            return json.loads(base64.b64decode(item["content"]))
-    except Exception:
-        pass
-    return {"acquired": {}, "archived": {}, "consumed_ids": []}
+    import base64
+    item = api("GET", f"/repos/{REPO}/contents/{REGISTRY_PATH}?ref=main", token)
+    sha = item.get("sha")
+    if not isinstance(sha, str) or len(sha) != 40:
+        raise RuntimeError("FC012 missing registry identity")
+    data = json.loads(base64.b64decode(item["content"]))
+    if not isinstance(data, dict) or not isinstance(data.get("archived"), dict) or not isinstance(data.get("consumed_ids"), list):
+        raise RuntimeError("FC012 invalid registry schema")
+    return data, sha
 
 
-def save_registry(token, data):
+def save_registry(token, data, expected_sha):
+    import base64
     body = {
         "message": "chore: FC012 comment queue receipts",
-        "content": __import__("base64").b64encode(
-            (json.dumps(data, indent=2) + "\n").encode("utf-8")
-        ).decode("ascii"),
+        "branch": "main",
+        "sha": expected_sha,
+        "content": base64.b64encode((json.dumps(data, indent=2) + "\n").encode("utf-8")).decode("ascii"),
     }
-    try:
-        existing = api("GET", f"/repos/{REPO}/contents/{REGISTRY_PATH}", token)
-        if existing and "sha" in existing:
-            body["sha"] = existing["sha"]
-    except Exception:
-        pass
-    api("PUT", f"/repos/{REPO}/contents/{REGISTRY_PATH}", token, body)
+    result = api("PUT", f"/repos/{REPO}/contents/{REGISTRY_PATH}", token, body)
+    observed, sha = load_registry(token)
+    if observed != data or sha != result.get("content", {}).get("sha"):
+        raise RuntimeError("FC012 registry readback mismatch")
+    return sha
 
 
 def list_comments(token):
@@ -136,7 +136,7 @@ def receipt_for(kind, body, comment):
 
 
 def process(token):
-    reg = load_registry(token)
+    reg, registry_sha = load_registry(token)
     archived = reg.setdefault("archived", {})
     consumed = set(reg.setdefault("consumed_ids", []))
     comments = list_comments(token)
@@ -172,7 +172,7 @@ def process(token):
         if len(pending_delete) >= 40:
             reg["consumed_ids"] = sorted(consumed)
             reg["updated_at"] = now()
-            save_registry(token, reg)
+            registry_sha = save_registry(token, reg, registry_sha)
             for did, dkind in pending_delete:
                 if delete_comment(token, did):
                     purged += 1
@@ -186,7 +186,7 @@ def process(token):
     if pending_delete:
         reg["consumed_ids"] = sorted(consumed)
         reg["updated_at"] = now()
-        save_registry(token, reg)
+        registry_sha = save_registry(token, reg, registry_sha)
         for did, dkind in pending_delete:
             if delete_comment(token, did):
                 purged += 1
@@ -198,7 +198,7 @@ def process(token):
 
     reg["consumed_ids"] = sorted(consumed)
     reg["updated_at"] = now()
-    save_registry(token, reg)
+    registry_sha = save_registry(token, reg, registry_sha)
     print(f"FC012_PURGED={purged}")
     print(f"FC012_KEPT={kept}")
     return purged
