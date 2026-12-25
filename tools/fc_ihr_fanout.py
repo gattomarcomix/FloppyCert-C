@@ -21,6 +21,7 @@ import urllib.request
 
 REPO = os.getenv("GITHUB_REPOSITORY", "gattomarcomix/FloppyCert-C")
 CONSUMED_PATH = "outbox/consumed.json"
+PURGE_PATH = "outbox/purge_pending.json"
 
 
 def api(method, url, token, body=None):
@@ -147,11 +148,46 @@ def save_consumed(token, ids):
     )
 
 
+def resume_purge(token, consumed):
+    try:
+        pending = get_json(token, PURGE_PATH)
+    except RuntimeError as exc:
+        if "HTTP 404" in str(exc):
+            return
+        raise
+    if not isinstance(pending, dict):
+        raise RuntimeError("IHR_INVALID_PURGE_JOURNAL")
+    eid = pending.get("id")
+    paths = pending.get("paths")
+    if (not isinstance(eid, str) or not eid or not isinstance(paths, list)
+            or not paths or any(not isinstance(p, str) or
+                not p.startswith("outbox/") or not p.endswith(".json") or
+                len(p.split("/")) < 3 or
+                any(part in ("", ".", "..") for part in p.split("/"))
+                for p in paths)):
+        raise RuntimeError("IHR_INVALID_PURGE_JOURNAL")
+    consumed.add(eid)
+    save_consumed(token, consumed)
+    for path in paths:
+        delete_file(token, path)
+    delete_file(token, PURGE_PATH)
+
+
+def journal_purge(token, eid, paths, consumed):
+    if file_exists(token, PURGE_PATH):
+        raise RuntimeError("IHR_PURGE_ALREADY_PENDING")
+    put_file(token, PURGE_PATH,
+             json.dumps({"id": eid, "paths": sorted(set(paths))}) + "\n",
+             "IHR: persist pending purge")
+    resume_purge(token, consumed)
+
+
 def fanout(token):
     """Distribute, track acknowledgements, and purge fully consumed events."""
     copies = 0
     purged = 0
     consumed = load_consumed(token)
+    resume_purge(token, consumed)
 
     head = api("GET", f"/repos/{REPO}/git/ref/heads/main", token)["object"]["sha"]
     root_sha = api("GET", f"/repos/{REPO}/git/commits/{head}", token)["tree"]["sha"]
@@ -249,14 +285,13 @@ def fanout(token):
             else:
                 acked_recipients.add(ack_info["path"])
         if recipients.issubset(acked_recipients):
-            delete_file(token, info["path"])
-            for target in recipients:
-                delete_file(token, f"outbox/inbox/{target}/{info['name']}")
+            paths = [info["path"]]
+            paths.extend(f"outbox/inbox/{target}/{info['name']}" for target in recipients)
             for ack_info in acks.get(eid, []):
-                delete_file(token, ack_info["path"])
-                for t in ack_info["targets"]:
-                    delete_file(token, f"outbox/inbox/{t}/{ack_info['name']}")
-            consumed.add(eid)
+                paths.append(ack_info["path"])
+                paths.extend(f"outbox/inbox/{target}/{ack_info['name']}"
+                             for target in ack_info["targets"])
+            journal_purge(token, eid, paths, consumed)
             purged += 1
             print(f"IHR_PURGED {eid}")
 
