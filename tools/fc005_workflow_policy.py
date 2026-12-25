@@ -70,6 +70,7 @@ def check():
         if name in FC008_ONLY:
             required_guard = (
                 "  issue_comment:\\n    types: [created]\\n" in source
+                and "!github.event.issue.pull_request" in source
                 and "github.event.issue.number == 1" in source
                 and "github.event.comment.body == '/fc008 poll'" in source
                 and "github.event.comment.user.id == 94183109" in source
