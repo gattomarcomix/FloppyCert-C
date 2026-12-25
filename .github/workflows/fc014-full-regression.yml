@@ -236,7 +236,7 @@ jobs:
                                requester=req["requester"],branch=req["branch"],gate="FULL",state="FAIL",
                                evidence=evidence)
                   target=root/(req["request_id"]+".json")
-                  payload=json.dumps(receipt,sort_keys=True,indent=2)+"\\n"
+                  payload=json.dumps(receipt,sort_keys=True,indent=2)+"\n"
                   if target.exists() and target.read_text()!=payload: raise ValueError("conflicting immutable FC014 receipt")
                   target.write_text(payload); receipt_state="FAIL"
           else:
@@ -245,10 +245,10 @@ jobs:
                            requester=req["requester"],branch=req["branch"],gate="FULL",state="FAIL",
                            evidence=evidence)
               target=root/(req["request_id"]+".json")
-              payload=json.dumps(receipt,sort_keys=True,indent=2)+"\\n"
+              payload=json.dumps(receipt,sort_keys=True,indent=2)+"\n"
               if target.exists() and target.read_text()!=payload: raise ValueError("conflicting immutable FC014 receipt")
               target.write_text(payload); receipt_state="FAIL"
-          Path("receipt-state.txt").write_text(receipt_state+"\\n")
+          Path("receipt-state.txt").write_text(receipt_state+"\n")
           PY
           git config user.email "fc014@floppycert"
           git config user.name "FC014"
