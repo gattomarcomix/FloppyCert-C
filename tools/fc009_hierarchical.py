@@ -399,8 +399,27 @@ def load_node_mode(destination):
     return profiles[destination]["mode"]
 
 
+def independent_main():
+    from fc009_snapshot import load_local_snapshot, load_registry_for_mode
+    root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    commit = os.environ.get("FC009_TRUSTED_AUTHORITY_COMMIT", "")
+    blob = os.environ.get("FC009_TRUSTED_AUTHORITY_BLOB", "")
+    minimum = int(os.environ["FC009_MINIMUM_GENERATION"])
+    result = load_registry_for_mode("independent", None,
+        lambda: load_local_snapshot(root, commit, blob, minimum))
+    print(json.dumps({"mode": "independent", "historical_only": True,
+                      "binding_orders_allowed": False, "registry": result["registry"]}))
+    print("FC009_STATUS=LOCAL_EVIDENCE_ONLY")
+
+
 def main():
     mode = load_node_mode(DEST)
+    operation = os.environ.get("FC009_OPERATION_MODE", "coordinated")
+    if operation == "independent":
+        independent_main()
+        return
+    if operation != "coordinated":
+        raise RuntimeError("FC009_INVALID_OPERATION_MODE")
     if mode == "incremental":
         incremental_main()
     else:
