@@ -83,8 +83,14 @@ class EngineTests(unittest.TestCase):
         import shlex
         node = os.environ["GITHUB_REPOSITORY"]
         source = (ROOT / ".github/workflows/fc011-devtest.yml").read_text(encoding="utf-8")
-        shell = re.findall(r'case "\$TEST" in (.*?)\) ;; \*\) exit 2 ;; esac', source)
-        python = re.findall(r'allowed = (\{[^}]*\})', source)
+        if "bash tools/fc011_devtest_admission.sh" in source:
+            admission = (ROOT / "tools/fc011_devtest_admission.sh").read_text()
+            section = admission.split("\n" + node + ")\n", 1)[1]
+            section = re.split(r"\n(?:gattomarcomix/FloppyCert(?:-[ABC])?\)|\*\))", section)[0]
+        else:
+            section = source
+        shell = re.findall(r'case "\$TEST" in (.*?)\) ;; \*\) exit 2 ;; esac', section)
+        python = re.findall(r'allowed = (\{[^}]*\})', section)
         self.assertEqual(len(shell) + len(python), 1)
         if shell:
             admitted = {shlex.split(part)[0] if part != '""' else ""
