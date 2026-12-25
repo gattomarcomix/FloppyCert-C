@@ -18,8 +18,21 @@ def load_profile(repository):
         raise ValueError("FC005_UNKNOWN_PROFILE_SCHEMA")
     return data["profiles"][repository[len(prefix):]]
 
+def check_scheduler_dispatch(source, repository):
+    """Require one explicit local dispatch in each wake workflow."""
+    commands = re.findall(r"(?m)^\s*run:[ \t]*(gh workflow run[^\n]*)$", source)
+    targets = ['"$GITHUB_REPOSITORY"']
+    if repository:
+        targets.append(repository)
+    allowed = {"gh workflow run floppycert-federated-poller.yml --repo " + target + " --ref main"
+               for target in targets}
+    if len(commands) != 1 or commands[0].strip() not in allowed:
+        raise ValueError("FC005_SCHEDULER_DISPATCH_DRIFT")
+
+
 def check(repository=None, root=None, profile=None):
-    profile = load_profile(repository or os.environ.get("GITHUB_REPOSITORY")) if profile is None else profile
+    repository = repository or os.environ.get("GITHUB_REPOSITORY")
+    profile = load_profile(repository) if profile is None else profile
     root = ROOT if root is None else root
     SCHEDULED = set(profile["scheduled"])
     FC008_ONLY = set(profile["fc008_only"])
@@ -37,6 +50,8 @@ def check(repository=None, root=None, profile=None):
         raise ValueError("FC005_WORKFLOW_INVENTORY_DRIFT")
     for name, path in sorted(files.items()):
         source = path.read_text(encoding="utf-8")
+        if name.startswith("floppycert-poller-sched-"):
+            check_scheduler_dispatch(source, repository)
         if not re.search(r"(?m)^on:\s*$", source):
             raise ValueError("FC005_MISSING_TRIGGER:" + name)
         # Inspect only the top-level on block; unknown events must not disappear.
