@@ -4,6 +4,10 @@ on:
     branches: [main]
     paths:
       - '.github/workflows/floppycert-federated-poller.yml'
+      - 'tools/test_fc011_*.py'
+      - 'tools/fc011_remote_exec.py'
+      - 'tools/fc_cert_admission.py'
+      - 'config/fc011_selectors.json'
   issue_comment:
     types: [created]
   schedule:
