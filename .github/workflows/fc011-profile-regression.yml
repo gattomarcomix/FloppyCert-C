@@ -1,0 +1,27 @@
+name: FC011 federated profile regression
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'tools/fc011_profiles.py'
+      - 'tools/test_fc011_profiles.py'
+      - 'config/fc011_node_profiles.json'
+      - 'config/fc011_selectors.json'
+      - '.github/workflows/fc011-profile-regression.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: BG001 and regression
+        run: |
+          test "$GITHUB_REF" = refs/heads/main
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          python3 tools/test_fc011_profiles.py -v
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
