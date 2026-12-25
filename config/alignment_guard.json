@@ -44,6 +44,7 @@
     "tools/fc_cert_admission.py",
     "tools/fc_comment_queue.py",
     "tools/fc_ihr.py",
+    "tools/fc_ihr_fanout.py",
     "tools/fc_registry.py",
     "tools/fc_retention.py",
     "tools/federated_poller.py",
@@ -225,12 +226,6 @@
       "FloppyCert-A": "9bee8416677c50c6b8dcc5d5278155f0d77545e3",
       "FloppyCert-B": "9bee8416677c50c6b8dcc5d5278155f0d77545e3",
       "FloppyCert-C": "9bee8416677c50c6b8dcc5d5278155f0d77545e3"
-    },
-    "tools/fc_ihr_fanout.py": {
-      "FloppyCert": "02f759044d49a299e0e535f2feafe52a3f978add",
-      "FloppyCert-A": "c23f254c36f7a0aafc9645f77b107a6d2e57463e",
-      "FloppyCert-B": "8a886ded09b76c7b2359110dd4300957b02bb2ac",
-      "FloppyCert-C": "c334024eaaf2b3331cd078d36535ef026196335f"
     }
   },
   "variant_status": "REVIEW_REQUIRED"
