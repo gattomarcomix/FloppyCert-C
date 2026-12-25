@@ -609,7 +609,7 @@
       "sha": "b60a647230b187e39efa256ade5939196c5b1a3c",
       "service": "DEV_TEST",
       "test": "2192_ffi_callback_int_native",
-      "state": "PENDING",
+      "state": "FAIL",
       "execution": {
         "executor": [
           "LINEAR",
@@ -643,8 +643,22 @@
         "invariant": "Different lexical scopes may reuse tags; incompatible redeclaration in the same scope must remain an error. Do not modify .expect."
       },
       "note": "Exact candidate after restoring ParseReusable* declarations and prototype reuse. Coordinate PLAN001.C, but dispatch this exact SHA without indefinite wait; run all four axes.",
-      "classification": "DISPATCH_ACCEPTED",
-      "dispatched_at": "2026-12-25T07:50:52Z"
+      "classification": "RECEIPT_VERIFIED",
+      "dispatched_at": "2026-12-25T07:50:52Z",
+      "worker_workflow_sha": "530ef35b75491cda9a8e0a883f5747617fc36f2f",
+      "run_id": 51750446455,
+      "evidence": [
+        {
+          "gate": "DEV_TEST",
+          "run_id": 51750446455,
+          "url": "https://github.com/gattomarcomix/FloppyCert-C/actions/runs/51750446455",
+          "attempt": 1,
+          "status": "completed",
+          "conclusion": "failure",
+          "revision": "c6e75c15a69572e7f5cc32dc9795faa3ccf75a67",
+          "worker_workflow_sha": "530ef35b75491cda9a8e0a883f5747617fc36f2f"
+        }
+      ]
     },
     {
       "id": "PLAN-002-C-D024-FOUR-UNIT-RESTORE",
