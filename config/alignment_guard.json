@@ -27,6 +27,7 @@
     "docs/FC014_STATUS.md",
     "docs/FEDERATED_CERTIFICATION_PROTOCOL.md",
     "tools/fc002_registry.py",
+    "tools/fc003_artifact_inspector.py",
     "tools/fc003_log_triage.py",
     "tools/fc003_triage.py",
     "tools/fc010_failure_reporting.py",
@@ -52,6 +53,7 @@
     "tools/floppycert_package.py",
     "tools/floppycert_package_v2.py",
     "tools/test_fc002_registry.py",
+    "tools/test_fc003_artifact_inspector.py",
     "tools/test_fc003_log_triage.py",
     "tools/test_fc003_triage.py",
     "tools/test_fc005_workflow_policy.py",
@@ -212,12 +214,6 @@
       "FloppyCert-B": "f3c10e7f55928da821bc505eecfa54538229bf18",
       "FloppyCert-C": "f3c10e7f55928da821bc505eecfa54538229bf18"
     },
-    "tools/fc003_artifact_inspector.py": {
-      "FloppyCert": "097b5f7f4d9fe920fbd570debc8b640014cb495b",
-      "FloppyCert-A": "975c181c7015f3c8fae9e7eb0e39ca1a9376b009",
-      "FloppyCert-B": "23f8ce2cec08a88b01a746ef693b38a8d10eaa60",
-      "FloppyCert-C": "dd572fd9b717f7da359babb357f05af700b3b609"
-    },
     "tools/fc005_workflow_policy.py": {
       "FloppyCert": "d32eed64b52825b5f8baa0d65651a442dcd02eb1",
       "FloppyCert-A": "bf72bfce051cb0d30417c9c584e7afe0aaae690e",
@@ -235,12 +231,6 @@
       "FloppyCert-A": "c23f254c36f7a0aafc9645f77b107a6d2e57463e",
       "FloppyCert-B": "8a886ded09b76c7b2359110dd4300957b02bb2ac",
       "FloppyCert-C": "c334024eaaf2b3331cd078d36535ef026196335f"
-    },
-    "tools/test_fc003_artifact_inspector.py": {
-      "FloppyCert": "06183d42c4b2fdd402fbb53197c3d3c89fbf7c42",
-      "FloppyCert-A": "6c803a7885767910f138fe0dd9fa27bfe06e4cb1",
-      "FloppyCert-B": "590d0f57163acf98794a53a30cfabdb891751d7d",
-      "FloppyCert-C": "f93f2adbd81221b8158bbe27e8cc01da5d8805e8"
     }
   },
   "variant_status": "REVIEW_REQUIRED"
