@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-25T02:59:00Z",
+  "updated_at": "2026-12-25T02:05:00Z",
   "requests": [
     {
       "schema": "fc014-full-request/v1",
@@ -55,9 +55,13 @@
       ],
       "inbox_source": "FloppyChat/inbox/LINE-0/20261225T024500Z-FC014-FULL-RETRY.json",
       "supersedes": "FC014-FULL-20261225T023700Z",
-      "state": "RUNNING",
+      "state": "FAIL",
       "run_id": 51703843091,
-      "started_at": "2026-12-25T01:43:46Z"
+      "started_at": "2026-12-25T01:43:46Z",
+      "classification": "FULL_FAIL",
+      "closed_at": "2026-12-25T02:05:00Z",
+      "receipt": "registry/fc014_receipts/FC014-FULL-20261225T024500Z.json",
+      "note": "FULL run completed all 8 cells. All 8 cells fail on 2192 and 2522; Bytecode SAN adds timeout 2358 (ON and OFF) and 2387 (OFF). FC013 did not execute due legacy aggregate short-circuit. Immutable FAIL receipt persisted by LINE-0."
     }
   ]
 }
