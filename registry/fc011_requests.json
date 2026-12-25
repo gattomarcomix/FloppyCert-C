@@ -476,6 +476,24 @@
           "worker_workflow_sha": "13245a2b02fdca570aa259d3dff0423b3ae48968"
         }
       ]
+    },
+    {
+      "id": "PLAN-001-D-021-D024-DIAGNOSTIC",
+      "request_id": "PLAN-001-D-021-D024-DIAGNOSTIC",
+      "requester": "PLAN-001-D",
+      "repository": "gattomarcomix/FloppyC",
+      "branch": "plan/001-d-certification",
+      "sha": "1adc11b663c16186de52e8bf8179e31cbfe5c27f",
+      "service": "DEV_TEST",
+      "test": "D024_DIAGNOSTIC_RUNNER",
+      "state": "PENDING",
+      "execution": {
+        "tests": [
+          "D024_DIAGNOSTIC_RUNNER"
+        ],
+        "timeout_seconds": 60,
+        "expected": "three unittest tests PASS"
+      }
     }
   ]
 }
