@@ -22,7 +22,8 @@
         "public-evidence-artifact.yml",
         "public-evidence-test.yml",
         "public-sanitizer-smoke.yml",
-        "floppyc-perf-gate-experimental.yml"
+        "floppyc-perf-gate-experimental.yml",
+        "fc011-profile-regression.yml"
       ],
       "manual_only": [
         "encrypted-multifile-prototype.yml",
@@ -80,7 +81,8 @@
         "public-evidence-artifact.yml",
         "public-evidence-test.yml",
         "public-sanitizer-smoke.yml",
-        "floppyc-perf-gate-experimental.yml"
+        "floppyc-perf-gate-experimental.yml",
+        "fc011-profile-regression.yml"
       ],
       "manual_only": [
         "encrypted-multifile-prototype.yml",
@@ -143,7 +145,8 @@
         "lim-perf87-guest-worker.yml",
         "ci-b068-parameterized-four-mode-perf.yml",
         "ci-b070-perf-methodology-compliant.yml",
-        "ci-b075-perf-margin-replay.yml"
+        "ci-b075-perf-margin-replay.yml",
+        "fc011-profile-regression.yml"
       ],
       "manual_only": [
         "encrypted-multifile-prototype.yml",
@@ -210,7 +213,8 @@
         "public-evidence-artifact.yml",
         "public-evidence-test.yml",
         "public-sanitizer-smoke.yml",
-        "floppyc-perf-gate-experimental.yml"
+        "floppyc-perf-gate-experimental.yml",
+        "fc011-profile-regression.yml"
       ],
       "manual_only": [
         "encrypted-multifile-prototype.yml",
