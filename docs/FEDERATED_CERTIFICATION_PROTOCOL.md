@@ -1,7 +1,7 @@
-# FloppyCert — Federated Certification Protocol (FCP) v1.19
+# FloppyCert — Federated Certification Protocol (FCP) v1.20
 
 **Status:** Normative operating contract; implementation coverage is explicitly recorded below.  
-**Effective:** 2026-12-24.  
+**Effective:** 2026-12-25.  
 **Authority:** User-approved federated workflow. This document governs certification requests, result handling, corrective ownership and recertification. It does **not** authorize uncontrolled merges, promotion, or bypass of project gates. Only controlled hierarchical alignment (§5A) and LINE 0 central integration under §5B are authorized within their respective scopes.  
 **Canonical location:** `gattomarcomix/FloppyCert/docs/FEDERATED_CERTIFICATION_PROTOCOL.md`. FloppyChat transports notifications and handoffs, but is **not** the authoritative definition of this protocol.
 
@@ -443,3 +443,16 @@ Validator: `tools/fc013_coverage_validator.py`
 - **v1.2 — 2026-12-19:** Formalized LINE 7 as accountable coordinator for cross-branch fix propagation, verified intake, integrator handoffs, new-SHA recertification tracking and escalation; documented authority limits and unimplemented automation.
 - **v1.1 — 2026-12-19:** Established FCP as the sole normative specification. FloppyChat notifications are restricted to version, canonical URL, commit SHA and read instruction; no duplicate specifications or change details in notifications.
 - **v1.0 — 2026-12-19:** Initial federated certification lifecycle, ownership, gate semantics and implementation-status contract.
+
+## 15. Infrastructure Alignment Guard (v1.20)
+
+Normative for FloppyCert, FloppyCert-A, FloppyCert-B and FloppyCert-C infrastructure maintenance only. It does not change product certification or promotion criteria.
+
+- Canonical policy: `config/alignment_guard.json`; read-only auditor: `tools/fc_alignment_guard.py`.
+- After infrastructure changes and before declaring cross-repository alignment complete, audit the explicit main branches and record the four exact HEADs, result and unresolved differences. Apply BG001 to every corrective write.
+- Common paths must exist and have identical Git blob identities across all four repositories. Observed variants must match their recorded per-repository identities; REVIEW_REQUIRED is not approval. New shared paths require classification.
+- Exit 0 means baseline match only; exit 1 means drift; exit 2 means operational or policy error. Neither baseline match nor an audit error is a product gate receipt. Do not report alignment complete on exit 1 or 2.
+- Under §1A the detector owns reconciliation or delegates to a competent subordinate. Preserve intentional group specialization. Do not refresh a baseline merely to hide drift; record the reason, exact changes and review authority before accepting a variant.
+- Audit is read-only and does not dispatch workflows, FC008, DEV_TEST or CERT. PUBLIC_CI_BOUNDARY restrictions remain unchanged.
+- Implementation status: policy and auditor delivered; offline regression fixtures delivered but execution not yet verified. Automatic poller integration is pending. Until verified, use explicit read-only audits; do not claim automatic enforcement.
+
