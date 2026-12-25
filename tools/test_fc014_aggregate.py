@@ -44,9 +44,9 @@ class AggregateTests(unittest.TestCase):
     def test_receipt_contract(self):
         main(self.root, self.out, SHA)
         run = dict(status="completed", conclusion="success", repository="owner/repo",
-                   head_sha="b" * 40, id=123, run_attempt=1)
+                   head_sha="b" * 40, id=123, run_attempt=1, event="issue_comment")
         receipt = dict(schema="fc014-run-evidence/v1", candidate_sha=SHA,
-                       request_id="REQ-1", event="workflow_dispatch",
+                       request_id="REQ-1", event="issue_comment",
                        repository=run["repository"], infrastructure_sha=run["head_sha"],
                        run_id="123", run_attempt="1",
                        report_sha256={s: hashlib.sha256(
