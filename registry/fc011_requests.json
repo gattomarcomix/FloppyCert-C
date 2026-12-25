@@ -568,7 +568,9 @@
         "timeout_seconds": 60,
         "expected": "four unittest tests PASS on exact candidate SHA; no runtime certification implied"
       },
-      "note": "Independent diagnostic harness check for f51b1d53 test added to candidate. No owner-token protected CERT request; does not replace 2192 owner confirmation."
+      "note": "Independent diagnostic harness check for f51b1d53 test added to candidate. No owner-token protected CERT request; does not replace 2192 owner confirmation.",
+      "classification": "DISPATCHED_UNCONFIRMED",
+      "dispatched_at": "2026-12-25T07:45:12Z"
     }
   ]
 }
