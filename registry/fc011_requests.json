@@ -548,7 +548,8 @@
         "expected": "four unittest tests PASS"
       },
       "authorized_manifest": "outbox/PLAN-001-D/20261225T054200Z-TURN-022.json",
-      "classification": "DISPATCH_REQUIRED"
+      "classification": "DISPATCHED_UNCONFIRMED",
+      "dispatched_at": "2026-12-25T07:45:07Z"
     },
     {
       "id": "PLAN-002-C-2192-ATOMIC-D024-DEVTEST",
