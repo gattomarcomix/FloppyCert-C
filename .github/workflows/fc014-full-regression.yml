@@ -7,6 +7,7 @@ on:
       - ".github/workflows/fc014-full-regression.yml"
       - "tools/fc013_coverage_validator.py"
       - "tools/fc014_*.py"
+      - "tools/test_fc014_*.py"
   issue_comment:
     types: [created]
 permissions:
