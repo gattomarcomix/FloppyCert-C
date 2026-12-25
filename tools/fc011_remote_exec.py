@@ -133,6 +133,10 @@ def evidence(r):
             pinned = r.get("worker_workflow_sha")
             if pinned and pinned != worker_workflow_sha:
                 raise RuntimeError("FC011_WORKFLOW_REVISION_MISMATCH")
+            if not pinned:
+                with open(path, "rb") as f:
+                    if base64.b64decode(item["content"]) != f.read():
+                        raise RuntimeError("unverified DEV_TEST revision")
             r["worker_workflow_sha"] = worker_workflow_sha
         result.append(dict(gate=gate, run_id=row["id"], url=row["html_url"],
                            attempt=row["run_attempt"], status=row["status"],
