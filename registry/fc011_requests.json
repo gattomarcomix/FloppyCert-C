@@ -643,7 +643,7 @@
         "invariant": "Different lexical scopes may reuse tags; incompatible redeclaration in the same scope must remain an error. Do not modify .expect."
       },
       "note": "Exact candidate after restoring ParseReusable* declarations and prototype reuse. Coordinate PLAN001.C, but dispatch this exact SHA without indefinite wait; run all four axes.",
-      "classification": "DISPATCHED_UNCONFIRMED",
+      "classification": "DISPATCH_ACCEPTED",
       "dispatched_at": "2026-12-25T07:50:52Z"
     },
     {
