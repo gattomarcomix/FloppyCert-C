@@ -1,0 +1,25 @@
+{
+  "branch": "plan/001-c-abi-ffi",
+  "evidence": {
+    "available_artifacts": [
+      "fc014-san-linear-on",
+      "fc014-functional-linear-on",
+      "fc014-functional-linear-off",
+      "fc014-san-linear-off",
+      "fc014-functional-bytecode-on",
+      "fc014-functional-bytecode-off"
+    ],
+    "cell_result": "failure",
+    "event": "issue_comment",
+    "infrastructure_sha": "9fc463dac0e73d51df4f857264bb58a0c5caaaed",
+    "repository": "gattomarcomix/FloppyCert-C",
+    "run_attempt": 1,
+    "run_id": 51706474353
+  },
+  "gate": "FULL",
+  "request_id": "FC014-FULL-20261225T021200Z",
+  "requester": "LINE-0",
+  "schema": "fc014-gate-receipt/v1",
+  "sha": "be07d110d01e00413674e3a0daa350a3374fb752",
+  "state": "FAIL"
+}
