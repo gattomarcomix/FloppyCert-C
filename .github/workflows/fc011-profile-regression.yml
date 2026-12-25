@@ -13,6 +13,7 @@ on:
       - '.github/workflows/fc011-devtest.yml'
       - 'tools/test_fc011_*.py'
       - 'config/fc011_node_profiles.json'
+      - 'config/fc011_deployment.json'
       - 'config/fc011_selectors.json'
       - '.github/workflows/fc011-profile-regression.yml'
   workflow_dispatch:
