@@ -75,13 +75,27 @@ class PersistenceTests(unittest.TestCase):
                 write(4, None)
             self.assertEqual(path.read_bytes(), original)
             lock = path.with_name(path.name + ".lock")
-            lock.touch()
-            with self.assertRaises(FileExistsError):
-                write(4, digest, trust)
-            self.assertEqual(path.read_bytes(), original)
-            lock.unlink()
+            import fcntl
+            import subprocess
+            import sys
+            child = subprocess.Popen(
+                [sys.executable, "-c",
+                 "import fcntl,sys; f=open(sys.argv[1],'a'); "
+                 "fcntl.flock(f,fcntl.LOCK_EX); print('LOCKED',flush=True); "
+                 "sys.stdin.read()", str(lock)],
+                stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True)
+            try:
+                self.assertEqual(child.stdout.readline().strip(), "LOCKED")
+                with self.assertRaises(BlockingIOError):
+                    write(4, digest, trust)
+                self.assertEqual(path.read_bytes(), original)
+            finally:
+                child.kill()
+                child.communicate(timeout=10)
             self.assertEqual(write(4, digest, trust), "ADVANCE")
-            self.assertFalse(lock.exists())
+            self.assertTrue(lock.exists())
+            with lock.open("a") as handle:
+                fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
 
     def test_equal_generation_conflict(self):
         from fc009_snapshot import reconcile_verified_registry
