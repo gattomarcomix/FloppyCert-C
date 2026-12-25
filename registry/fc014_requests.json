@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-25T15:21:00Z",
+  "updated_at": "2026-12-25T16:40:00Z",
   "requests": [
     {
       "schema": "fc014-full-request/v1",
@@ -25,8 +25,11 @@
       "inbox_source": "FloppyChat/inbox/LINE-0/20261225T151800Z-FC014-FULL-BO157-CORRECTIVE.json",
       "supersedes": "FC014-FULL-20261225T151500Z",
       "receipt": "registry/fc014_receipts/FC014-FULL-20261225T151800Z.json",
-      "state": "PENDING",
-      "note": "BO-157 corrective rerun. Linux _GNU_SOURCE feature-test macro now precedes all headers in winapi/src/wfiles.c; local gcc -std=gnu17 feature-macro probe passes. Require all eight cells and FC013 revalidation."
+      "state": "FAIL",
+      "note": "FC013 FULL FAIL: 2193 and 2195 fail in all four functional/SAN configurations; SAN additionally times out 2358 in BYTECODE OFF/ON and 2387 in BYTECODE OFF. Source candidate f6fcb379. Root-cause ownership delegated under FCP §1A.1.",
+      "classification": "FUNCTIONAL_AND_SAN_FAIL",
+      "run_id": 51805995574,
+      "closed_at": "2026-12-25T16:40:00Z"
     },
     {
       "schema": "fc014-full-request/v1",
