@@ -78,5 +78,30 @@ class Tests(unittest.TestCase):
             inspect(RID, SHA, "", get=mock_get)
 
 
+
+    def test_large_artifact_stream(self):
+        import hashlib
+        raw = payload("ordinary build output\n"*200000 + "src/file.c:12:8: error: late diagnostic\n")
+        self.assertGreater(len(raw), 3000000)
+        class Bounded(io.BytesIO):
+            def read(self, size=-1):
+                if not 0 < size <= 256*1024:
+                    raise AssertionError("unbounded download")
+                return super().read(size)
+        def metadata(url, token):
+            if url.endswith("/artifacts?per_page=100"):
+                return json.dumps({"total_count":1,"artifacts":[
+                    {"name":"floppyc-r3-build-log","id":8,"size_in_bytes":len(raw),
+                     "expired":False,"digest":"sha256:"+hashlib.sha256(raw).hexdigest()}]}).encode()
+            if url.endswith("/zip"):
+                raise AssertionError("legacy byte download")
+            return mock_get(url, token)
+        result = inspect(RID, SHA, "fake", get=metadata,
+                         download=lambda url,token:Bounded(raw))
+        self.assertEqual(result["category"],"COMPILER_ERROR")
+        result = inspect(RID, SHA, "fake", get=metadata,
+                         download=lambda url,token:Bounded(raw[:-1]))
+        self.assertEqual(result["status"],"HOLD_ARTIFACT_CONTENT")
+
 if __name__ == "__main__":
     unittest.main()
