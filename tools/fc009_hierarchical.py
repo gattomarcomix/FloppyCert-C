@@ -92,10 +92,21 @@ def gate_pass(runs, label, sha):
     """Require exact-SHA, completed PASS receipts; missing/active/failing is not PASS."""
     title = f"{label} SHA {sha}"
     matched = [run for run in runs if run.get("display_title") == title]
-    return bool(matched) and all(
-        run.get("status") == "completed" and run.get("conclusion") == "success"
-        for run in matched
-    )
+    return gate_state(matched, label, sha) == "PASS"
+
+
+def gate_state(runs, label, sha):
+    """Classify exact-SHA receipts independently of gate applicability."""
+    if not SHA_RE.fullmatch(sha) or label not in ("R3", "SAN", "PERF"):
+        raise ValueError("FC009_INVALID_GATE_IDENTITY")
+    matched = [run for run in runs if run.get("display_title") == f"{label} SHA {sha}"]
+    if any(run.get("status") == "completed" and run.get("conclusion") == "failure"
+           for run in matched):
+        return "FAIL"
+    if matched and all(run.get("status") == "completed" and run.get("conclusion") == "success"
+                       for run in matched):
+        return "PASS"
+    return "UNKNOWN"
 
 
 def exact_gate_pass(label, sha, token):
