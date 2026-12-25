@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-25T01:58:00Z",
+  "updated_at": "2026-12-25T02:01:00Z",
   "services": [
     "DEV_TEST",
     "CERT"
@@ -136,6 +136,34 @@
           "revision": "1a94abadf0f50e61aea819f88eca05d2b968da60"
         }
       ]
+    },
+    {
+      "id": "PLAN-001-C-114-F0",
+      "request_id": "PLAN-001-C-114-F0",
+      "requester": "PLAN-001-C",
+      "service": "DEV_TEST",
+      "state": "PENDING",
+      "repository": "gattomarcomix/FloppyC",
+      "branch": "plan/001-c-abi-ffi",
+      "sha": "be07d110d01e00413674e3a0daa350a3374fb752",
+      "test": "F0_REACHABLE_RECIPE_CENSUS",
+      "authorized_manifest": "outbox/PLAN-001-C/20261224T230500Z-TURN-114.json",
+      "authorized_request_id": "PLAN-001-C-114-F0",
+      "note": "Exact candidate acquired from PLAN-001-C TURN 114; 199 fixtures, 796 executor/accel runs, zero exclusions required. Independent of previous FORCE-PLAN001C-DEVTEST-001."
+    },
+    {
+      "id": "PLAN-001-B-ABI001-T03-20261224T202400Z",
+      "request_id": "PLAN-001-B-ABI001-T03-20261224T202400Z",
+      "requester": "PLAN-001-B",
+      "service": "DEV_TEST",
+      "state": "PENDING",
+      "repository": "gattomarcomix/FloppyC",
+      "branch": "plan/001-b-jsonb100",
+      "sha": "c1a724610bf5f39e4fed9263d316714f1d921fe2",
+      "test": "ABI001-T03",
+      "authorized_manifest": "outbox/PLAN-001-B/20261224T202400Z-turn-report.json",
+      "authorized_request_id": "PLAN-001-B-ABI001-T03-20261224T202400Z",
+      "note": "Direct owner authorization from Marco and LINE-1. Dispatch exact SHA to Bytecode JSONB first-run diagnostic, OFF and ON, fallback disabled, 60s per axis. Source correction remains PLAN-001-B."
     }
   ]
 }
