@@ -4,7 +4,12 @@ import json
 import unittest
 import zipfile
 
-from fc003_artifact_inspector import inspect
+from fc003_artifact_inspector import inspect as inspect_node
+
+REPO = "gattomarcomix/FloppyCert"
+
+def inspect(*args, **kwargs):
+    return inspect_node(*args, repository=REPO, **kwargs)
 
 SHA = "a" * 40
 RID = 123
@@ -28,7 +33,7 @@ def mock_get(url, token):
                        "display_title": "R3 SHA " + SHA, "head_branch": "main",
                        "path": ".github/workflows/floppyc-private-pilot.yml",
                        "event": "workflow_dispatch",
-                       "repository": {"full_name": "gattomarcomix/FloppyCert-C"}}).encode()
+                       "repository": {"full_name": REPO}}).encode()
 
 
 class Tests(unittest.TestCase):
