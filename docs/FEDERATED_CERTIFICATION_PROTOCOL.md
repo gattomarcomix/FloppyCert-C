@@ -1,4 +1,4 @@
-# FloppyCert — Federated Certification Protocol (FCP) v1.18
+# FloppyCert — Federated Certification Protocol (FCP) v1.19
 
 **Status:** Normative operating contract; implementation coverage is explicitly recorded below.  
 **Effective:** 2026-12-24.  
@@ -317,6 +317,16 @@ Two independent services:
 
 No existing gate is removed, reduced or weakened. DEV_TEST and CERT proceed independently. Deduplication is per request, not per SHA.
 
+### 12.1 Permanent diagnostic service and selector lifecycle (v1.19)
+
+DEV_TEST is a permanent official FC011 diagnostic service, not an experimental certification mode or a competing CERT implementation. Its purpose is to obtain bounded, reproducible evidence for development, regression isolation and corrective work without commissioning an unnecessary complete certification.
+
+A DEV_TEST PASS is evidence only for the declared test and exact source SHA. It never substitutes for R3, full SAN, paired PERF, FC013 FULL coverage or any other applicable promotion requirement. A DEV_TEST FAIL must distinguish product failure from infrastructure failure; neither a missing run nor an infrastructure error proves a product regression.
+
+Each selector must have a declared purpose, responsible owner, reproducible execution contract and explicit scope. The selector catalog distinguishes stable reusable selectors from temporary mission-specific selectors. Temporary selectors are retired when their mission is complete and no active request depends on them, or promoted to the stable catalog when repeated demonstrated utility justifies retention. Retirement preserves historical requests, receipts and evidence. Unsupported selectors fail closed; no silent substitution is permitted.
+
+Selector policy and availability are declarative configuration, not repository-name branches in shared worker code. Exact source SHA, run identity, applicable workflow revision and actual outcome remain mandatory. The supervisor monitors diagnostic utility, infrastructure failures and resource cost; no diagnostic result may weaken certification gates.
+
 Every request ends with a persistent receipt in one of `PENDING`, `RUNNING`, `PASS`, `FAIL`, `INFRA_FAIL`, `CANCELLED`. FC010 covers failures including those before steps start. No private source, credential or reserved artifact may be published.
 
 Canonical: `docs/FC011_PUBLIC_REMOTE_EXECUTION.md`
@@ -369,6 +379,8 @@ The supervisor cannot: bypass BG001; authorize promotions lacking required certi
 Impediments requiring a project-owner decision must be communicated concisely with evidence and possible solutions.
 
 ## 10. Changelog
+- **v1.19 — 2026-12-25:** §12.1 establishes DEV_TEST as a permanent diagnostic service and defines stable/temporary selector lifecycle, evidence boundaries and fail-closed admission. All certification requirements remain unchanged.
+
 - **v1.18 — 2026-12-25:** Federated Supervision (§11). Supervisor authority, productivity, stall management (90 min), R6 rotation (6 replies), resource management, integration velocity, limits. Operational names WESTA/WUESTA removed; principles retained in §1A.\n\n- **v1.15 — 2026-12-24:** Incorporate §1A (§1A) across corrective routing and introduce incremental R33 promotion under §5B with PACK, PICK and FULL, exact-candidate certification and rollback.
 - **v1.14 — 2026-12-24:** Foundational principle (§1A). Whoever detects a problem solves it or delegates downward. Leaf owners solve autonomously. Solutions propagate up for integration and down for reuse. Horizontal communication is collaboration, not ownership transfer. Reporting is mandatory but is not a request for a superior to solve the problem.
 
