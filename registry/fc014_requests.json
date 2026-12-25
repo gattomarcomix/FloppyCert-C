@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-25T02:13:00Z",
+  "updated_at": "2026-12-25T03:50:00Z",
   "requests": [
     {
       "schema": "fc014-full-request/v1",
@@ -86,9 +86,13 @@
       "inbox_source": "FloppyChat/inbox/LINE-0/20261225T021200Z-FC014-FULL-RETRY2.json",
       "supersedes": "FC014-FULL-20261225T024500Z",
       "reason": "Complete FC013 reports and immutable detailed failure evidence after the legacy workflow short-circuited.",
-      "state": "RUNNING",
+      "state": "FAIL",
       "run_id": 51706474353,
-      "started_at": "2026-12-25T02:04:37Z"
+      "started_at": "2026-12-25T02:04:37Z",
+      "classification": "FULL_FAIL_EVIDENCE_INCOMPLETE",
+      "closed_at": "2026-12-25T02:21:24Z",
+      "receipt": "registry/fc014_receipts/FC014-FULL-20261225T021200Z.json",
+      "note": "Run 51706474353 completed. All eight matrix jobs executed, but two SAN Bytecode cells failed evidence validation because signal-terminated cases were rejected as invalid return codes; aggregate therefore lacked two artifacts and FC013 reports. Six artifacts persisted. Collector now accepts signal exits as FAIL, has contract tests, and is propagated to all four repos. Do not rerun this same SHA; corrected pipeline applies to next candidate FULL."
     }
   ]
 }
