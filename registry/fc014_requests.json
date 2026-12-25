@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-25T02:43:00Z",
+  "updated_at": "2026-12-25T02:48:00Z",
   "requests": [
     {
       "schema": "fc014-full-request/v1",
@@ -27,6 +27,30 @@
         "run_id": 51689945451,
         "status": "VOID"
       },
+      "state": "PENDING"
+    },
+    {
+      "schema": "fc014-full-request/v1",
+      "request_id": "FC014-FULL-20261225T024500Z",
+      "requester": "LINE-0",
+      "source_repository": "gattomarcomix/FloppyC",
+      "source_branch": "plan/001-c-abi-ffi",
+      "source_sha": "be07d110d01e00413674e3a0daa350a3374fb752",
+      "gate": "FULL",
+      "validator": "FC013",
+      "manifest_source": "FloppyC/tests/*.c with matching .expect",
+      "required_matrix": [
+        "linear-off-functional",
+        "linear-on-functional",
+        "bytecode-off-functional",
+        "bytecode-on-functional",
+        "linear-off-san",
+        "linear-on-san",
+        "bytecode-off-san",
+        "bytecode-on-san"
+      ],
+      "inbox_source": "FloppyChat/inbox/LINE-0/20261225T024500Z-FC014-FULL-RETRY.json",
+      "supersedes": "FC014-FULL-20261225T023700Z",
       "state": "PENDING"
     }
   ]
