@@ -53,10 +53,11 @@ def manifest_digest(manifest_bytes, candidate_sha, run_id, filename="GATE.json")
                         "aa.json", "perf-report.json", "perf-deltas.csv"):
         raise ValueError("unsupported evidence file")
     target = f"verification/perf/{candidate_sha}/run-{run_id}/{filename}"
-    if not isinstance(manifest_bytes, bytes) or len(manifest_bytes) > 1024*1024:
-        raise ValueError("invalid manifest size")
+    import io
+    source = io.BytesIO(manifest_bytes) if isinstance(manifest_bytes, bytes) else manifest_bytes
     entries = {}
-    for line in manifest_bytes.decode("utf-8").splitlines():
+    for raw_line in source:
+        line = raw_line.decode("utf-8").rstrip("\r\n")
         match = re.fullmatch(r"([0-9a-f]{64})  (.+)", line)
         if not match:
             raise ValueError("malformed manifest")
@@ -96,63 +97,63 @@ def verify_publication_identity(commit, repository, candidate_sha, run_id):
             "gate_path": prefix + "GATE.json", "evidence_state": "PUBLICATION_IDENTITY_ONLY"}
 
 
-def acquire_publication_files(commit, repository, candidate_sha, run_id, fetch_bytes):
-    """Read evidence at the pinned revision using an injected repository reader."""
+def acquire_publication_files(commit, repository, candidate_sha, run_id, reader, directory):
+    from pathlib import Path
+    import shutil
     identity = verify_publication_identity(commit, repository, candidate_sha, run_id)
     revision = identity["publication_sha"]
-    manifest = fetch_bytes(repository, revision, identity["manifest_path"])
-    files = {}
-    prefix = identity["gate_path"].rsplit("/", 1)[0] + "/"
-    for name in ("GATE.json", "metadata.json", "parent.json", "candidate.json",
-                 "aa.json", "perf-report.json", "perf-deltas.csv"):
-        digest = manifest_digest(manifest, candidate_sha, run_id, name)
-        raw = fetch_bytes(repository, revision, prefix + name)
-        if not isinstance(raw, bytes) or hashlib.sha256(raw).hexdigest() != digest:
-            raise ValueError("publication digest mismatch: " + name)
-        files[name] = raw
-    return identity, files
+    directory = Path(directory)
+    directory.mkdir(mode=0o700, exist_ok=False)
+    try:
+        manifest = directory / "CHANGED_FILES_SHA256.txt"
+        with manifest.open("w+b") as sink:
+            reader(repository, revision, identity["manifest_path"], None, sink)
+        files = {}
+        prefix = identity["gate_path"].rsplit("/", 1)[0] + "/"
+        for name in ("GATE.json", "metadata.json", "parent.json", "candidate.json",
+                     "aa.json", "perf-report.json", "perf-deltas.csv"):
+            with manifest.open("rb") as source:
+                digest = manifest_digest(source, candidate_sha, run_id, name)
+            target = directory / name
+            with target.open("w+b") as sink:
+                reader(repository, revision, prefix + name, digest, sink)
+            files[name] = target
+        return identity, files
+    except Exception:
+        shutil.rmtree(directory)
+        raise
 
 
-def github_evidence_reader(api):
-    """Adapt the FC011 authenticated API client to exact-revision byte reads."""
-    import base64
+def github_evidence_reader(api, open_raw):
+    """Pinned metadata followed by streaming raw content."""
     from urllib.parse import quote
-    allowed = {"gattomarcomix/FloppyCert" + suffix for suffix in ("", "-A", "-B", "-C")}
-
-    def read(repository, revision, path):
-        if repository not in allowed or not isinstance(revision, str) or not SHA.fullmatch(revision):
-            raise ValueError("invalid evidence repository or revision")
+    def read(repository, revision, path, digest, sink):
+        allowed = {"gattomarcomix/FloppyCert" + x for x in ("", "-A", "-B", "-C")}
+        if repository not in allowed or not SHA.fullmatch(revision):
+            raise ValueError("invalid repository or revision")
         if not re.fullmatch(r"verification/perf/[0-9a-f]{40}/run-[1-9][0-9]*/[A-Za-z0-9_.-]+", path):
-            raise ValueError("invalid evidence path")
+            raise ValueError("invalid path")
         response = api("GET", f"/repos/{repository}/contents/{quote(path, safe='/')}?ref={revision}")
-        if (not isinstance(response, dict) or response.get("_error") or
-                response.get("type") != "file" or response.get("path") != path):
-            raise ValueError("unavailable exact-revision evidence")
-        size = response.get("size")
-        if type(size) is not int or not 0 <= size <= 16*1024*1024:
-            raise ValueError("unsupported evidence size")
-        expected_blob = response.get("sha")
-        if not isinstance(expected_blob, str) or not SHA.fullmatch(expected_blob):
-            raise ValueError("invalid Git blob identity")
-        if size > 1024*1024:
-            # Contents API omits inline data for large files. Use the immutable blob.
-            response = api("GET", f"/repos/{repository}/git/blobs/{expected_blob}")
-            if (not isinstance(response, dict) or response.get("_error") or
-                    response.get("sha") != expected_blob or response.get("size") != size):
-                raise ValueError("large evidence blob identity mismatch")
-        if response.get("encoding") != "base64":
-            raise ValueError("unsupported evidence encoding")
-        content = response.get("content")
-        if not isinstance(content, str) or len(content) > 24*1024*1024:
-            raise ValueError("missing or oversized evidence content")
-        raw = base64.b64decode(content.replace("\n", ""), validate=True)
-        if len(raw) != size:
-            raise ValueError("incomplete evidence content")
-        blob = hashlib.sha1(b"blob " + str(size).encode() + b"\x00" + raw).hexdigest()
-        if expected_blob != blob:
-            raise ValueError("Git blob identity mismatch")
-        return raw
+        if not isinstance(response, dict) or response.get("_error") or response.get("type") != "file" or response.get("path") != path:
+            raise ValueError("invalid evidence metadata")
+        return stream_verified_blob(open_raw, repository, revision, path,
+                                    response.get("sha"), response.get("size"), digest, sink)
     return read
+
+
+def github_raw_transport(token):
+    from urllib.request import Request, build_opener, HTTPRedirectHandler
+    from urllib.parse import quote
+    class NoRedirect(HTTPRedirectHandler):
+        def redirect_request(self, *args, **kwargs):
+            return None
+    opener = build_opener(NoRedirect())
+    def open_raw(repository, revision, path):
+        url = f"https://api.github.com/repos/{repository}/contents/{quote(path, safe='/')}?ref={revision}"
+        return opener.open(Request(url, headers={"Authorization": "Bearer " + token,
+                           "Accept": "application/vnd.github.raw+json",
+                           "X-GitHub-Api-Version": "2022-11-28"}), timeout=120)
+    return open_raw
 
 
 def stream_verified_blob(open_raw, repository, revision, path, expected_blob,
@@ -168,7 +169,7 @@ def stream_verified_blob(open_raw, repository, revision, path, expected_blob,
         raise ValueError("invalid evidence path")
     if not isinstance(expected_blob, str) or not SHA.fullmatch(expected_blob):
         raise ValueError("invalid blob identity")
-    if not isinstance(expected_digest, str) or not re.fullmatch(r"[0-9a-f]{64}", expected_digest):
+    if expected_digest is not None and (not isinstance(expected_digest, str) or not re.fullmatch(r"[0-9a-f]{64}", expected_digest)):
         raise ValueError("invalid evidence digest")
     if type(expected_size) is not int or expected_size < 0:
         raise ValueError("invalid evidence size")
@@ -194,7 +195,7 @@ def stream_verified_blob(open_raw, repository, revision, path, expected_blob,
                 digest.update(block)
                 if sink.write(block) != len(block):
                     raise IOError("incomplete evidence write")
-        if total != expected_size or git_hash.hexdigest() != expected_blob or digest.hexdigest() != expected_digest:
+        if total != expected_size or git_hash.hexdigest() != expected_blob or (expected_digest is not None and digest.hexdigest() != expected_digest):
             raise ValueError("raw evidence integrity mismatch")
         sink.seek(0)
         return total
