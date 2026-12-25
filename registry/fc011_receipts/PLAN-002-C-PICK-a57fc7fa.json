@@ -1,0 +1,51 @@
+{
+  "schema": "fc011-gate-receipt/v1",
+  "request_id": "PLAN-002-C-PICK-a57fc7fa",
+  "service": "CERT",
+  "sha": "a57fc7fac935e16465afbb143b77eecd84109d6f",
+  "requester": "PLAN-002.C",
+  "branch": "ci/group-c-abi-ffi",
+  "state": "PASS",
+  "gates": [
+    "R3",
+    "SAN",
+    "PERF"
+  ],
+  "evidence": [
+    {
+      "gate": "R3",
+      "run_id": 51706687650,
+      "url": "https://github.com/gattomarcomix/FloppyCert-C/actions/runs/51706687650",
+      "attempt": 1,
+      "status": "completed",
+      "conclusion": "success",
+      "revision": "cef2b33f06c41ea4171676c0532f668a06caf48a",
+      "candidate_sha": "a57fc7fac935e16465afbb143b77eecd84109d6f",
+      "source_identity": "R3_SOURCE_SHA exact"
+    },
+    {
+      "gate": "SAN",
+      "run_id": 51708418974,
+      "url": "https://github.com/gattomarcomix/FloppyCert-C/actions/runs/51708418974",
+      "attempt": 1,
+      "status": "completed",
+      "conclusion": "success",
+      "revision": "33692494b97e4726bf57ea323b7ec92e3f136428",
+      "candidate_sha": "a57fc7fac935e16465afbb143b77eecd84109d6f",
+      "result": "SAN_BUILD_PASS; SAN_SMOKE_PASS_3CASES"
+    },
+    {
+      "gate": "PERF",
+      "run_id": 51708425402,
+      "url": "https://github.com/gattomarcomix/FloppyCert-C/actions/runs/51708425402",
+      "attempt": 1,
+      "status": "completed",
+      "conclusion": "success",
+      "revision": "33692494b97e4726bf57ea323b7ec92e3f136428",
+      "candidate_sha": "a57fc7fac935e16465afbb143b77eecd84109d6f",
+      "result": "PAIRED_PERF_PASS cells=36 regressions=0",
+      "perf_gate": "verification/perf/a57fc7fac935e16465afbb143b77eecd84109d6f/run-51708425402/GATE.json"
+    }
+  ],
+  "note": "Backfilled from three already completed exact-SHA workflow runs. No gate was rerun. R3 exact checkout and SAN exact SHA checks were confirmed in job logs; PERF GATE.json records overall_status PASS, 9 workloads x 4 modes, 36 cells, zero regressions, threshold 5%. Promotion remains governed by the owning plan's integration decision."
+}
