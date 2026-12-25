@@ -1,7 +1,29 @@
 """Selector-specific DEV_TEST contract resolver, independent of node identity."""
-import os
+import math
 
-def resolve_contract(test, r, output):
+def resolve_contract(test, r, output, env_output=None):
+    if test not in {"", "smoke", "build", "1770_vm_cfg_proof_reuse",
+                    "2358_vm_mono_wide_fibonacci", "2387_expr_relational",
+                    "2522_ini_get_bytecopy_source", "2601_vm_recursive_profile",
+                    "abi_ffi_b009_repeat_gate", "fc013_aggregate_cells",
+                    "app110_linear_member_extent", "winapi_smoke",
+                    "F0_REACHABLE_RECIPE_CENSUS", "ABI001-T03",
+                    "2192_ffi_callback_int_native", "D024_DIAGNOSTIC_RUNNER"}:
+        raise SystemExit("unsupported_test_selector")
+    ex = r.get("execution") or {}
+    if test == "winapi_smoke":
+        if (ex.get("executor") != "HOST_NATIVE" or ex.get("timeout_seconds") != 60
+                or ex.get("tests") != [test]):
+            raise SystemExit("invalid_winapi_execution_contract")
+    if test == "D024_DIAGNOSTIC_RUNNER":
+        count = ex.get("expected_unittest_count")
+        if type(count) not in (int, float) or not math.isfinite(count) or count <= 0:
+            raise SystemExit("invalid_D024_expected_count")
+        if env_output is None:
+            raise SystemExit("missing_environment_output")
+        with open(env_output, "a") as out:
+            out.write("EXPECTED_D024_COUNT=%s\n" % count)
+
     mode, accels, san, timeout, test_id, static = "LINEAR", ["1"], False, 60, "", False
     if test in ("2358_vm_mono_wide_fibonacci", "2387_expr_relational"):
         ex = r.get("execution") or {}
