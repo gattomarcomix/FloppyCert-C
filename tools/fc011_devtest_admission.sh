@@ -10,14 +10,17 @@ from fc011_profiles import load_profile
 if os.environ['TEST'] not in load_profile(os.environ['GITHUB_REPOSITORY'])[0]:
     raise SystemExit('unsupported_test_selector')
 PY
+validate_queue_standard() {
+  jq -e --arg id "$RID" --arg sha "$SHA" --arg test "$TEST" '
+    [.requests[] | select(.id == $id)] |
+    length == 1 and (.[0] | .service == "DEV_TEST" and .sha == $sha
+    and (.test // "") == $test and .state == "PENDING" and .dispatched_at != null)
+  ' registry/fc011_requests.json >/dev/null
+}
 case "$GITHUB_REPOSITORY" in
 gattomarcomix/FloppyCert)
 case "$TEST" in ""|smoke|build) ;; *) exit 2 ;; esac
-jq -e --arg id "$RID" --arg sha "$SHA" --arg test "$TEST" '
-  [.requests[] | select(.id == $id)] |
-  length == 1 and (.[0] | .service == "DEV_TEST" and .sha == $sha
-  and (.test // "") == $test and .state == "PENDING" and .dispatched_at != null)
-' registry/fc011_requests.json >/dev/null
+validate_queue_standard
 ;;
 gattomarcomix/FloppyCert-A)
 python3 - <<'PY'
@@ -46,11 +49,7 @@ PY
 ;;
 gattomarcomix/FloppyCert-B)
 case "$TEST" in ""|smoke|build|winapi_smoke) ;; *) exit 2 ;; esac
-jq -e --arg id "$RID" --arg sha "$SHA" --arg test "$TEST" '
-  [.requests[] | select(.id == $id)] |
-  length == 1 and (.[0] | .service == "DEV_TEST" and .sha == $sha
-  and (.test // "") == $test and .state == "PENDING" and .dispatched_at != null)
-' registry/fc011_requests.json >/dev/null
+validate_queue_standard
 if [[ "$TEST" == "winapi_smoke" ]]; then
   python3 - <<'PY'
 import json, os, sys
@@ -66,11 +65,7 @@ fi
 ;;
 gattomarcomix/FloppyCert-C)
 case "$TEST" in ""|smoke|build|F0_REACHABLE_RECIPE_CENSUS|ABI001-T03|2192_ffi_callback_int_native|D024_DIAGNOSTIC_RUNNER) ;; *) exit 2 ;; esac
-jq -e --arg id "$RID" --arg sha "$SHA" --arg test "$TEST" '
-  [.requests[] | select(.id == $id)] |
-  length == 1 and (.[0] | .service == "DEV_TEST" and .sha == $sha
-  and (.test // "") == $test and .state == "PENDING" and .dispatched_at != null)
-' registry/fc011_requests.json >/dev/null
+validate_queue_standard
 if [[ "$TEST" == "D024_DIAGNOSTIC_RUNNER" ]]; then
   python3 - <<'PY'
 import json, os, sys
