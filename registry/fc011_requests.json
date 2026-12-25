@@ -198,7 +198,7 @@
       "request_id": "PLAN-001-C-118-F0",
       "requester": "PLAN-001-C",
       "service": "DEV_TEST",
-      "state": "PENDING",
+      "state": "FAIL",
       "repository": "gattomarcomix/FloppyC",
       "branch": "plan/001-c-abi-ffi",
       "sha": "8e4b29995c878a140f7b3a720c92b5b1abc76f71",
@@ -226,8 +226,22 @@
       ],
       "note": "Owner-approved intake from FloppyChat PLAN-001-C TURN 118; exact candidate source SHA verified. Full census only; no --limit, no exclusions, preserve diagnostic manifest and all 796 executor/accel axes.",
       "created_at": "2026-12-25T03:19:00Z",
-      "classification": "DISPATCH_ACCEPTED",
-      "dispatched_at": "2026-12-25T03:22:03Z"
+      "classification": "RECEIPT_VERIFIED",
+      "dispatched_at": "2026-12-25T03:22:03Z",
+      "worker_workflow_sha": "96de0dc2f969a705eaf122a0d013030779f4a8ce",
+      "run_id": 51716352540,
+      "evidence": [
+        {
+          "gate": "DEV_TEST",
+          "run_id": 51716352540,
+          "url": "https://github.com/gattomarcomix/FloppyCert-C/actions/runs/51716352540",
+          "attempt": 1,
+          "status": "completed",
+          "conclusion": "failure",
+          "revision": "ff3430ddd7e55134dd4308857c50b766aad6a2e4",
+          "worker_workflow_sha": "96de0dc2f969a705eaf122a0d013030779f4a8ce"
+        }
+      ]
     },
     {
       "id": "PLAN-002-C-PICK-a57fc7fa",
