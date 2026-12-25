@@ -10,6 +10,14 @@ SRC = pathlib.Path(__file__).with_name("fc011_remote_exec.py").read_text(encodin
 WORKFLOW = pathlib.Path(__file__).parents[1] / ".github" / "workflows" / "fc011-devtest.yml"
 WORKFLOW_SRC = WORKFLOW.read_text(encoding="utf-8")
 
+def expanded_workflow(source):
+    def expand(match):
+        path = pathlib.Path(__file__).with_name(match.group(1))
+        return "\n".join("          " + line for line in path.read_text().splitlines())
+    return re.sub(r"(?m)^          bash (?:\.\./)?tools/(fc011_devtest_[a-z0-9_]+\.sh)(?: [a-z0-9]+)?$", expand, source)
+
+WORKFLOW_SRC = expanded_workflow(WORKFLOW_SRC)
+
 
 class FC011Test(unittest.TestCase):
     def test_authorized_dev_test_allowed(self):
@@ -109,6 +117,7 @@ class FC011Test(unittest.TestCase):
     @unittest.skipUnless("2601_vm_recursive_profile" in worker.DEV_TEST_SELECTORS, "A selector contract")
     def test_2601_profile_contract_is_separate_from_original_san_tests(self):
         workflow = (pathlib.Path(__file__).parents[1] / ".github" / "workflows" / "fc011-devtest.yml").read_text(encoding="utf-8")
+        workflow = expanded_workflow(workflow)
         self.assertIn("BABYC_PERF106_R18_PROFILE=1", workflow)
         self.assertIn("invalid_2601_profile_execution_contract", workflow)
         self.assertIn("ASan", workflow)
