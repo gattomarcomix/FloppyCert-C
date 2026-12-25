@@ -1802,6 +1802,10 @@
       "conclusion": "failure",
       "created_at": "2026-12-25T08:04:16Z",
       "body": "WORKFLOW_FAIL\ngate: PERF\nbranch: unknown\nsha: aa5317e70dcbe81d47fe5539a424bd1fbf6a6c38\nrun_id: 51749803301\nrun_attempt: 1\nconclusion: failure\nsteps_available: 18\nlogs_available: False\napi_error: none\nsource_failure: WORKFLOW_FAIL\npromotion: BLOCKED\naction_owner: gattomarcomix/FloppyCert-C\nBINDING: certification request ended without a clean success. Investigate before further promotion.\nFCP FC010 "
+    },
+    "8060195197": {
+      "type": "FC008",
+      "created_at": "2026-12-25T07:50:26Z"
     }
   },
   "consumed_ids": [
@@ -2142,6 +2146,7 @@
     "8060140418",
     "8060143471",
     "8060146801",
+    "8060195197",
     "8060251008",
     "8060253299",
     "8060255706",
@@ -2153,5 +2158,5 @@
     "8060446447",
     "8060494289"
   ],
-  "updated_at": "2026-12-25T08:09:30Z"
+  "updated_at": "2026-12-25T08:11:02Z"
 }
