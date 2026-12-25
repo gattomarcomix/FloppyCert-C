@@ -97,8 +97,12 @@ jobs:
           cd ..
           san_flag=()
           if [[ "$SUITE" == san ]]; then san_flag+=(--san); fi
+          set +e
           python3 tools/fc014_run_suite_adapter.py work raw "$SOURCE_SHA" "$CONFIG" "$SUITE"
+          runner_rc=$?
+          set -e
           python3 tools/fc014_cell_evidence.py work raw evidence "$SOURCE_SHA" "$CONFIG" "${san_flag[@]}"
+          if [[ "$runner_rc" -ne 0 ]]; then exit "$runner_rc"; fi
       - name: Summarize failed cases without raw output
         if: failure()
         run: |
@@ -117,10 +121,11 @@ jobs:
                       print("case=%s rc=%d timeout=%d diagnostic=%s" % (num[0] if num else "unknown", row["returncode"], row["timed_out"], diag[0] if diag else "none"))
           PY
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
           name: fc014-${{ matrix.suite }}-${{ matrix.config }}
           path: evidence/
-          if-no-files-found: error
+          if-no-files-found: warn
   aggregate:
     needs: [resolve-request, cell]
     if: always() && needs.resolve-request.result == 'success'
@@ -130,18 +135,20 @@ jobs:
         with:
           persist-credentials: true
           token: ${{ secrets.GITHUB_TOKEN }}
-      - name: Require all eight FC014 cells
+      - name: Record matrix terminal state
         if: always()
-        run: test "${{ needs.cell.result }}" = success
-      - uses: actions/download-artifact@v4
-        if: success()
+        run: echo "FC014_MATRIX_RESULT=${{ needs.cell.result }}"
+      - id: download
+        uses: actions/download-artifact@v4
+        if: always()
         with:
           pattern: fc014-*
           path: artifacts
       - name: Aggregate and run FC013 validation for functional and SAN
-        if: success()
+        if: always() && steps.download.outcome == 'success'
         run: python3 tools/fc014_aggregate.py artifacts reports "${{ needs.resolve-request.outputs.source_sha }}"
       - name: Record run provenance
+        if: always()
         env:
           SOURCE_SHA: ${{ needs.resolve-request.outputs.source_sha }}
           REQUEST_ID: ${{ needs.resolve-request.outputs.request_id }}
@@ -151,11 +158,16 @@ jobs:
           from pathlib import Path
           root = Path("reports")
           reports = {}
+          if not all((root / f"{suite}-report.json").is_file() for suite in ("functional", "san")):
+              print("FC014_REPORTS_INCOMPLETE")
+              raise SystemExit(0)
+          statuses = {}
           for suite in ("functional", "san"):
               path = root / f"{suite}-report.json"
               report = json.loads(path.read_text())
-              if report["overall_status"] != "PASS" or report["candidate_sha"] != os.environ["SOURCE_SHA"]:
+              if report["candidate_sha"] != os.environ["SOURCE_SHA"]:
                   raise ValueError("Invalid report provenance")
+              statuses[suite] = report["overall_status"]
               reports[suite] = hashlib.sha256(path.read_bytes()).hexdigest()
           receipt = dict(schema="fc014-run-evidence/v1",
                          candidate_sha=os.environ["SOURCE_SHA"],
@@ -165,15 +177,16 @@ jobs:
                          run_attempt=os.environ["GITHUB_RUN_ATTEMPT"],
                          request_id=os.environ["REQUEST_ID"],
                          event=os.environ["GITHUB_EVENT_NAME"],
+                         report_status=statuses,
                          report_sha256=reports)
           (root / "run-evidence.json").write_text(json.dumps(receipt, indent=2) + "\n")
           PY
       - uses: actions/upload-artifact@v4
-        if: success()
+        if: always()
         with:
           name: full-reports
           path: reports/
-          if-no-files-found: error
+          if-no-files-found: warn
       - name: Persist immutable FC014 receipt
         if: always()
         env:
@@ -200,25 +213,46 @@ jobs:
                      event=os.environ["EVENT"])
           Path("request.json").write_text(json.dumps(req))
           Path("run.json").write_text(json.dumps(run))
-          if os.environ["CELL_RESULT"] == "success" and Path("reports/run-evidence.json").is_file():
-              import subprocess
-              subprocess.run(["python3","tools/fc014_receipt.py","reports","registry/fc014_receipts",
-                              "request.json","run.json"],check=True)
+          root=Path("registry/fc014_receipts"); root.mkdir(parents=True,exist_ok=True)
+          evidence=dict(run_id=run["id"],run_attempt=run["run_attempt"],
+                        repository=run["repository"],infrastructure_sha=run["head_sha"],
+                        event=run["event"],cell_result=os.environ["CELL_RESULT"])
+          run_evidence=Path("reports/run-evidence.json")
+          report_paths=[Path("reports/functional-report.json"),Path("reports/san-report.json")]
+          if run_evidence.is_file() and all(p.is_file() for p in report_paths):
+              run_record=json.loads(run_evidence.read_text())
+              statuses=run_record.get("report_status",{})
+              evidence["report_status"]=statuses
+              evidence["report_sha256"]=run_record.get("report_sha256",{})
+              evidence["report_errors"]={p.stem:json.loads(p.read_text()).get("errors",[]) for p in report_paths}
+              passed=(os.environ["CELL_RESULT"]=="success" and statuses=={"functional":"PASS","san":"PASS"})
+              if passed:
+                  import subprocess
+                  subprocess.run(["python3","tools/fc014_receipt.py","reports","registry/fc014_receipts",
+                                  "request.json","run.json"],check=True)
+                  receipt_state="PASS"
+              else:
+                  receipt=dict(schema="fc014-gate-receipt/v1",request_id=req["request_id"],sha=req["sha"],
+                               requester=req["requester"],branch=req["branch"],gate="FULL",state="FAIL",
+                               evidence=evidence)
+                  target=root/(req["request_id"]+".json")
+                  payload=json.dumps(receipt,sort_keys=True,indent=2)+"\\n"
+                  if target.exists() and target.read_text()!=payload: raise ValueError("conflicting immutable FC014 receipt")
+                  target.write_text(payload); receipt_state="FAIL"
           else:
-              root=Path("registry/fc014_receipts"); root.mkdir(parents=True,exist_ok=True)
+              evidence["available_artifacts"]=[p.name for p in Path("artifacts").glob("fc014-*")] if Path("artifacts").exists() else []
               receipt=dict(schema="fc014-gate-receipt/v1",request_id=req["request_id"],sha=req["sha"],
                            requester=req["requester"],branch=req["branch"],gate="FULL",state="FAIL",
-                           evidence=dict(run_id=run["id"],run_attempt=run["run_attempt"],
-                                         repository=run["repository"],infrastructure_sha=run["head_sha"],
-                                         event=run["event"],cell_result=os.environ["CELL_RESULT"]))
+                           evidence=evidence)
               target=root/(req["request_id"]+".json")
-              payload=json.dumps(receipt,sort_keys=True,indent=2)+"\n"
+              payload=json.dumps(receipt,sort_keys=True,indent=2)+"\\n"
               if target.exists() and target.read_text()!=payload: raise ValueError("conflicting immutable FC014 receipt")
-              target.write_text(payload)
+              target.write_text(payload); receipt_state="FAIL"
+          Path("receipt-state.txt").write_text(receipt_state+"\\n")
           PY
           git config user.email "fc014@floppycert"
           git config user.name "FC014"
           git add "registry/fc014_receipts/${REQUEST_ID}.json"
           git commit -m "receipt: FC014 ${REQUEST_ID}"
           git push
-          test "${CELL_RESULT}" = success
+          test "$(cat receipt-state.txt)" = PASS
