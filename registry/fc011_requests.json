@@ -421,7 +421,7 @@
       "sha": "7b75c52f9f0d60eda02abb6a1add213601b8c3b4",
       "service": "DEV_TEST",
       "test": "2192_ffi_callback_int_native",
-      "state": "PENDING",
+      "state": "RUNNING",
       "created_at": "2026-12-25T05:30:00Z",
       "retry_of": "PLAN-001-C-119-2192-SCOPE",
       "execution": {
@@ -460,8 +460,22 @@
       ],
       "authorized_manifest": "inbox/LINE-0/20261225T044900Z-PLAN001C-119-2192-SCOPE-DISPATCH.md",
       "note": "Harness-only retry: R1 stopped after first failing axis. No source or fixture changes; collect complete four-axis evidence.",
-      "classification": "DISPATCH_ACCEPTED",
-      "dispatched_at": "2026-12-25T04:27:05Z"
+      "classification": "AWAITING_RESULTS",
+      "dispatched_at": "2026-12-25T04:27:05Z",
+      "worker_workflow_sha": "13245a2b02fdca570aa259d3dff0423b3ae48968",
+      "run_id": 51724434395,
+      "evidence": [
+        {
+          "gate": "DEV_TEST",
+          "run_id": 51724434395,
+          "url": "https://github.com/gattomarcomix/FloppyCert-C/actions/runs/51724434395",
+          "attempt": 1,
+          "status": "in_progress",
+          "conclusion": null,
+          "revision": "4ee906df95eac322855f1c25fa668da137ceda3a",
+          "worker_workflow_sha": "13245a2b02fdca570aa259d3dff0423b3ae48968"
+        }
+      ]
     }
   ]
 }
