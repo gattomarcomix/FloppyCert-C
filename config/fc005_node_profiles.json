@@ -1,0 +1,250 @@
+{
+  "schema_version": 1,
+  "profiles": {
+    "FloppyCert": {
+      "cron": "1-59/5 * * * *",
+      "scheduled": [
+        "floppycert-federated-poller.yml"
+      ],
+      "fc008_only": [
+        "fc014-full-regression.yml"
+      ],
+      "push_allowed": [
+        "b011-functional-exact-sha.yml",
+        "d024-exact-sha-posix-gil.yml",
+        "line4-r101-functional.yml",
+        "fc001-deduplication.yml",
+        "github-evidence-verifier.yml",
+        "package-library-test.yml",
+        "package-v2-test.yml",
+        "public-admission-test.yml",
+        "public-c-smoke.yml",
+        "public-evidence-artifact.yml",
+        "public-evidence-test.yml",
+        "public-sanitizer-smoke.yml",
+        "floppyc-perf-gate-experimental.yml"
+      ],
+      "manual_only": [
+        "encrypted-multifile-prototype.yml",
+        "encrypted-package-prototype.yml",
+        "fc004-targeted-triage.yml",
+        "floppyc-scale-synthetic.yml",
+        "independent-evidence-consumer.yml",
+        "runner-diagnostic.yml",
+        "floppyc-san-gate-experimental.yml",
+        "fc013-coverage-validator.yml",
+        "fc011-devtest.yml"
+      ],
+      "r3": "floppyc-private-pilot.yml",
+      "schedule_dispatch": [
+        "floppycert-poller-sched-00.yml",
+        "floppycert-poller-sched-01.yml",
+        "floppycert-poller-sched-02.yml",
+        "floppycert-poller-sched-03.yml",
+        "floppycert-poller-sched-04.yml",
+        "floppycert-poller-sched-05.yml",
+        "floppycert-poller-sched-06.yml",
+        "floppycert-poller-sched-07.yml",
+        "floppycert-poller-sched-08.yml",
+        "floppycert-poller-sched-09.yml",
+        "floppycert-poller-sched-10.yml",
+        "floppycert-poller-sched-11.yml",
+        "floppycert-poller-sched-b.yml",
+        "floppycert-poller-sched-c.yml",
+        "floppycert-poller-sched-d.yml"
+      ],
+      "surveillance": [
+        "fc010-surveillance.yml"
+      ],
+      "push_only": [],
+      "scheduled_push": false,
+      "scoped_fc008_push": false,
+      "fc008_repository": "gattomarcomix/FloppyCert-C"
+    },
+    "FloppyCert-A": {
+      "cron": "2-59/5 * * * *",
+      "scheduled": [
+        "floppycert-federated-poller.yml"
+      ],
+      "fc008_only": [
+        "fc014-full-regression.yml"
+      ],
+      "push_allowed": [
+        "fc001-deduplication.yml",
+        "a021-static-contract.yml",
+        "github-evidence-verifier.yml",
+        "package-library-test.yml",
+        "package-v2-test.yml",
+        "public-admission-test.yml",
+        "public-c-smoke.yml",
+        "public-evidence-artifact.yml",
+        "public-evidence-test.yml",
+        "public-sanitizer-smoke.yml",
+        "floppyc-perf-gate-experimental.yml"
+      ],
+      "manual_only": [
+        "encrypted-multifile-prototype.yml",
+        "encrypted-package-prototype.yml",
+        "fc004-targeted-triage.yml",
+        "floppyc-scale-synthetic.yml",
+        "independent-evidence-consumer.yml",
+        "runner-diagnostic.yml",
+        "floppyc-san-gate-experimental.yml",
+        "fc013-coverage-validator.yml",
+        "fc011-devtest.yml"
+      ],
+      "r3": "floppyc-private-pilot.yml",
+      "schedule_dispatch": [
+        "floppycert-poller-sched-00.yml",
+        "floppycert-poller-sched-01.yml",
+        "floppycert-poller-sched-02.yml",
+        "floppycert-poller-sched-03.yml",
+        "floppycert-poller-sched-04.yml",
+        "floppycert-poller-sched-05.yml",
+        "floppycert-poller-sched-06.yml",
+        "floppycert-poller-sched-07.yml",
+        "floppycert-poller-sched-08.yml",
+        "floppycert-poller-sched-09.yml",
+        "floppycert-poller-sched-10.yml",
+        "floppycert-poller-sched-11.yml",
+        "floppycert-poller-sched-b.yml",
+        "floppycert-poller-sched-c.yml"
+      ],
+      "surveillance": [],
+      "push_only": [],
+      "scheduled_push": true,
+      "scoped_fc008_push": true,
+      "fc008_repository": "gattomarcomix/FloppyCert-C"
+    },
+    "FloppyCert-B": {
+      "cron": "3-59/5 * * * *",
+      "scheduled": [
+        "floppycert-federated-poller.yml"
+      ],
+      "fc008_only": [
+        "fc014-full-regression.yml"
+      ],
+      "push_allowed": [
+        "fc001-deduplication.yml",
+        "ci-b047-full-gates.yml",
+        "ci-b049-full-gates.yml",
+        "ci-b051-full-gates.yml",
+        "ci-b054-full-gates.yml",
+        "ci-b054-baseline-perf.yml",
+        "github-evidence-verifier.yml",
+        "package-library-test.yml",
+        "package-v2-test.yml",
+        "public-admission-test.yml",
+        "public-c-smoke.yml",
+        "public-evidence-artifact.yml",
+        "public-evidence-test.yml",
+        "public-sanitizer-smoke.yml",
+        "floppyc-perf-gate-experimental.yml",
+        "lim-perf87-guest-worker.yml",
+        "ci-b068-parameterized-four-mode-perf.yml",
+        "ci-b070-perf-methodology-compliant.yml",
+        "ci-b075-perf-margin-replay.yml"
+      ],
+      "manual_only": [
+        "encrypted-multifile-prototype.yml",
+        "encrypted-package-prototype.yml",
+        "fc004-targeted-triage.yml",
+        "floppyc-scale-synthetic.yml",
+        "floppyc-san-gate-experimental.yml",
+        "independent-evidence-consumer.yml",
+        "runner-diagnostic.yml",
+        "fc013-coverage-validator.yml",
+        "fc011-devtest.yml"
+      ],
+      "r3": "floppyc-private-pilot.yml",
+      "schedule_dispatch": [
+        "floppycert-poller-sched-00.yml",
+        "floppycert-poller-sched-01.yml",
+        "floppycert-poller-sched-02.yml",
+        "floppycert-poller-sched-03.yml",
+        "floppycert-poller-sched-04.yml",
+        "floppycert-poller-sched-05.yml",
+        "floppycert-poller-sched-06.yml",
+        "floppycert-poller-sched-07.yml",
+        "floppycert-poller-sched-08.yml",
+        "floppycert-poller-sched-09.yml",
+        "floppycert-poller-sched-10.yml",
+        "floppycert-poller-sched-11.yml",
+        "floppycert-poller-sched-b.yml",
+        "floppycert-poller-sched-c.yml"
+      ],
+      "surveillance": [],
+      "push_only": [
+        "ci-b063-paired-perf.yml",
+        "ci-b064-calibrated-bytecode-perf.yml",
+        "ci-b065-isolated-san-replay.yml",
+        "ci-b066-four-mode-calibrated-perf.yml",
+        "ci-b067-crc-aa-repeat.yml",
+        "ci-b069-identical-binary-label-diagnostic.yml",
+        "ci-b071-isolated-san-replay.yml",
+        "ci-b072-isolated-san-replay.yml",
+        "ci-b073-build-diagnosis.yml",
+        "ci-b074-build-diagnostic.yml"
+      ],
+      "scheduled_push": true,
+      "scoped_fc008_push": true,
+      "fc008_repository": "gattomarcomix/FloppyCert-C"
+    },
+    "FloppyCert-C": {
+      "cron": "4-59/5 * * * *",
+      "scheduled": [
+        "floppycert-federated-poller.yml"
+      ],
+      "fc008_only": [
+        "fc014-full-regression.yml"
+      ],
+      "push_allowed": [
+        "fc001-deduplication.yml",
+        "ci-c032-full-gates.yml",
+        "ci-c033-full-gates.yml",
+        "github-evidence-verifier.yml",
+        "package-library-test.yml",
+        "package-v2-test.yml",
+        "public-admission-test.yml",
+        "public-c-smoke.yml",
+        "public-evidence-artifact.yml",
+        "public-evidence-test.yml",
+        "public-sanitizer-smoke.yml",
+        "floppyc-perf-gate-experimental.yml"
+      ],
+      "manual_only": [
+        "encrypted-multifile-prototype.yml",
+        "encrypted-package-prototype.yml",
+        "fc004-targeted-triage.yml",
+        "floppyc-scale-synthetic.yml",
+        "floppyc-san-gate-experimental.yml",
+        "independent-evidence-consumer.yml",
+        "runner-diagnostic.yml",
+        "fc013-coverage-validator.yml",
+        "fc011-devtest.yml"
+      ],
+      "r3": "floppyc-private-pilot.yml",
+      "schedule_dispatch": [
+        "floppycert-poller-sched-00.yml",
+        "floppycert-poller-sched-01.yml",
+        "floppycert-poller-sched-02.yml",
+        "floppycert-poller-sched-03.yml",
+        "floppycert-poller-sched-04.yml",
+        "floppycert-poller-sched-05.yml",
+        "floppycert-poller-sched-06.yml",
+        "floppycert-poller-sched-07.yml",
+        "floppycert-poller-sched-08.yml",
+        "floppycert-poller-sched-09.yml",
+        "floppycert-poller-sched-10.yml",
+        "floppycert-poller-sched-11.yml",
+        "floppycert-poller-sched-b.yml",
+        "floppycert-poller-sched-c.yml"
+      ],
+      "surveillance": [],
+      "push_only": [],
+      "scheduled_push": true,
+      "scoped_fc008_push": true,
+      "fc008_repository": "gattomarcomix/FloppyCert-C"
+    }
+  }
+}
