@@ -527,7 +527,8 @@
       "state": "PENDING",
       "authorized_manifest": "outbox/PLAN-002-C/20261225T063700Z-BO139-MANIFEST.json",
       "authorized_request_id": "PLAN-002-C-BO139-b0a78fc4",
-      "note": "BO-139 exact Group C candidate; fresh gates only"
+      "note": "BO-139 exact Group C candidate; fresh gates only",
+      "hold_reason": "owner_token_required"
     }
   ]
 }
