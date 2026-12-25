@@ -84,3 +84,52 @@ def reconcile_verified_registry(current, incoming):
             raise ValueError("FC009_RECONCILIATION_CONFLICT")
         return "UNCHANGED"
     return "ADVANCE"
+
+
+def persist_verified_bundle(path, snapshot, raw, trusted_commit, trusted_blob,
+                            minimum_generation, expected_digest):
+    """Atomic local replacement with cooperative exclusive writer lock.
+
+    Existing bundle digest is a CAS precondition. A stale lock fails closed.
+    Trust anchors must be authenticated outside this function.
+    """
+    import os
+    import tempfile
+    from pathlib import Path
+    path = Path(path)
+    incoming = verify_authority_bytes(snapshot, raw, trusted_commit, trusted_blob,
+                                      minimum_generation)
+    lock = path.with_name(path.name + ".lock")
+    fd = os.open(lock, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
+    temporary = None
+    try:
+        os.close(fd)
+        previous = path.read_bytes() if path.exists() else None
+        actual = hashlib.sha256(previous).hexdigest() if previous is not None else None
+        if actual != expected_digest:
+            raise ValueError("FC009_BUNDLE_CAS_CONFLICT")
+        if previous is not None:
+            current = json.loads(previous)
+            old_snapshot = current["snapshot"]
+            old_raw = bytes.fromhex(current["authority_bytes_hex"])
+            old_registry = verify_authority_bytes(
+                old_snapshot, old_raw, old_snapshot["authority_commit"],
+                old_snapshot["authority_blob"], 0)
+            if reconcile_verified_registry(old_registry, incoming) == "UNCHANGED":
+                return "UNCHANGED"
+        bundle = {"schema_version": 1, "snapshot": snapshot,
+                  "authority_bytes_hex": raw.hex()}
+        with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8",
+                                         dir=path.parent, delete=False) as handle:
+            temporary = handle.name
+            json.dump(bundle, handle, sort_keys=True)
+            handle.write("\n")
+            handle.flush()
+            os.fsync(handle.fileno())
+        os.replace(temporary, path)
+        temporary = None
+        return "ADVANCE"
+    finally:
+        if temporary is not None:
+            os.unlink(temporary)
+        lock.unlink()
