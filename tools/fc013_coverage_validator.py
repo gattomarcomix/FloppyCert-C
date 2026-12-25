@@ -61,7 +61,7 @@ def validate(manifest_path: Path, evidence_path: Path, expected_sha: str) -> dic
         for r in results:
             status = str(r.get("status", "")).upper()
             diag = str(r.get("diagnostic", "")).upper()
-            if status in ("FAIL", "TIMEOUT") or any(k in diag for k in ("ASAN", "UBSAN")):
+            if status != "PASS" or any(k in diag for k in ("ASAN", "UBSAN")):
                 errors.append(f"INVALIDATING:{name}:{r.get('id')}:{status}")
         summary = block.get("summary") or {}
         counted = {

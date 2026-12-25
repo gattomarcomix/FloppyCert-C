@@ -1,233 +1,227 @@
 name: FC014 Federated Full Regression
-run-name: 'FC014 ${{ inputs.request_id }} SHA ${{ inputs.source_sha }}'
+run-name: 'FC014 FC008 FULL request'
 on:
-  workflow_dispatch:
-    inputs:
-      source_sha:
-        description: 'Exact FloppyC candidate SHA'
-        required: true
-        type: string
-      request_id:
-        description: 'FC011 request id'
-        required: true
-        type: string
+  issue_comment:
+    types: [created]
 permissions:
   contents: write
 jobs:
-  linear-off:
-    name: J1 LINEAR OFF
+  resolve-request:
+    if: >-
+      github.event.issue.number == 1 &&
+      !github.event.issue.pull_request &&
+      github.event.comment.body == '/fc008 poll' &&
+      github.event.comment.user.id == 94183109 &&
+      github.actor == github.repository_owner
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    outputs:
+      source_sha: ${{ steps.request.outputs.source_sha }}
+      request_id: ${{ steps.request.outputs.request_id }}
+      requester: ${{ steps.request.outputs.requester }}
+      source_branch: ${{ steps.request.outputs.source_branch }}
     steps:
       - uses: actions/checkout@v5
         with:
+          path: cert
+          persist-credentials: false
+      - uses: actions/checkout@v5
+        with:
+          repository: gattomarcomix/FloppyChat
+          ref: main
+          path: chat
+          persist-credentials: false
+      - id: request
+        name: Resolve exact FC014 request from FloppyChat inbox
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json, os, re
+          from pathlib import Path
+          p = Path("chat/inbox/LINE-0/20261225T023700Z-FC014-FULL-COMMISSION.json")
+          r = json.loads(p.read_text())
+          assert r["schema"] == "fc014-full-request/v1"
+          assert r["gate"] == "FULL" and r["validator"] == "FC013"
+          assert r["source_repository"] == "gattomarcomix/FloppyC"
+          assert re.fullmatch(r"[0-9a-f]{40}", r["source_sha"])
+          assert r["request_id"] == "FC014-FULL-20261225T023700Z"
+          assert not Path("cert/registry/fc014_receipts/" + r["request_id"] + ".json").exists()
+          with open(os.environ["GITHUB_OUTPUT"], "a") as out:
+              for k, v in (("source_sha",r["source_sha"]),("request_id",r["request_id"]),
+                           ("requester",r["requester"]),("source_branch",r["source_branch"])):
+                  out.write(f"{k}={v}\n")
+          PY
+  contract:
+    needs: resolve-request
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - run: python3 -m unittest discover -s tools -p test_fc014_aggregate.py -v
+  cell:
+    needs: [contract, resolve-request]
+    strategy:
+      fail-fast: false
+      matrix:
+        config: [linear-off, linear-on, bytecode-off, bytecode-on]
+        suite: [functional, san]
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - run: '[[ "$SOURCE_SHA" =~ ^[0-9a-f]{40}$ ]]'
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v5
+        with:
           repository: gattomarcomix/FloppyC
-          ref: ${{ inputs.source_sha }}
+          ref: ${{ env.SOURCE_SHA }}
           token: ${{ secrets.FLOPPYC_REPO_TOKEN }}
           path: work
           persist-credentials: false
-      - name: Verify SHA
+      - name: Build and run with the pinned configured runner
+        env:
+          SOURCE_SHA: ${{ needs.resolve-request.outputs.source_sha }}
+          CONFIG: ${{ matrix.config }}
+          SUITE: ${{ matrix.suite }}
         run: |
           set -euo pipefail
-          test "$(git -C work rev-parse HEAD)" = "${{ inputs.source_sha }}"
-      - name: Build and run suite
-        id: suite
-        run: |
-          set -euo pipefail
-          cd work
-          # Build
-          if [[ -f Makefile ]]; then
-            make -j$(nproc)
-          elif [[ -f CMakeLists.txt ]]; then
-            mkdir -p build && cd build && cmake .. && make -j$(nproc) && cd ..
+          if [[ "$SUITE" == san ]]; then
+            gcc_opt="-O1 -g -fsanitize=address,undefined -fno-omit-frame-pointer"
+            export ASAN_OPTIONS="detect_leaks=1:halt_on_error=1"
+            export UBSAN_OPTIONS="halt_on_error=1:print_stacktrace=1"
           else
-            echo "NO_BUILD_SYSTEM"
-            exit 1
+            gcc_opt="-O3"
           fi
-          # Find and run suite — fail if none
-          SUITE=""
-          for candidate in tools/run_suite.py tools/run_suite_configured.py verification/run_all.sh run_tests.sh; do
-            if [[ -f "$candidate" ]]; then
-              SUITE="$candidate"
-              break
-            fi
-          done
-          if [[ -z "$SUITE" ]]; then
-            echo "NO_SUITE_FOUND"
-            exit 1
-          fi
-          echo "RUNNING_SUITE=$SUITE config=linear-off"
-          if [[ "$SUITE" == *.py ]]; then
-            python3 "$SUITE" --executor linear --accel off || exit 1
-          else
-            bash "$SUITE" || exit 1
-          fi
-          echo "SUITE_PASS"
-      - name: Record
-        if: success()
-        run: |
-          mkdir -p evidence
-          echo '{"config":"linear-off","status":"SUITE_PASS","sha":"${{ inputs.source_sha }}","request_id":"${{ inputs.request_id }}"}' > evidence/j1.json
-      - uses: actions/upload-artifact@v4
-        if: success()
-        with:
-          name: fc014-j1-${{ inputs.request_id }}
-          path: evidence/j1.json
-
-  linear-on:
-    name: J2 LINEAR ON
-    runs-on: ubuntu-latest
-    timeout-minutes: 60
-    steps:
-      - uses: actions/checkout@v5
-        with:
-          repository: gattomarcomix/FloppyC
-          ref: ${{ inputs.source_sha }}
-          token: ${{ secrets.FLOPPYC_REPO_TOKEN }}
-          path: work
-          persist-credentials: false
-      - name: Verify SHA
-        run: test "$(git -C work rev-parse HEAD)" = "${{ inputs.source_sha }}"
-      - name: Build and run suite
-        run: |
-          set -euo pipefail
           cd work
-          if [[ -f Makefile ]]; then make -j$(nproc); elif [[ -f CMakeLists.txt ]]; then mkdir -p build && cd build && cmake .. && make -j$(nproc) && cd ..; else echo "NO_BUILD_SYSTEM"; exit 1; fi
-          SUITE=""
-          for c in tools/run_suite.py tools/run_suite_configured.py verification/run_all.sh run_tests.sh; do [[ -f "$c" ]] && SUITE="$c" && break; done
-          [[ -z "$SUITE" ]] && echo "NO_SUITE_FOUND" && exit 1
-          echo "RUNNING_SUITE=$SUITE config=linear-on"
-          if [[ "$SUITE" == *.py ]]; then python3 "$SUITE" --executor linear --accel on; else bash "$SUITE"; fi
-      - name: Record
-        if: success()
+          make clean
+          make -j"$(nproc)" GCC_OPT="$gcc_opt"
+          cd ..
+          san_flag=()
+          if [[ "$SUITE" == san ]]; then san_flag+=(--san); fi
+          python3 tools/fc014_run_suite_adapter.py work raw "$SOURCE_SHA" "$CONFIG" "$SUITE"
+          python3 tools/fc014_cell_evidence.py work raw evidence "$SOURCE_SHA" "$CONFIG" "${san_flag[@]}"
+      - name: Summarize failed cases without raw output
+        if: failure()
         run: |
-          mkdir -p evidence
-          echo '{"config":"linear-on","status":"SUITE_PASS","sha":"${{ inputs.source_sha }}","request_id":"${{ inputs.request_id }}"}' > evidence/j2.json
+          python3 - <<'PY'
+          import json, pathlib, re
+          root = pathlib.Path("raw")
+          if (root/"result.json").exists():
+              result = json.loads((root/"result.json").read_text())
+              print("expected=%d observed=%d runner_rc=%d" % (result["expected"], result["observed"], result["runner_rc"]))
+          if (root/"cases.jsonl").exists():
+              for line in (root/"cases.jsonl").open():
+                  row = json.loads(line)
+                  diag = re.search(r"AddressSanitizer|LeakSanitizer|UndefinedBehaviorSanitizer|runtime error:", row.get("stderr") or "")
+                  if not row["matched"] or row["timed_out"] or diag:
+                      num = re.match(r"[0-9]+", row["test"])
+                      print("case=%s rc=%d timeout=%d diagnostic=%s" % (num[0] if num else "unknown", row["returncode"], row["timed_out"], diag[0] if diag else "none"))
+          PY
       - uses: actions/upload-artifact@v4
-        if: success()
         with:
-          name: fc014-j2-${{ inputs.request_id }}
-          path: evidence/j2.json
-
-  bytecode-off:
-    name: J3 BYTECODE OFF
-    runs-on: ubuntu-latest
-    timeout-minutes: 60
-    steps:
-      - uses: actions/checkout@v5
-        with:
-          repository: gattomarcomix/FloppyC
-          ref: ${{ inputs.source_sha }}
-          token: ${{ secrets.FLOPPYC_REPO_TOKEN }}
-          path: work
-          persist-credentials: false
-      - name: Verify SHA
-        run: test "$(git -C work rev-parse HEAD)" = "${{ inputs.source_sha }}"
-      - name: Build and run suite
-        run: |
-          set -euo pipefail
-          cd work
-          if [[ -f Makefile ]]; then make -j$(nproc); elif [[ -f CMakeLists.txt ]]; then mkdir -p build && cd build && cmake .. && make -j$(nproc) && cd ..; else echo "NO_BUILD_SYSTEM"; exit 1; fi
-          SUITE=""
-          for c in tools/run_suite.py tools/run_suite_configured.py verification/run_all.sh run_tests.sh; do [[ -f "$c" ]] && SUITE="$c" && break; done
-          [[ -z "$SUITE" ]] && echo "NO_SUITE_FOUND" && exit 1
-          echo "RUNNING_SUITE=$SUITE config=bytecode-off"
-          if [[ "$SUITE" == *.py ]]; then python3 "$SUITE" --executor bytecode --accel off; else bash "$SUITE"; fi
-      - name: Record
-        if: success()
-        run: |
-          mkdir -p evidence
-          echo '{"config":"bytecode-off","status":"SUITE_PASS","sha":"${{ inputs.source_sha }}","request_id":"${{ inputs.request_id }}"}' > evidence/j3.json
-      - uses: actions/upload-artifact@v4
-        if: success()
-        with:
-          name: fc014-j3-${{ inputs.request_id }}
-          path: evidence/j3.json
-
-  bytecode-on:
-    name: J4 BYTECODE ON
-    runs-on: ubuntu-latest
-    timeout-minutes: 60
-    steps:
-      - uses: actions/checkout@v5
-        with:
-          repository: gattomarcomix/FloppyC
-          ref: ${{ inputs.source_sha }}
-          token: ${{ secrets.FLOPPYC_REPO_TOKEN }}
-          path: work
-          persist-credentials: false
-      - name: Verify SHA
-        run: test "$(git -C work rev-parse HEAD)" = "${{ inputs.source_sha }}"
-      - name: Build and run suite
-        run: |
-          set -euo pipefail
-          cd work
-          if [[ -f Makefile ]]; then make -j$(nproc); elif [[ -f CMakeLists.txt ]]; then mkdir -p build && cd build && cmake .. && make -j$(nproc) && cd ..; else echo "NO_BUILD_SYSTEM"; exit 1; fi
-          SUITE=""
-          for c in tools/run_suite.py tools/run_suite_configured.py verification/run_all.sh run_tests.sh; do [[ -f "$c" ]] && SUITE="$c" && break; done
-          [[ -z "$SUITE" ]] && echo "NO_SUITE_FOUND" && exit 1
-          echo "RUNNING_SUITE=$SUITE config=bytecode-on"
-          if [[ "$SUITE" == *.py ]]; then python3 "$SUITE" --executor bytecode --accel on; else bash "$SUITE"; fi
-      - name: Record
-        if: success()
-        run: |
-          mkdir -p evidence
-          echo '{"config":"bytecode-on","status":"SUITE_PASS","sha":"${{ inputs.source_sha }}","request_id":"${{ inputs.request_id }}"}' > evidence/j4.json
-      - uses: actions/upload-artifact@v4
-        if: success()
-        with:
-          name: fc014-j4-${{ inputs.request_id }}
-          path: evidence/j4.json
-
+          name: fc014-${{ matrix.suite }}-${{ matrix.config }}
+          path: evidence/
+          if-no-files-found: error
   aggregate:
-    name: Aggregate + Receipt
-    needs: [linear-off, linear-on, bytecode-off, bytecode-on]
+    needs: [resolve-request, cell]
+    if: always() && needs.resolve-request.result == 'success'
     runs-on: ubuntu-latest
-    if: always()
     steps:
       - uses: actions/checkout@v5
         with:
           persist-credentials: true
           token: ${{ secrets.GITHUB_TOKEN }}
-      - uses: actions/download-artifact@v4
-        with:
-          path: artifacts
-      - name: Validate
-        run: |
-          set -euo pipefail
-          REQ="${{ inputs.request_id }}"
-          ok=0
-          for j in j1 j2 j3 j4; do
-            f=$(ls artifacts/fc014-$j-$REQ/*.json 2>/dev/null | head -1 || true)
-            if [[ -z "$f" ]]; then echo "MISSING $j"; exit 1; fi
-            st=$(python3 -c "import json; print(json.load(open('$f')).get('status',''))")
-            echo "$j=$st"
-            [[ "$st" == "SUITE_PASS" ]] || exit 1
-            ok=$((ok+1))
-          done
-          [[ $ok -eq 4 ]] || exit 1
-          echo "PASS" > /tmp/fc014_status
-      - name: Receipt
+      - name: Require all eight FC014 cells
         if: always()
+        run: test "${{ needs.cell.result }}" = success
+      - uses: actions/download-artifact@v4
+        if: success()
+        with:
+          pattern: fc014-*
+          path: artifacts
+      - name: Aggregate and run FC013 validation for functional and SAN
+        if: success()
+        run: python3 tools/fc014_aggregate.py artifacts reports "${{ needs.resolve-request.outputs.source_sha }}"
+      - name: Record run provenance
+        env:
+          SOURCE_SHA: ${{ needs.resolve-request.outputs.source_sha }}
+          REQUEST_ID: ${{ needs.resolve-request.outputs.request_id }}
+        run: |
+          python3 - <<'PY'
+          import hashlib, json, os
+          from pathlib import Path
+          root = Path("reports")
+          reports = {}
+          for suite in ("functional", "san"):
+              path = root / f"{suite}-report.json"
+              report = json.loads(path.read_text())
+              if report["overall_status"] != "PASS" or report["candidate_sha"] != os.environ["SOURCE_SHA"]:
+                  raise ValueError("Invalid report provenance")
+              reports[suite] = hashlib.sha256(path.read_bytes()).hexdigest()
+          receipt = dict(schema="fc014-run-evidence/v1",
+                         candidate_sha=os.environ["SOURCE_SHA"],
+                         infrastructure_sha=os.environ["GITHUB_SHA"],
+                         repository=os.environ["GITHUB_REPOSITORY"],
+                         run_id=os.environ["GITHUB_RUN_ID"],
+                         run_attempt=os.environ["GITHUB_RUN_ATTEMPT"],
+                         request_id=os.environ["REQUEST_ID"],
+                         event=os.environ["GITHUB_EVENT_NAME"],
+                         report_sha256=reports)
+          (root / "run-evidence.json").write_text(json.dumps(receipt, indent=2) + "\n")
+          PY
+      - uses: actions/upload-artifact@v4
+        if: success()
+        with:
+          name: full-reports
+          path: reports/
+          if-no-files-found: error
+      - name: Persist immutable FC014 receipt
+        if: always()
+        env:
+          SOURCE_SHA: ${{ needs.resolve-request.outputs.source_sha }}
+          REQUEST_ID: ${{ needs.resolve-request.outputs.request_id }}
+          REQUESTER: ${{ needs.resolve-request.outputs.requester }}
+          SOURCE_BRANCH: ${{ needs.resolve-request.outputs.source_branch }}
+          CELL_RESULT: ${{ needs.cell.result }}
+          RUN_ID: ${{ github.run_id }}
+          RUN_ATTEMPT: ${{ github.run_attempt }}
+          INFRA_SHA: ${{ github.sha }}
+          REPOSITORY: ${{ github.repository }}
+          EVENT: ${{ github.event_name }}
         run: |
           set -euo pipefail
-          REQ="${{ inputs.request_id }}"
-          SHA="${{ inputs.source_sha }}"
-          STATUS=$(cat /tmp/fc014_status 2>/dev/null || echo "FAIL")
-          mkdir -p registry/fc014_receipts
-          cat > "registry/fc014_receipts/${REQ}.json" <<RECEIPT
-          {
-            "request_id": "$REQ",
-            "sha": "$SHA",
-            "status": "$STATUS",
-            "configs": ["linear-off","linear-on","bytecode-off","bytecode-on"],
-            "run_id": "${{ github.run_id }}",
-            "finished_at": "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
-          }
-          RECEIPT
+          python3 - <<'PY'
+          import json, os
+          from pathlib import Path
+          req = dict(request_id=os.environ["REQUEST_ID"], sha=os.environ["SOURCE_SHA"],
+                     requester=os.environ["REQUESTER"], branch=os.environ["SOURCE_BRANCH"])
+          run = dict(id=int(os.environ["RUN_ID"]), run_attempt=int(os.environ["RUN_ATTEMPT"]),
+                     repository=os.environ["REPOSITORY"], head_sha=os.environ["INFRA_SHA"],
+                     status="completed", conclusion="success" if os.environ["CELL_RESULT"] == "success" else "failure",
+                     event=os.environ["EVENT"])
+          Path("request.json").write_text(json.dumps(req))
+          Path("run.json").write_text(json.dumps(run))
+          if os.environ["CELL_RESULT"] == "success" and Path("reports/run-evidence.json").is_file():
+              import subprocess
+              subprocess.run(["python3","tools/fc014_receipt.py","reports","registry/fc014_receipts",
+                              "request.json","run.json"],check=True)
+          else:
+              root=Path("registry/fc014_receipts"); root.mkdir(parents=True,exist_ok=True)
+              receipt=dict(schema="fc014-gate-receipt/v1",request_id=req["request_id"],sha=req["sha"],
+                           requester=req["requester"],branch=req["branch"],gate="FULL",state="FAIL",
+                           evidence=dict(run_id=run["id"],run_attempt=run["run_attempt"],
+                                         repository=run["repository"],infrastructure_sha=run["head_sha"],
+                                         event=run["event"],cell_result=os.environ["CELL_RESULT"]))
+              target=root/(req["request_id"]+".json")
+              payload=json.dumps(receipt,sort_keys=True,indent=2)+"\n"
+              if target.exists() and target.read_text()!=payload: raise ValueError("conflicting immutable FC014 receipt")
+              target.write_text(payload)
+          PY
           git config user.email "fc014@floppycert"
           git config user.name "FC014"
-          git add "registry/fc014_receipts/${REQ}.json"
-          git commit -m "receipt: FC014 $REQ $STATUS"
+          git add "registry/fc014_receipts/${REQUEST_ID}.json"
+          git commit -m "receipt: FC014 ${REQUEST_ID}"
           git push
-          [[ "$STATUS" == "PASS" ]]
+          test "${CELL_RESULT}" = success
