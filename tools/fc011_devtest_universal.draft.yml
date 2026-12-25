@@ -53,7 +53,6 @@ jobs:
           SAN: '0'
         run: |
           bash ../tools/fc011_devtest_a.sh build
-          cp "$RUNNER_TEMP/build.log" "$RUNNER_TEMP/interpreter-build.log"
       - name: Verify exact SHA and build selected configuration
         if: inputs.test == '1770_vm_cfg_proof_reuse' || inputs.test == '2358_vm_mono_wide_fibonacci' || inputs.test == '2387_expr_relational' || inputs.test == '2522_ini_get_bytecopy_source' || inputs.test == '2601_vm_recursive_profile' || inputs.test == 'abi_ffi_b009_repeat_gate' || inputs.test == 'fc013_aggregate_cells' || inputs.test == 'app110_linear_member_extent'
         working-directory: candidate
@@ -248,6 +247,10 @@ jobs:
         if: always() && (inputs.test == '' || inputs.test == 'smoke' || inputs.test == 'build' || inputs.test == '1770_vm_cfg_proof_reuse' || inputs.test == '2358_vm_mono_wide_fibonacci' || inputs.test == '2387_expr_relational' || inputs.test == '2522_ini_get_bytecopy_source' || inputs.test == '2601_vm_recursive_profile' || inputs.test == 'abi_ffi_b009_repeat_gate' || inputs.test == 'fc013_aggregate_cells' || inputs.test == 'app110_linear_member_extent')
         run: |
           mkdir -p "$RUNNER_TEMP/fc011-evidence"
+          if [[ -f "$RUNNER_TEMP/build.log" ]]; then
+            cp "$RUNNER_TEMP/build.log" "$RUNNER_TEMP/interpreter-build.log"
+          fi
+          cp "$RUNNER_TEMP/interpreter-build.log" "$RUNNER_TEMP/fc011-evidence/" 2>/dev/null || true
           cp "$RUNNER_TEMP/build.log" "$RUNNER_TEMP/fc011-evidence/" 2>/dev/null || true
           cp "$RUNNER_TEMP/suite-"*.log "$RUNNER_TEMP/fc011-evidence/" 2>/dev/null || true
           cp "$RUNNER_TEMP/profile-2601/"* "$RUNNER_TEMP/fc011-evidence/" 2>/dev/null || true
