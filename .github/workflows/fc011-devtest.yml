@@ -45,6 +45,10 @@ jobs:
             length == 1 and (.[0] | .service == "DEV_TEST" and .sha == $sha
             and (.test // "") == $test and .state == "PENDING" and .dispatched_at != null)
           ' registry/fc011_requests.json >/dev/null
+          if [ "$TEST" = "D024_DIAGNOSTIC_RUNNER" ]; then
+            expected_count=$(jq -er --arg id "$RID" '.requests[] | select(.id == $id) | .execution.expected_unittest_count | select(type == "number" and . > 0)' registry/fc011_requests.json)
+            echo "EXPECTED_D024_COUNT=$expected_count" >> "$GITHUB_ENV"
+          fi
       - uses: actions/checkout@v5
         with:
           repository: gattomarcomix/FloppyC
@@ -140,7 +144,8 @@ jobs:
         run: |
           set -euo pipefail
           timeout 60 python3 verification/d024_gil_ownership/test_diagnostic_runner.py 2>&1 | tee "$RUNNER_TEMP/d024.log"
-          grep -Eq '^Ran 3 tests? in ' "$RUNNER_TEMP/d024.log"
+          [[ "$EXPECTED_D024_COUNT" =~ ^[1-9][0-9]*$ ]]
+          grep -Eq "^Ran $EXPECTED_D024_COUNT tests? in " "$RUNNER_TEMP/d024.log"
           grep -Fxq OK "$RUNNER_TEMP/d024.log"
       - name: Publish D024 evidence
         if: always() && inputs.test == 'D024_DIAGNOSTIC_RUNNER'
