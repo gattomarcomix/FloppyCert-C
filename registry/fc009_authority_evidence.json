@@ -1,0 +1,9 @@
+{
+  "schema_version": 1,
+  "authority_repository": "gattomarcomix/FloppyCert",
+  "authority_commit": "b7e962bdb6c0c6bcfbdc0e110c4bb0d69a6721bf",
+  "authority_blob": "3962eabd5f9e0b57d93f6484faeafef6c5a23395",
+  "minimum_generation": 3,
+  "encoding": "utf-8",
+  "authority_text": "{\n  \"schema_version\": 1,\n  \"generation\": 3,\n  \"updated_at\": \"2026-12-22T22:42:00Z\",\n  \"plans\": {\n    \"001.A\": {\n      \"branch\": \"plan/001-a-linear\",\n      \"candidate_sha\": \"3df856c5\",\n      \"qualified_sha\": \"3df856c5\",\n      \"r3\": \"PASS\",\n      \"san\": \"UNKNOWN\",\n      \"perf\": \"UNKNOWN\",\n      \"qualification\": \"QUALIFIED\",\n      \"note\": \"Override obsolete f903f6ab; set by LINE 0 certified baseline\"\n    },\n    \"001.B\": {\n      \"branch\": \"plan/001-b-jsonb100\",\n      \"candidate_sha\": null,\n      \"qualified_sha\": null,\n      \"r3\": \"UNKNOWN\",\n      \"san\": \"UNKNOWN\",\n      \"perf\": \"UNKNOWN\",\n      \"qualification\": \"HOLD\"\n    },\n    \"001.C\": {\n      \"branch\": \"plan/001-c\",\n      \"candidate_sha\": null,\n      \"qualified_sha\": null,\n      \"r3\": \"UNKNOWN\",\n      \"san\": \"UNKNOWN\",\n      \"perf\": \"UNKNOWN\",\n      \"qualification\": \"HOLD\"\n    },\n    \"001.D\": {\n      \"branch\": \"plan/001-d\",\n      \"candidate_sha\": null,\n      \"qualified_sha\": null,\n      \"r3\": \"UNKNOWN\",\n      \"san\": \"UNKNOWN\",\n      \"perf\": \"UNKNOWN\",\n      \"qualification\": \"HOLD\"\n    }\n  },\n  \"line_alignment_policy\": {\n    \"1\": {\n      \"mode\": \"INCREMENTAL\",\n      \"acquire_when_qualified\": [\n        \"001.A\",\n        \"001.B\"\n      ],\n      \"core_development_requires\": [\n        \"001.A\"\n      ],\n      \"integration_promotion_requires\": [\n        \"001.A\",\n        \"001.B\"\n      ],\n      \"all_applicable_gates_required\": true,\n      \"directive_commit\": \"22dece60ab003b37c9e1fda0c80396c592770322\"\n    }\n  }\n}\n"
+}
