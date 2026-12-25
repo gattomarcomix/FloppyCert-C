@@ -40,6 +40,7 @@ GATES = {"R3": "floppyc-private-pilot.yml", "SAN": "floppyc-san-gate-experimenta
 DEV = "fc011-devtest.yml"
 SOURCE = "gattomarcomix/FloppyC"
 from pathlib import Path
+from fc011_profiles import load_profile, PROFILE_CONFIG
 
 SELECTOR_CONFIG = "config/fc011_selectors.json"
 
@@ -68,7 +69,19 @@ def load_selectors():
         raise RuntimeError("FC011 invalid DEV source policy")
     return set(values), source_policy
 
-DEV_TEST_SELECTORS, DEV_SOURCE_POLICY = load_selectors()
+def load_effective_selectors():
+    local = load_selectors()
+    repository = os.environ.get("GITHUB_REPOSITORY")
+    if repository is None:
+        if __name__ == "__main__":
+            raise RuntimeError("FC011 missing repository identity")
+        return local  # Offline legacy test imports only.
+    federated = load_profile(repository)
+    if federated != local:
+        raise RuntimeError("FC011 federated/local profile mismatch")
+    return federated
+
+DEV_TEST_SELECTORS, DEV_SOURCE_POLICY = load_effective_selectors()
 
 
 def checked(response):
@@ -92,7 +105,7 @@ def write(path, data, version):
         if head["name"] != "main":
             raise RuntimeError("BG001")
         for file in ("tools/fc011_remote_exec.py", ".github/workflows/fc011-devtest.yml", SELECTOR_CONFIG,
-                     "tools/fc_cert_admission.py"):
+                     "tools/fc_cert_admission.py", "tools/fc011_profiles.py", PROFILE_CONFIG):
             item = checked(api("GET", root + "/contents/" + file + "?ref=" + head["commit"]["sha"], token))
             with open(file, "rb") as f:
                 if base64.b64decode(item["content"]) != f.read():
