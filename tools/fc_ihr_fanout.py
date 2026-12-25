@@ -19,7 +19,12 @@ import sys
 import urllib.error
 import urllib.request
 
-REPO = os.getenv("GITHUB_REPOSITORY", "gattomarcomix/FloppyCert-C")
+REPOSITORIES = {"gattomarcomix/FloppyCert" + suffix for suffix in ("", "-A", "-B", "-C")}
+REPO = os.getenv("GITHUB_REPOSITORY")
+
+def require_repository():
+    if REPO not in REPOSITORIES:
+        raise ValueError("IHR_BLOCKED_REPOSITORY_IDENTITY")
 CONSUMED_PATH = "outbox/consumed.json"
 PURGE_PATH = "outbox/purge_pending.json"
 
@@ -206,6 +211,7 @@ def journal_purge(token, eid, paths, consumed):
 
 
 def fanout(token):
+    require_repository()
     """Distribute, track acknowledgements, and purge fully consumed events."""
     copies = 0
     purged = 0
@@ -216,8 +222,9 @@ def fanout(token):
     root_sha = api("GET", f"/repos/{REPO}/git/commits/{head}", token)["tree"]["sha"]
     root = directory_entries(token, "outbox", root_sha)
 
-    readys = {}
-    acks = {}
+    # Collect events separately so READY and ACK with the same id do not overwrite
+    readys = {}   # id -> info
+    acks = {}     # id -> list of info (multiple recipients may ACK)
 
     for entry in root:
         if entry.get("type") != "dir" or entry["name"] in ("inbox",):
@@ -263,6 +270,7 @@ def fanout(token):
             else:
                 acks.setdefault(eid, []).append(info)
 
+    # Fan-out undelivered copies
     for eid, info in readys.items():
         for target in info["targets"]:
             dest = f"outbox/inbox/{target}/{info['name']}"
@@ -296,18 +304,22 @@ def fanout(token):
                 print(f"IHR_FANOUT_COPIED {info['path']} -> {dest}")
                 copies += 1
 
+    # Purge READY events that have been acknowledged by all recipients
     for eid, info in list(readys.items()):
         recipients = set(info["targets"])
         if not recipients:
             continue
+        # Count distinct recipients that have ACKed this id
         acked_recipients = set()
         for ack_info in acks.get(eid, []):
             recip = ack_info["event"].get("recipient")
             if recip:
                 acked_recipients.add(recip)
             else:
+                # Fallback: treat any ACK of this id as covering one recipient
                 acked_recipients.add(ack_info["path"])
         if recipients.issubset(acked_recipients):
+            # Purge READY original and inbox copies
             paths = [info["path"]]
             paths.extend(f"outbox/inbox/{target}/{info['name']}" for target in recipients)
             for ack_info in acks.get(eid, []):
