@@ -121,7 +121,7 @@ class EngineTests(unittest.TestCase):
         import fc011_remote_exec as engine
         from unittest.mock import patch
         for changed in ("tools/fc011_profiles.py", PROFILE_CONFIG,
-                        "tools/fc011_devtest_admission.sh", "tools/fc011_devtest_contract.py", "tools/fc011_devtest_queue.py",
+                        "tools/fc011_devtest_admission.sh", "tools/fc011_devtest_contract.py", "tools/fc011_devtest_queue.py", "tools/fc011_devtest_standard.sh",
                         "tools/fc011_devtest_a.sh", "tools/fc011_devtest_winapi.sh",
                         "tools/fc011_devtest_2192.sh", "tools/fc011_devtest_c_basic.sh",
                         "tools/fc011_devtest_d024.sh"):
