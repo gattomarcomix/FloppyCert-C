@@ -1,7 +1,7 @@
 import hashlib
 import json
 import unittest
-from fc011_historical_perf import verify_perf_identity, manifest_digest
+from fc011_historical_perf import verify_perf_identity, manifest_digest, verify_publication_identity
 
 class HistoricalPerfTests(unittest.TestCase):
     def setUp(self):
@@ -59,6 +59,39 @@ class HistoricalPerfTests(unittest.TestCase):
             with self.subTest(raw=raw):
                 with self.assertRaises(ValueError):
                     manifest_digest(raw, self.req["sha"], 123)
+
+
+    def publication(self):
+        revision = "d"*40
+        prefix = "verification/perf/" + self.req["sha"] + "/run-123/"
+        return {"sha": revision,
+                "url": "https://api.github.com/repos/" + self.repo + "/commits/" + revision,
+                "files": [{"filename": prefix + name, "status": "added"}
+                          for name in ("GATE.json", "CHANGED_FILES_SHA256.txt")]}
+
+    def test_publication_identity_only(self):
+        result = verify_publication_identity(self.publication(), self.repo, self.req["sha"], 123)
+        self.assertEqual(result["publication_sha"], "d"*40)
+        self.assertEqual(result["evidence_state"], "PUBLICATION_IDENTITY_ONLY")
+
+    def test_publication_rejects_replacement(self):
+        commit = self.publication()
+        commit["files"][0]["status"] = "modified"
+        with self.assertRaises(ValueError):
+            verify_publication_identity(commit, self.repo, self.req["sha"], 123)
+
+    def test_publication_rejects_missing_duplicate_wrong_run(self):
+        for kind in ("missing", "duplicate", "wrong_run", "wrong_repo", "short_sha"):
+            commit = self.publication()
+            run = 123
+            if kind == "missing": commit["files"].pop()
+            if kind == "duplicate": commit["files"].append(commit["files"][0])
+            if kind == "wrong_run": run = 124
+            if kind == "wrong_repo": commit["url"] = commit["url"].replace(self.repo, self.repo + "-B")
+            if kind == "short_sha": commit["sha"] = "dddddddd"
+            with self.subTest(kind=kind):
+                with self.assertRaises(ValueError):
+                    verify_publication_identity(commit, self.repo, self.req["sha"], run)
 
 if __name__ == "__main__":
     unittest.main()
