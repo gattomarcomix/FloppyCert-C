@@ -416,6 +416,21 @@ def fetch_authority_registry(commit, blob, token):
     return raw
 
 
+def poll_authority_reference(token, previous_blob):
+    """Discover registry changes using authenticated API and a pinned main HEAD."""
+    if not SHA_RE.fullmatch(previous_blob):
+        raise ValueError("FC009_INVALID_PREVIOUS_BLOB")
+    ref = api("GET", f"/repos/{HUB}/git/ref/heads/main", token)
+    commit = ref["object"]["sha"]
+    if ref.get("ref") != "refs/heads/main" or ref["object"].get("type") != "commit" or not SHA_RE.fullmatch(commit):
+        raise ValueError("FC009_INVALID_AUTHORITY_HEAD")
+    item = api("GET", f"/repos/{HUB}/contents/registry/qualified_baselines.json?ref={commit}", token)
+    blob = item["sha"]
+    if item.get("type") != "file" or not SHA_RE.fullmatch(blob):
+        raise ValueError("FC009_INVALID_AUTHORITY_PATH")
+    return None if blob == previous_blob else (commit, blob)
+
+
 def synchronize_main():
     from fc009_snapshot import synchronize_local_bundle
     root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -423,8 +438,17 @@ def synchronize_main():
         return (os.environ[prefix + "_COMMIT"], os.environ[prefix + "_BLOB"],
                 int(os.environ[prefix + "_GENERATION"]))
     previous = trust("FC009_PREVIOUS_AUTHORITY")
-    incoming = trust("FC009_INCOMING_AUTHORITY")
     token = os.environ["GITHUB_TOKEN"]
+    if os.environ.get("FC009_SYNC_DISCOVER") == "1":
+        from fc009_snapshot import load_local_snapshot
+        load_local_snapshot(root, *previous)
+        changed = poll_authority_reference(token, previous[1])
+        if changed is None:
+            print("FC009_STATUS=HISTORICAL_REPLICA_UNCHANGED")
+            return
+        incoming = (*changed, previous[2])
+    else:
+        incoming = trust("FC009_INCOMING_AUTHORITY")
     result = synchronize_local_bundle(root,
         lambda commit, blob: fetch_authority_registry(commit, blob, token),
         previous, incoming)
