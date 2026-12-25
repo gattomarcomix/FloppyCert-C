@@ -2,6 +2,9 @@
 import json
 import re
 import unittest
+import os
+import subprocess
+import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -30,3 +33,16 @@ class UniversalWorkflowTests(unittest.TestCase):
             self.assertIn("id: winapi_" + stage, source)
         for evidence in ("winapi-result.json", "d024.log", "2192-scope/", "census.json", "suite-status.txt"):
             self.assertIn(evidence, source)
+
+    def test_failed_build_evidence(self):
+        source = (ROOT / "tools/fc011_devtest_universal.draft.yml").read_text()
+        step = source.split("      - name: Stage build and sanitized evidence\n", 1)[1].split("\n      - ", 1)[0]
+        self.assertIn("if: always()", step)
+        script = step.split("        run: |\n", 1)[1]
+        script = "\n".join(line[10:] for line in script.splitlines())
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "build.log").write_text("compiler failed\n")
+            subprocess.run(["bash", "-e", "-c", script], env=dict(os.environ, RUNNER_TEMP=tmp), check=True)
+            for name in ("build.log", "interpreter-build.log"):
+                self.assertEqual((root / "fc011-evidence" / name).read_text(), "compiler failed\n")
