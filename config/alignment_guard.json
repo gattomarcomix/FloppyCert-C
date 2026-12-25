@@ -23,6 +23,7 @@
     ".github/workflows/public-evidence-test.yml",
     ".github/workflows/runner-diagnostic.yml",
     "config/fc005_node_profiles.json",
+    "config/fc009_gate_policy.json",
     "docs/FC011_PUBLIC_REMOTE_EXECUTION.md",
     "docs/FC013_COVERAGE_ACCELERATION.md",
     "docs/FC014_STATUS.md",
@@ -32,6 +33,7 @@
     "tools/fc003_log_triage.py",
     "tools/fc003_triage.py",
     "tools/fc005_workflow_policy.py",
+    "tools/fc009_hierarchical.py",
     "tools/fc010_failure_reporting.py",
     "tools/fc011_historical_perf.py",
     "tools/fc011_remote_exec.py",
@@ -60,6 +62,8 @@
     "tools/test_fc003_log_triage.py",
     "tools/test_fc003_triage.py",
     "tools/test_fc005_workflow_policy.py",
+    "tools/test_fc009_gate_policy.py",
+    "tools/test_fc009_registry.py",
     "tools/test_fc011_admission.py",
     "tools/test_fc011_historical_perf.py",
     "tools/test_fc011_remote_exec.py",
@@ -217,12 +221,6 @@
       "FloppyCert-A": "77c59819046f5600b1f335c37d0323caedd16ca0",
       "FloppyCert-B": "f3c10e7f55928da821bc505eecfa54538229bf18",
       "FloppyCert-C": "f3c10e7f55928da821bc505eecfa54538229bf18"
-    },
-    "tools/fc009_hierarchical.py": {
-      "FloppyCert": "719c7588249e23ee2713b3f5dccc0407f0ae5836",
-      "FloppyCert-A": "9bee8416677c50c6b8dcc5d5278155f0d77545e3",
-      "FloppyCert-B": "9bee8416677c50c6b8dcc5d5278155f0d77545e3",
-      "FloppyCert-C": "9bee8416677c50c6b8dcc5d5278155f0d77545e3"
     }
   },
   "variant_status": "REVIEW_REQUIRED"
