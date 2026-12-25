@@ -45,6 +45,14 @@ class FC011Test(unittest.TestCase):
         process = SRC.split("def process", 1)[1]
         self.assertLess(process.find("missing_or_invalid_sha"), process.find("dispatch(r)"))
 
+    def test_2192_scope_selector_is_explicitly_authorized(self):
+        self.assertIn('"2192_ffi_callback_int_native"', SRC)
+        self.assertIn('2192_ffi_callback_int_native', WORKFLOW_SRC)
+        self.assertIn('LINEAR BYTECODE', WORKFLOW_SRC)
+        self.assertIn('BABYC_FALLBACK=0', WORKFLOW_SRC)
+        self.assertIn('BABYC_NO_MEMO=0', WORKFLOW_SRC)
+        self.assertIn('2192-result.json', WORKFLOW_SRC)
+
 
 if __name__ == "__main__":
     unittest.main()
