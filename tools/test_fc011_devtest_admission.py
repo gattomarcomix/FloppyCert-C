@@ -43,5 +43,26 @@ class DevAdmissionTests(unittest.TestCase):
                 self.assertNotEqual(self.invoke(BASE+suffix,selector,{})[0],0)
                 self.assertNotEqual(self.invoke(BASE,selector,execution)[0],0)
 
+    def test_all_catalog_selectors(self):
+        data = json.loads((ROOT / "config/fc011_node_profiles.json").read_text())
+        contracts = {}
+        for selector in ("2358_vm_mono_wide_fibonacci","2387_expr_relational","2601_vm_recursive_profile"):
+            contracts[selector] = dict(executor="BYTECODE",accel=["0","1"],sanitizers=["ASan","UBSan"],timeout_seconds=60,tests=[selector])
+        contracts["2601_vm_recursive_profile"]["profile_make_variable"] = "BABYC_PERF106_R18_PROFILE=1 BABYC_PERF106_R23_PROFILE=1"
+        for selector in ("1770_vm_cfg_proof_reuse","2522_ini_get_bytecopy_source"):
+            contracts[selector] = dict(executor="LINEAR",accel=["0","1"],timeout_seconds=60,tests=[selector])
+        for selector in ("abi_ffi_b009_repeat_gate","fc013_aggregate_cells"):
+            contracts[selector] = dict(expected_test_count=3)
+        contracts["app110_linear_member_extent"] = dict(expected_test_count=3,command="python3 -m unittest -v verification/abi_ffi_b005/test_app110_linear_member_extent.py",timeout_seconds=60,tests=["app110_linear_member_extent"])
+        contracts["winapi_smoke"] = dict(executor="HOST_NATIVE",timeout_seconds=60,tests=["winapi_smoke"])
+        contracts["D024_DIAGNOSTIC_RUNNER"] = dict(expected_unittest_count=3)
+        for node, profile in data["profiles"].items():
+            for selector in data["selector_catalog"]:
+                with self.subTest(node=node,selector=selector):
+                    rc,_ = self.invoke(node,selector,contracts.get(selector))
+                    self.assertEqual(rc == 0,selector in profile["dev_test_selectors"])
+                    if selector in contracts and selector in profile["dev_test_selectors"]:
+                        self.assertNotEqual(self.invoke(node,selector,{})[0],0)
+
 if __name__ == "__main__":
     unittest.main()
