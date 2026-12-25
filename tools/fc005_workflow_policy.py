@@ -2,43 +2,37 @@
 """FC005: fail-closed, dependency-free workflow trigger policy check."""
 from pathlib import Path
 import re
+import json
+import os
 import sys
 
 ROOT = Path(__file__).resolve().parents[1] / ".github" / "workflows"
-SCHEDULED = {"floppycert-federated-poller.yml"}
-FC008_ONLY = {"fc014-full-regression.yml"}
-EXPECTED_CRON = "4-59/5 * * * *"
-PUSH_ALLOWED = {
-    "fc001-deduplication.yml",
-    "ci-c032-full-gates.yml",
-    "ci-c033-full-gates.yml",
-    "github-evidence-verifier.yml",
-    "package-library-test.yml",
-    "package-v2-test.yml",
-    "public-admission-test.yml",
-    "public-c-smoke.yml",
-    "public-evidence-artifact.yml",
-    "public-evidence-test.yml",
-    "public-sanitizer-smoke.yml",
-    "floppyc-perf-gate-experimental.yml",
-}
-MANUAL_ONLY = {
-    "encrypted-multifile-prototype.yml",
-    "encrypted-package-prototype.yml",
-    "fc004-targeted-triage.yml",
-    "floppyc-scale-synthetic.yml",
-    "floppyc-san-gate-experimental.yml",
-    "independent-evidence-consumer.yml",
-    "runner-diagnostic.yml",
-}
-R3 = "floppyc-private-pilot.yml"
-SCHEDULE_DISPATCH = {f"floppycert-poller-sched-{i:02d}.yml" for i in range(12)} | {"floppycert-poller-sched-b.yml", "floppycert-poller-sched-c.yml"}
-MANUAL_ONLY |= {"fc013-coverage-validator.yml", "fc011-devtest.yml"}
-EXPECTED = SCHEDULED | FC008_ONLY | PUSH_ALLOWED | MANUAL_ONLY | SCHEDULE_DISPATCH | {R3}
+PROFILE_PATH = ROOT.parents[1] / "config" / "fc005_node_profiles.json"
 
+def load_profile(repository):
+    prefix = "gattomarcomix/"
+    if repository not in {prefix + "FloppyCert" + suffix for suffix in ("", "-A", "-B", "-C")}:
+        raise ValueError("FC005_UNKNOWN_NODE")
+    data = json.loads(PROFILE_PATH.read_text(encoding="utf-8"))
+    if data["schema_version"] != 1:
+        raise ValueError("FC005_UNKNOWN_PROFILE_SCHEMA")
+    return data["profiles"][repository[len(prefix):]]
 
-def check():
-    files = {p.name: p for p in ROOT.glob("*.yml")}
+def check(repository=None, root=None, profile=None):
+    profile = load_profile(repository or os.environ.get("GITHUB_REPOSITORY")) if profile is None else profile
+    root = ROOT if root is None else root
+    SCHEDULED = set(profile["scheduled"])
+    FC008_ONLY = set(profile["fc008_only"])
+    PUSH_ALLOWED = set(profile["push_allowed"])
+    MANUAL_ONLY = set(profile["manual_only"])
+    SCHEDULE_DISPATCH = set(profile["schedule_dispatch"])
+    SURVEILLANCE = set(profile["surveillance"])
+    PUSH_ONLY = set(profile["push_only"])
+    R3 = profile["r3"]
+    EXPECTED_CRON = profile["cron"]
+    EXPECTED = SCHEDULED | FC008_ONLY | PUSH_ALLOWED | MANUAL_ONLY | SCHEDULE_DISPATCH | SURVEILLANCE | PUSH_ONLY | {R3}
+    scoped_push = PUSH_ALLOWED | (SCHEDULED if profile["scheduled_push"] else set()) | (FC008_ONLY if profile["scoped_fc008_push"] else set())
+    files = {p.name: p for p in root.glob("*.yml")}
     if set(files) != EXPECTED:
         raise ValueError("FC005_WORKFLOW_INVENTORY_DRIFT")
     for name, path in sorted(files.items()):
@@ -60,15 +54,17 @@ def check():
                 triggers.add(match.group(1))
             elif not line.startswith("    "):
                 raise ValueError("FC005_UNSUPPORTED_TRIGGER_SYNTAX:" + name)
-        required = ({"issue_comment", "schedule", "workflow_dispatch", "push"} if name in SCHEDULED else
+        required = (({"issue_comment", "schedule", "workflow_dispatch"} | ({"push"} if profile["scheduled_push"] else set())) if name in SCHEDULED else
                     {"issue_comment", "push"} if name in FC008_ONLY else
                     {"push", "workflow_dispatch"} if name in PUSH_ALLOWED else
                     {"workflow_dispatch", "repository_dispatch"} if name == R3 else
+                    {"schedule", "workflow_dispatch", "workflow_run"} if name in SURVEILLANCE else
                     {"schedule", "workflow_dispatch"} if name in SCHEDULE_DISPATCH else
+                    {"push"} if name in PUSH_ONLY else
                     {"workflow_dispatch"})
         if triggers != required:
             raise ValueError("FC005_UNEXPECTED_TRIGGER:" + name)
-        if name in PUSH_ALLOWED | SCHEDULED | FC008_ONLY and not re.search(
+        if name in scoped_push and not re.search(
             r"(?m)^  push:\s*\n    branches: \[main\]\s*\n    paths:\s*$", source
         ):
             raise ValueError("FC005_UNSCOPED_PUSH:" + name)
@@ -82,7 +78,7 @@ def check():
             required_guard = (
                 "  issue_comment:\n    types: [created]\n" in source
                 and "!github.event.issue.pull_request" in source
-                and "github.repository == 'gattomarcomix/FloppyCert-C'" in source
+                and f"github.repository == '{profile['fc008_repository']}'" in source
                 and "github.event.issue.number == 1" in source
                 and "github.event.comment.body == '/fc008 poll'" in source
                 and "github.event.comment.user.id == 94183109" in source
