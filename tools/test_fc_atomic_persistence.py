@@ -123,5 +123,76 @@ class LocalCASTests(unittest.TestCase):
         self.assertEqual(target.read_bytes(), b"untouched")
 
 
+
+class StreamingCASTests(unittest.TestCase):
+    def setUp(self):
+        self.directory = tempfile.TemporaryDirectory()
+        self.addCleanup(self.directory.cleanup)
+        self.path = Path(self.directory.name) / "object"
+
+    def test_large_file_bounded_reads(self):
+        import hashlib
+        from fc_atomic_persistence import exclusive_writer, open_cas_stream
+        block = b"abc" * 16384
+        digest = hashlib.sha256()
+        with self.path.open("wb") as handle:
+            for _ in range(1025):
+                handle.write(block)
+                digest.update(block)
+        with exclusive_writer(self.path):
+            with patch.object(Path, "read_bytes", side_effect=AssertionError("unbounded read")):
+                with open_cas_stream(self.path, digest.hexdigest(), block_size=4096) as handle:
+                    self.assertEqual(handle.tell(), 0)
+                    for _ in range(1025):
+                        self.assertEqual(handle.read(len(block)), block)
+                    self.assertEqual(handle.read(1), b"")
+                self.assertTrue(handle.closed)
+
+    def test_missing_empty_and_conflicts(self):
+        import hashlib
+        from fc_atomic_persistence import exclusive_writer, open_cas_stream
+        with exclusive_writer(self.path):
+            with open_cas_stream(self.path, None) as handle:
+                self.assertIsNone(handle)
+            with self.assertRaisesRegex(ValueError, "LOCAL_CAS_CONFLICT"):
+                with open_cas_stream(self.path, "a"*64):
+                    self.fail("missing file accepted")
+            self.path.write_bytes(b"")
+            with open_cas_stream(self.path, hashlib.sha256(b"").hexdigest()) as handle:
+                self.assertEqual(handle.read(1), b"")
+            for digest in (None, "invalid", "a"*64):
+                with self.assertRaisesRegex(ValueError, "LOCAL_CAS_CONFLICT"):
+                    with open_cas_stream(self.path, digest):
+                        self.fail("conflict accepted")
+            for size in (0, -1, True):
+                with self.assertRaisesRegex(ValueError, "LOCAL_CAS_INVALID_BLOCK_SIZE"):
+                    with open_cas_stream(self.path, None, block_size=size):
+                        self.fail("invalid block size accepted")
+
+    def test_interrupted_read_closes_handle(self):
+        from unittest.mock import MagicMock
+        from fc_atomic_persistence import exclusive_writer, open_cas_stream
+        handle = MagicMock()
+        handle.__enter__.return_value = handle
+        handle.read.side_effect = [b"abc", OSError("read interrupted")]
+        with exclusive_writer(self.path):
+            with patch.object(Path, "open", return_value=handle):
+                with self.assertRaisesRegex(OSError, "read interrupted"):
+                    with open_cas_stream(self.path, "a"*64, block_size=3):
+                        self.fail("unverified stream exposed")
+        handle.__exit__.assert_called_once()
+        self.assertEqual([c.args for c in handle.read.call_args_list], [(3,), (3,)])
+
+    def test_consumer_exception_closes_handle(self):
+        import hashlib
+        from fc_atomic_persistence import exclusive_writer, open_cas_stream
+        self.path.write_bytes(b"old")
+        with exclusive_writer(self.path):
+            with self.assertRaisesRegex(RuntimeError, "consumer failed"):
+                with open_cas_stream(self.path, hashlib.sha256(b"old").hexdigest()) as handle:
+                    raise RuntimeError("consumer failed")
+            self.assertTrue(handle.closed)
+
+
 if __name__ == "__main__":
     unittest.main()
