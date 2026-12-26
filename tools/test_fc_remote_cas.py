@@ -108,5 +108,45 @@ class TransportOutcomeTests(unittest.TestCase):
             build.assert_not_called()
 
 
+
+class ReconciliationTests(unittest.TestCase):
+    def test_outcomes(self):
+        from fc_remote_cas import reconcile_uncertain_write as reconcile
+        a,b,c,d = ("a"*40,"b"*40,"c"*40,"d"*40)
+        self.assertEqual(reconcile(a,b,c,d,c), "CONTENT_CONVERGED")
+        self.assertEqual(reconcile(a,b,c,a,b), "HOLD_UNCHANGED_HEAD")
+        self.assertEqual(reconcile(a,b,c,d,b), "HOLD_HEAD_ADVANCED")
+        self.assertEqual(reconcile(a,b,c,a,c), "HOLD_INCONSISTENT_OBSERVATION")
+        self.assertEqual(reconcile(a,None,c,a,None), "HOLD_UNCHANGED_HEAD")
+        with self.assertRaises(ValueError):
+            reconcile("main",b,c,d,c)
+
+    def test_pinned_observation(self):
+        from fc_remote_cas import observe_remote_file
+        a,b,c,d = ("a"*40,"b"*40,"c"*40,"d"*40)
+        repo = "gattomarcomix/FloppyCert"
+        responses = [
+            {"ref":"refs/heads/main","object":{"type":"commit","sha":a}},
+            {"sha":a,"tree":{"sha":b}},
+            {"sha":b,"truncated":False,"tree":[{"path":"config","type":"tree","mode":"040000","sha":c}]},
+            {"sha":c,"truncated":False,"tree":[{"path":"file","type":"blob","mode":"100644","sha":d}]},
+        ]
+        read = Mock(side_effect=responses)
+        self.assertEqual(observe_remote_file(repo,"main","config/file",read),(a,d))
+        self.assertEqual([x.args for x in read.call_args_list], [
+            (repo,"/git/ref/heads/main"),(repo,"/git/commits/"+a),
+            (repo,"/git/trees/"+b),(repo,"/git/trees/"+c)])
+        responses[-1] = {"sha":c,"truncated":False,"tree":[]}
+        self.assertEqual(observe_remote_file(repo,"main","config/file",Mock(side_effect=responses)),(a,None))
+        responses[-1]["truncated"] = True
+        with self.assertRaisesRegex(ValueError,"REMOTE_CAS_INCOMPLETE_TREE"):
+            observe_remote_file(repo,"main","config/file",Mock(side_effect=responses))
+        responses[-1] = {"sha":c,"truncated":False,"tree":[{"path":"file","type":"blob","mode":"120000","sha":d}]}
+        with self.assertRaisesRegex(ValueError,"REMOTE_CAS_INVALID_FILE_TYPE"):
+            observe_remote_file(repo,"main","config/file",Mock(side_effect=responses))
+        with self.assertRaises(OSError):
+            observe_remote_file(repo,"main","config/file",Mock(side_effect=OSError("offline")))
+
+
 if __name__ == "__main__":
     unittest.main()
