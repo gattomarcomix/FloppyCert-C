@@ -87,6 +87,33 @@ def acquire_approved_blob(path, expected, sources, token, fetch=None):
     raise ValueError("ALIGNMENT_NO_VERIFIED_BLOB")
 
 
+def apply_verified_blob(repo, path, expected, previous, raw, read_current, compare_and_swap):
+    """Apply one approved blob using an injected atomic conditional writer.
+
+    The writer must enforce the observed revision and blob in one operation.
+    No unconditional retry or overwrite is permitted.
+    """
+    import hashlib
+    import re
+    if repo not in REPOS or not isinstance(path, str) or not path.startswith(("config/", "tools/", "docs/", ".github/workflows/")) or any(p in ("", ".", "..") for p in path.split("/")):
+        raise ValueError("ALIGNMENT_INVALID_TARGET")
+    if not isinstance(raw, bytes) or not isinstance(expected, str) or not re.fullmatch(r"[0-9a-f]{40}", expected):
+        raise ValueError("ALIGNMENT_INVALID_APPROVED_BLOB")
+    if hashlib.sha1(b"blob " + str(len(raw)).encode() + b"\0" + raw).hexdigest() != expected:
+        raise ValueError("ALIGNMENT_BLOB_MISMATCH")
+    head, current = read_current(repo, path)
+    if current == expected:
+        return "ALREADY_ALIGNED"
+    if current != previous:
+        return "HOLD_CONCURRENT_CHANGE"
+    if not isinstance(head, str) or not re.fullmatch(r"[0-9a-f]{40}", head):
+        raise ValueError("ALIGNMENT_INVALID_HEAD")
+    if compare_and_swap(repo, path, head, current, raw) is not True:
+        return "HOLD_CONCURRENT_CHANGE"
+    _, observed = read_current(repo, path)
+    return "ALIGNED" if observed == expected else "HOLD_POSTFLIGHT_DRIFT"
+
+
 def audit(policy, inventories):
     if (policy["schema_version"] != 1 or policy["branch"] != "main"
             or tuple(policy["repositories"]) != REPOS
