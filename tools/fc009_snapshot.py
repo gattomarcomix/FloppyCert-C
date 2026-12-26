@@ -93,7 +93,7 @@ def persist_verified_bundle(path, snapshot, raw, trusted_commit, trusted_blob,
     Trust anchors must be authenticated outside this function.
     """
     import os
-    import tempfile
+    from fc_atomic_persistence import atomic_publish
     import fcntl
     from pathlib import Path
     path = Path(path)
@@ -101,7 +101,6 @@ def persist_verified_bundle(path, snapshot, raw, trusted_commit, trusted_blob,
                                       minimum_generation)
     lock = path.with_name(path.name + ".lock")
     fd = os.open(lock, os.O_CREAT | os.O_RDWR | os.O_NOFOLLOW, 0o600)
-    temporary = None
     try:
         fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
         previous = path.read_bytes() if path.exists() else None
@@ -122,24 +121,19 @@ def persist_verified_bundle(path, snapshot, raw, trusted_commit, trusted_blob,
                 return "UNCHANGED"
         bundle = {"schema_version": 1, "snapshot": snapshot,
                   "authority_bytes_hex": raw.hex()}
-        with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8",
-                                         dir=path.parent, delete=False) as handle:
-            temporary = handle.name
-            json.dump(bundle, handle, sort_keys=True)
-            handle.write("\n")
-            handle.flush()
-            os.fsync(handle.fileno())
-        os.replace(temporary, path)
-        temporary = None
-        directory_fd = os.open(path.parent, os.O_RDONLY | os.O_DIRECTORY)
-        try:
-            os.fsync(directory_fd)
-        finally:
-            os.close(directory_fd)
+        def write_bundle(handle):
+            import io
+            wrapper = io.TextIOWrapper(handle, encoding="utf-8", newline="\n")
+            try:
+                json.dump(bundle, wrapper, sort_keys=True)
+                wrapper.write("\n")
+                wrapper.flush()
+            finally:
+                wrapper.detach()
+
+        atomic_publish(path, write_bundle)
         return "ADVANCE"
     finally:
-        if temporary is not None:
-            os.unlink(temporary)
         os.close(fd)
 
 
