@@ -3,6 +3,23 @@ on:
   push:
     branches: [main]
     paths:
+      - tools/fc_federated_identity.py
+      - tools/fc_federated_authority.py
+      - tools/fc_federated_publication.py
+      - tools/fc_federated_policy.py
+      - tools/fc_generation_record.py
+      - tools/test_fc_generation_record.py
+      - tools/test_fc_federated_policy.py
+      - tools/test_fc_federated_publication.py
+      - tools/test_fc_federated_authority.py
+      - tools/test_fc_federated_identity.py
+      - tools/fc_registry.py
+      - tools/fc_fenced_publication.py
+      - tools/test_fc_fenced_publication.py
+      - tools/fc_writer_fence.py
+      - tools/test_fc_writer_fence.py
+      - tools/fc_sync_evidence.py
+      - tools/test_fc_sync_evidence.py
       - tools/fc_sync_decision.py
       - tools/test_fc_sync_decision.py
       - tools/fc_object_contract.py
@@ -52,6 +69,22 @@ jobs:
       - uses: actions/checkout@v5
         with:
           persist-credentials: false
+      - run: python3 tools/test_fc_federated_identity.py -v
+      - run: python3 tools/test_fc_federated_authority.py -v
+      - run: python3 -O tools/test_fc_federated_authority.py
+      - run: python3 tools/test_fc_federated_publication.py -v
+      - run: python3 -O tools/test_fc_federated_publication.py
+      - run: python3 tools/test_fc_federated_policy.py -v
+      - run: python3 -O tools/test_fc_federated_policy.py
+      - run: python3 tools/test_fc_generation_record.py -v
+      - run: python3 -O tools/test_fc_generation_record.py
+      - run: python3 -O tools/test_fc_federated_identity.py
+      - run: python3 tools/test_fc_fenced_publication.py -v
+      - run: python3 -O tools/test_fc_fenced_publication.py
+      - run: python3 tools/test_fc_writer_fence.py -v
+      - run: python3 -O tools/test_fc_writer_fence.py
+      - run: python3 tools/test_fc_sync_evidence.py -v
+      - run: python3 -O tools/test_fc_sync_evidence.py
       - run: python3 tools/test_fc_sync_decision.py -v
       - run: python3 -O tools/test_fc_sync_decision.py
       - run: python3 tools/test_fc_object_contract.py -v

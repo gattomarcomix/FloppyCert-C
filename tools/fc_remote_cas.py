@@ -197,3 +197,105 @@ def remote_file_transaction(repository, branch, path, expected_head,
         return ("HOLD_POSTFLIGHT_DRIFT", outcome[1])
     return (reconcile_uncertain_write(expected_head, previous_blob, desired,
                                       observed_head, observed_blob), None)
+
+
+def _validate_files_cas(repository, branch, head, additions, message):
+    """Validate a multifile request without encoding or transport."""
+    if not isinstance(repository, str) or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]*/[A-Za-z0-9][A-Za-z0-9_.-]*", repository):
+        raise ValueError("REMOTE_CAS_INVALID_REPOSITORY")
+    if branch != "main" or type(head) is not str or not SHA.fullmatch(head):
+        raise ValueError("REMOTE_CAS_INVALID_TARGET")
+    if type(additions) is not dict or len(additions) < 2:
+        raise ValueError("REMOTE_CAS_INVALID_ADDITIONS")
+    if not isinstance(message, str) or not message.strip():
+        raise ValueError("REMOTE_CAS_INVALID_CONTENT")
+    paths = list(additions)
+    for path in paths:
+        if (type(path) is not str or any(p in ("", ".", "..") for p in path.split("/"))
+                or any(ord(c) < 32 or ord(c) == 127 or c == chr(92) for c in path)):
+            raise ValueError("REMOTE_CAS_INVALID_PATH")
+        if type(additions[path]) is not bytes:
+            raise ValueError("REMOTE_CAS_INVALID_CONTENT")
+    for i, left in enumerate(paths):
+        for right in paths[i+1:]:
+            if left.startswith(right+"/") or right.startswith(left+"/"):
+                raise ValueError("REMOTE_CAS_OVERLAPPING_PATHS")
+
+
+def commit_files_cas(repository, branch, head, additions, message, execute):
+    """Submit one atomic conditional commit of multiple files; no retry.
+
+    Caller must authorize every path and verify all preimages at head.
+    """
+    _validate_files_cas(repository, branch, head, additions, message)
+    query = """mutation($input: CreateCommitOnBranchInput!) {
+      createCommitOnBranch(input: $input) { commit { oid } }
+    }"""
+    variables = {"input": {
+        "branch": {"repositoryNameWithOwner": repository, "branchName": branch},
+        "expectedHeadOid": head,
+        "message": {"headline": message},
+        "fileChanges": {"additions": [
+            {"path": path, "contents": base64.b64encode(additions[path]).decode("ascii")}
+            for path in sorted(additions)]}
+    }}
+    return classify_commit_response(execute(query, variables))
+
+
+def remote_files_transaction(repository, branch, expected_head, previous,
+                             additions, message, read, execute):
+    """Single-attempt multifile CAS with coherent pre/postflight observations."""
+    from fc_blob_identity import git_blob_sha
+    if type(previous) is not dict or type(additions) is not dict or set(previous) != set(additions):
+        raise ValueError("REMOTE_CAS_INVALID_PREIMAGES")
+    previous, additions = dict(previous), dict(additions)
+    # Validate without encoding payloads or invoking remote transport.
+    _validate_files_cas(repository, branch, expected_head, additions, message)
+    for oid in previous.values():
+        if oid is not None and (type(oid) is not str or not SHA.fullmatch(oid)):
+            raise ValueError("REMOTE_CAS_INVALID_PREIMAGES")
+    desired = {path: git_blob_sha(raw) for path, raw in additions.items()}
+
+    def observe_all():
+        heads, blobs = set(), {}
+        for path in sorted(additions):
+            head, blob = observe_remote_file(repository, branch, path, read)
+            heads.add(head)
+            blobs[path] = blob
+        if len(heads) != 1:
+            raise ValueError("REMOTE_CAS_INCOHERENT_HEAD")
+        return heads.pop(), blobs
+
+    try:
+        head, blobs = observe_all()
+    except (ValueError, TypeError, KeyError, OSError, RuntimeError):
+        return ("HOLD_PREFLIGHT_UNVERIFIED", None)
+    if head != expected_head or blobs != previous:
+        return ("HOLD_PRECONDITION", None)
+    if blobs == desired:
+        return ("ALREADY_ALIGNED", None)
+    try:
+        outcome = commit_files_cas(repository, branch, expected_head,
+                                   additions, message, execute)
+    except (OSError, RuntimeError):
+        outcome = ("UNKNOWN", None)
+    if outcome[0] == "CONFLICT":
+        return outcome
+    try:
+        head, blobs = observe_all()
+    except (ValueError, TypeError, KeyError, OSError, RuntimeError):
+        return ("HOLD_POSTFLIGHT_UNVERIFIED", outcome[1])
+    if head == expected_head and blobs != previous:
+        return ("HOLD_INCONSISTENT_OBSERVATION", outcome[1])
+    if outcome[0] == "COMMITTED":
+        if head == expected_head or blobs != desired:
+            return ("HOLD_POSTFLIGHT_DRIFT", outcome[1])
+        if head != outcome[1]:
+            # Matching content at another head is not exact-commit evidence.
+            return ("CONTENT_CONVERGED", None)
+        return outcome
+    if blobs == desired:
+        return ("CONTENT_CONVERGED", None)
+    if head == expected_head:
+        return ("HOLD_UNCHANGED_HEAD", None)
+    return ("HOLD_HEAD_ADVANCED", None)

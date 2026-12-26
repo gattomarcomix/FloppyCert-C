@@ -16,19 +16,16 @@ import urllib.request
 
 from fc_cert_admission import reserved_keys
 from fc002_registry import registry
+from fc_federated_identity import HUB, FLEET, resolve_worker
 from fc_registry import load_registry, qualified_sha_for_plan, update_plan, save_registry_local
 from fc_blocks import load_blocks, auto_resolve_policy_blocks, save_blocks_local
 from fc010_failure_reporting import scan_and_report as fc010_scan
 from fc_applicability import applicability, should_block, format_applicability_notice
 
 SOURCE = "gattomarcomix/FloppyC"
-HUB = "gattomarcomix/FloppyCert"
-FLEET = [HUB] + [HUB + "-" + c for c in "ABC"]
-DEST = os.getenv("FC_WORKER") or os.getenv("GITHUB_REPOSITORY")
-if DEST not in FLEET:
-    raise RuntimeError("FC008: missing or unknown instance identity")
-if os.getenv("GITHUB_REPOSITORY") and DEST != os.environ["GITHUB_REPOSITORY"]:
-    raise RuntimeError("FC008: instance identity does not match checkout repository")
+DEST = resolve_worker(os.getenv("GITHUB_REPOSITORY"), os.getenv("FC_WORKER"))
+if DEST is None:
+    raise RuntimeError("FC008: missing, unknown or mismatched instance identity")
 
 
 def owner(name):
