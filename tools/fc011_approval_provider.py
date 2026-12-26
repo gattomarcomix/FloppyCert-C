@@ -40,3 +40,12 @@ def load_pinned_approval_index(raw, trusted_digest):
             result[key] = value
         return result
     return build_approval_lookup(json.loads(raw, object_pairs_hook=unique))
+
+def deployment_approval_lookup(root, trusted_environment):
+    """Read fixed deployment path; pin comes only from protected worker environment."""
+    from pathlib import Path
+    digest = trusted_environment.get("FC011_APPROVAL_INDEX_SHA256")
+    if not isinstance(digest, str) or not re.fullmatch(r"[0-9a-f]{64}", digest):
+        raise ValueError("approval_trust_root_not_configured")
+    path = Path(root) / "config" / "fc011_approval_index.json"
+    return load_pinned_approval_index(path.read_bytes(), digest)
