@@ -5,6 +5,7 @@ import os
 import sys
 import urllib.request
 from pathlib import Path
+from fc_blob_identity import git_blob_sha
 
 REPOS = ("FloppyCert", "FloppyCert-A", "FloppyCert-B", "FloppyCert-C")
 POLICY = Path(__file__).resolve().parents[1] / "config/alignment_guard.json"
@@ -62,7 +63,6 @@ def reconciliation_plan(inventories, approved_blobs):
 def acquire_approved_blob(path, expected, sources, token, fetch=None):
     """Acquire immutable bytes from any eligible replica, verifying Git blob identity."""
     import base64
-    import hashlib
     import re
     if not isinstance(expected, str) or not re.fullmatch(r"[0-9a-f]{40}", expected):
         raise ValueError("ALIGNMENT_INVALID_APPROVED_BLOB")
@@ -79,7 +79,7 @@ def acquire_approved_blob(path, expected, sources, token, fetch=None):
             raw = base64.b64decode("".join(item["content"].split()), validate=True)
             if type(item.get("size")) is not int or item["size"] != len(raw):
                 continue
-            actual = hashlib.sha1(b"blob " + str(len(raw)).encode() + b"\0" + raw).hexdigest()
+            actual = git_blob_sha(raw)
             if actual == expected:
                 return raw
         except (OSError, ValueError, KeyError, TypeError, AttributeError):
@@ -93,13 +93,12 @@ def apply_verified_blob(repo, path, expected, previous, raw, read_current, compa
     The writer must enforce the observed revision and blob in one operation.
     No unconditional retry or overwrite is permitted.
     """
-    import hashlib
     import re
     if repo not in REPOS or not isinstance(path, str) or not path.startswith(("config/", "tools/", "docs/", ".github/workflows/")) or any(p in ("", ".", "..") for p in path.split("/")):
         raise ValueError("ALIGNMENT_INVALID_TARGET")
     if not isinstance(raw, bytes) or not isinstance(expected, str) or not re.fullmatch(r"[0-9a-f]{40}", expected):
         raise ValueError("ALIGNMENT_INVALID_APPROVED_BLOB")
-    if hashlib.sha1(b"blob " + str(len(raw)).encode() + b"\0" + raw).hexdigest() != expected:
+    if git_blob_sha(raw) != expected:
         raise ValueError("ALIGNMENT_BLOB_MISMATCH")
     head, current = read_current(repo, path)
     if current == expected:
