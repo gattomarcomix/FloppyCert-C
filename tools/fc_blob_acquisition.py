@@ -55,6 +55,11 @@ def acquire_verified_stream(chunks, expected, size):
     The caller owns the returned file and must close it. No destination is
     published here. Input chunks must be bounded by the transport.
     """
+    return acquire_verified_bytes(decode_base64_chunks(chunks), expected, size)
+
+
+def acquire_verified_bytes(chunks, expected, size):
+    """Stage raw byte chunks and return only after exact identity verification."""
     import tempfile
     from fc_blob_identity import git_blob_sha_chunks
 
@@ -66,7 +71,9 @@ def acquire_verified_stream(chunks, expected, size):
     try:
         def staged_chunks():
             received = 0
-            for raw in decode_base64_chunks(chunks):
+            for raw in chunks:
+                if not isinstance(raw, bytes):
+                    raise TypeError("Git blob chunks require bytes")
                 received += len(raw)
                 if received > size:
                     raise ValueError("BLOB_SIZE_MISMATCH")
@@ -82,3 +89,30 @@ def acquire_verified_stream(chunks, expected, size):
     except BaseException:
         staged.close()
         raise
+
+
+def acquire_raw_response(response, expected, size, block_size=65536):
+    """Read an already authorized raw HTTP response in bounded blocks.
+
+    The caller owns the response and supplies the trusted blob size and SHA.
+    """
+    if type(block_size) is not int or block_size <= 0:
+        raise ValueError("BLOB_INVALID_BLOCK_SIZE")
+    if response.status != 200:
+        raise ValueError("BLOB_HTTP_STATUS")
+    media = response.headers.get("Content-Type", "").split(";", 1)[0].strip().lower()
+    if media not in ("application/octet-stream", "application/vnd.github.raw", "application/vnd.github.raw+json"):
+        raise ValueError("BLOB_HTTP_MEDIA_TYPE")
+    if response.headers.get("Content-Encoding", "identity").lower() != "identity":
+        raise ValueError("BLOB_HTTP_ENCODING")
+
+    def blocks():
+        while True:
+            raw = response.read(block_size)
+            if not isinstance(raw, bytes) or len(raw) > block_size:
+                raise ValueError("BLOB_INVALID_HTTP_BLOCK")
+            if not raw:
+                return
+            yield raw
+
+    return acquire_verified_bytes(blocks(), expected, size)
