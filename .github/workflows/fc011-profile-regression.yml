@@ -4,6 +4,7 @@ on:
     branches: [main]
     paths:
       - 'tools/fc011_profiles.py'
+      - 'tools/fc011_source_policy.py'
       - 'tools/fc011_devtest_contract.py'
       - 'tools/fc011_devtest_queue.py'
       - 'tools/fc011_devtest_universal.draft.yml'
