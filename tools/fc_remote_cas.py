@@ -38,3 +38,55 @@ def commit_file_cas(repository, branch, path, head, raw, message, execute):
     commit = mutation.get("commit") if isinstance(mutation, dict) else None
     oid = commit.get("oid") if isinstance(commit, dict) else None
     return oid if isinstance(oid, str) and SHA.fullmatch(oid) else None
+
+
+def graphql_execute(token, query, variables):
+    """Authenticated single-attempt transport; never follow redirects."""
+    import json
+    import urllib.request
+    import urllib.error
+    if not isinstance(token, str) or not token or any(c.isspace() or ord(c) < 33 or ord(c) > 126 for c in token):
+        raise ValueError("REMOTE_CAS_INVALID_TOKEN")
+    class RejectRedirect(urllib.request.HTTPRedirectHandler):
+        def redirect_request(self, req, fp, code, msg, headers, newurl):
+            return None
+    request = urllib.request.Request(
+        "https://api.github.com/graphql",
+        data=json.dumps({"query": query, "variables": variables}).encode("utf-8"),
+        headers={"Authorization": "Bearer " + token,
+                 "Content-Type": "application/json",
+                 "Accept": "application/json",
+                 "User-Agent": "FloppyCert-FCE"},
+        method="POST")
+    try:
+        with urllib.request.build_opener(RejectRedirect()).open(request, timeout=30) as response:
+            if response.status != 200:
+                raise RuntimeError("REMOTE_CAS_OUTCOME_UNKNOWN")
+            return json.load(response)
+    except urllib.error.HTTPError as error:
+        error.close()
+        raise RuntimeError("REMOTE_CAS_OUTCOME_UNKNOWN") from None
+    except (OSError, ValueError) as error:
+        raise RuntimeError("REMOTE_CAS_OUTCOME_UNKNOWN") from None
+
+
+def classify_commit_response(result):
+    """Conservative classification: only an explicit stale-head error is a conflict."""
+    if not isinstance(result, dict):
+        return ("UNKNOWN", None)
+    errors = result.get("errors")
+    if errors:
+        if (isinstance(errors, list) and len(errors) == 1
+                and isinstance(errors[0], dict)
+                and errors[0].get("type") == "STALE_DATA"
+                and errors[0].get("path") == ["createCommitOnBranch"]
+                and not result.get("data")):
+            return ("CONFLICT", None)
+        return ("UNKNOWN", None)
+    data = result.get("data")
+    mutation = data.get("createCommitOnBranch") if isinstance(data, dict) else None
+    commit = mutation.get("commit") if isinstance(mutation, dict) else None
+    oid = commit.get("oid") if isinstance(commit, dict) else None
+    if isinstance(oid, str) and SHA.fullmatch(oid):
+        return ("COMMITTED", oid)
+    return ("UNKNOWN", None)
