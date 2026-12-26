@@ -1,7 +1,7 @@
 """Regression tests for verified Git blob acquisition."""
 import base64
 import unittest
-from fc_blob_acquisition import decode_verified_blob, decode_base64_chunks, acquire_verified_stream, acquire_raw_response
+from fc_blob_acquisition import decode_verified_blob, decode_base64_chunks, acquire_verified_stream, acquire_raw_response, acquire_github_blob
 from fc_blob_identity import git_blob_sha
 
 
@@ -171,6 +171,62 @@ class RawResponseTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "BLOB_INVALID_BLOCK_SIZE"):
                 acquire_raw_response(response, git_blob_sha(b""), 0, size)
             response.read.assert_not_called()
+
+
+
+class GitHubTransportTests(unittest.TestCase):
+    def test_exact_request_and_response_ownership(self):
+        from unittest.mock import MagicMock, patch
+        raw = b"hello\n"
+        sha = git_blob_sha(raw)
+        response = RawResponseTests().response(raw)
+        opener = MagicMock()
+        opener.open.return_value.__enter__.return_value = response
+        with patch("urllib.request.build_opener", return_value=opener) as build:
+            with acquire_github_blob("owner/repo", sha, len(raw), "test-token", 2) as staged:
+                self.assertEqual(staged.read(), raw)
+            request = opener.open.call_args.args[0]
+            self.assertEqual(request.full_url, f"https://api.github.com/repos/owner/repo/git/blobs/{sha}")
+            self.assertEqual(request.get_method(), "GET")
+            self.assertEqual(request.get_header("Authorization"), "Bearer test-token")
+            self.assertEqual(request.get_header("Accept"), "application/vnd.github.raw+json")
+            self.assertEqual(opener.open.call_args.kwargs, {"timeout": 30})
+            handler = build.call_args.args[0]
+            self.assertIsNone(handler.redirect_request(request, None, 302, "", {}, "https://example.invalid"))
+            opener.open.return_value.__exit__.assert_called_once()
+
+    def test_invalid_parameters_before_network(self):
+        from unittest.mock import patch
+        valid = ("owner/repo", git_blob_sha(b""), 0, "test-token", 65536)
+        for index, value in [(0, "../repo"), (0, "owner/repo?x"), (1, "main"),
+                             (2, True), (2, -1), (3, ""), (3, "bad\ntoken"), (4, 0)]:
+            args = list(valid)
+            args[index] = value
+            with self.subTest(index=index, value=value):
+                with patch("urllib.request.build_opener") as build:
+                    with self.assertRaises(ValueError):
+                        acquire_github_blob(*args)
+                    build.assert_not_called()
+
+    def test_http_failure_and_corruption_cleanup(self):
+        import io
+        import urllib.error
+        from unittest.mock import MagicMock, patch
+        sha = git_blob_sha(b"hello\n")
+        for status in (302, 401, 403, 404, 429, 500):
+            body = io.BytesIO(b"error")
+            opener = MagicMock()
+            opener.open.side_effect = urllib.error.HTTPError("https://api.github.com/", status, "error", {}, body)
+            with patch("urllib.request.build_opener", return_value=opener):
+                with self.assertRaisesRegex(ValueError, "BLOB_HTTP_STATUS"):
+                    acquire_github_blob("owner/repo", sha, 6, "test-token")
+            self.assertTrue(body.closed)
+        opener = MagicMock()
+        opener.open.return_value.__enter__.return_value = RawResponseTests().response(b"hello!")
+        with patch("urllib.request.build_opener", return_value=opener):
+            with self.assertRaisesRegex(ValueError, "BLOB_IDENTITY_MISMATCH"):
+                acquire_github_blob("owner/repo", sha, 6, "test-token")
+        opener.open.return_value.__exit__.assert_called_once()
 
 
 if __name__ == "__main__":
