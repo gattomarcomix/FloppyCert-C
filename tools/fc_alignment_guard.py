@@ -114,6 +114,35 @@ def apply_verified_blob(repo, path, expected, previous, raw, read_current, compa
     return "ALIGNED" if observed == expected else "HOLD_POSTFLIGHT_DRIFT"
 
 
+def git_compare_and_swap(repo, path, head, previous, raw, execute):
+    """Use GitHub's expectedHeadOid atomic commit contract on explicit main.
+
+    execute is an authenticated GraphQL transport; no force update or retry.
+    """
+    import base64
+    import re
+    if repo not in REPOS or not re.fullmatch(r"[0-9a-f]{40}", head):
+        raise ValueError("ALIGNMENT_INVALID_TARGET")
+    if not isinstance(path, str) or not path.startswith(("config/", "tools/", "docs/")) or any(p in ("", ".", "..") for p in path.split("/")):
+        raise ValueError("ALIGNMENT_INVALID_PATH")
+    if not isinstance(raw, bytes):
+        raise ValueError("ALIGNMENT_INVALID_CONTENT")
+    query = """mutation($input: CreateCommitOnBranchInput!) {
+      createCommitOnBranch(input: $input) { commit { oid } }
+    }"""
+    variables = {"input": {
+        "branch": {"repositoryNameWithOwner": "gattomarcomix/" + repo, "branchName": "main"},
+        "expectedHeadOid": head,
+        "message": {"headline": "Alignment: reconcile approved " + path},
+        "fileChanges": {"additions": [{"path": path, "contents": base64.b64encode(raw).decode("ascii")}]}
+    }}
+    result = execute(query, variables)
+    if not isinstance(result, dict) or result.get("errors"):
+        return False
+    oid = (((result.get("data") or {}).get("createCommitOnBranch") or {}).get("commit") or {}).get("oid")
+    return isinstance(oid, str) and re.fullmatch(r"[0-9a-f]{40}", oid) is not None
+
+
 def audit(policy, inventories):
     if (policy["schema_version"] != 1 or policy["branch"] != "main"
             or tuple(policy["repositories"]) != REPOS
