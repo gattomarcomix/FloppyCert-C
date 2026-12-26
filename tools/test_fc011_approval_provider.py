@@ -35,3 +35,21 @@ class ApprovalProviderTests(unittest.TestCase):
         duplicate = b'{"schema_version":1,"schema_version":1,"approvals":[]}'
         with self.assertRaises(ValueError):
             load_pinned_approval_index(duplicate, hashlib.sha256(duplicate).hexdigest())
+
+    def test_deployment_trust_root(self):
+        import hashlib
+        import tempfile
+        from pathlib import Path
+        from fc011_approval_provider import deployment_approval_lookup
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "config").mkdir()
+            raw = b'{"schema_version":1,"approvals":[]}'
+            (root / "config" / "fc011_approval_index.json").write_bytes(raw)
+            with self.assertRaises(ValueError):
+                deployment_approval_lookup(root, {})
+            env = {"FC011_APPROVAL_INDEX_SHA256": hashlib.sha256(raw).hexdigest()}
+            self.assertIsNone(deployment_approval_lookup(root, env)("r1"))
+            (root / "config" / "fc011_approval_index.json").write_bytes(raw+b" ")
+            with self.assertRaises(ValueError):
+                deployment_approval_lookup(root, env)
