@@ -137,5 +137,39 @@ class FC009Tests(unittest.TestCase):
             fc.publish_notifications(["qualified order"], "unknown/repo", "token")
 
 
+
+class AuthorityAcquisitionTests(unittest.TestCase):
+    def test_pinned_acquisition_and_fail_closed(self):
+        from fc_blob_identity import git_blob_sha
+        raw = b"hello\n"
+        blob = git_blob_sha(raw)
+        item = {"type": "file", "sha": blob}
+        data = {"sha": blob, "encoding": "base64", "size": len(raw),
+                "content": base64.b64encode(raw).decode("ascii")}
+        with patch.object(fc, "api", side_effect=[item, data]) as api:
+            self.assertEqual(fc.fetch_authority_registry(SHA, blob, "token"), raw)
+            self.assertEqual(api.call_args_list[0].args,
+                             ("GET", f"/repos/{fc.HUB}/contents/registry/qualified_baselines.json?ref={SHA}", "token"))
+            self.assertEqual(api.call_args_list[1].args,
+                             ("GET", f"/repos/{fc.HUB}/git/blobs/{blob}", "token"))
+        for changes, error in [
+            ({"content": "aGVsbG8L"}, "FC009_INVALID_AUTHORITY_BLOB"),
+            ({"size": 99}, "FC009_INCOMPLETE_AUTHORITY_BLOB"),
+            ({"encoding": "utf8"}, "FC009_INVALID_AUTHORITY_BLOB"),
+        ]:
+            with self.subTest(changes=changes):
+                with patch.object(fc, "api", side_effect=[item, dict(data, **changes)]):
+                    with self.assertRaisesRegex(ValueError, error):
+                        fc.fetch_authority_registry(SHA, blob, "token")
+        with patch.object(fc, "api", return_value={"type": "file", "sha": SHA}) as api:
+            with self.assertRaisesRegex(ValueError, "FC009_AUTHORITY_PATH_MISMATCH"):
+                fc.fetch_authority_registry(SHA, blob, "token")
+            self.assertEqual(api.call_count, 1)
+        with patch.object(fc, "api") as api:
+            with self.assertRaisesRegex(ValueError, "FC009_INVALID_AUTHORITY_REFERENCE"):
+                fc.fetch_authority_registry("main", blob, "token")
+            api.assert_not_called()
+
+
 if __name__ == "__main__":
     unittest.main()
