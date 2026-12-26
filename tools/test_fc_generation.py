@@ -36,5 +36,68 @@ class GenerationTests(unittest.TestCase):
             require_minimum_generation(41, 42)
 
 
+
+class PersistentFloorTests(unittest.TestCase):
+    def test_persistent_floor(self):
+        import hashlib
+        import tempfile
+        from pathlib import Path
+        from fc_generation import persist_generation_floor as persist
+        with tempfile.TemporaryDirectory() as root:
+            path = Path(root) / "floor.json"
+            self.assertEqual(persist(path, 42, 45, None), "ADVANCE")
+            old = path.read_bytes()
+            digest = hashlib.sha256(old).hexdigest()
+            self.assertEqual(persist(path, 42, 45, digest), "UNCHANGED")
+            with self.assertRaisesRegex(ValueError, "FCE_STALE_GENERATION"):
+                persist(path, 42, 44, digest)
+            self.assertEqual(path.read_bytes(), old)
+            self.assertEqual(persist(path, 46, 48, digest), "ADVANCE")
+            latest = path.read_bytes()
+            with self.assertRaisesRegex(ValueError, "FCE_FLOOR_CAS_CONFLICT"):
+                persist(path, 48, 49, digest)
+            self.assertEqual(path.read_bytes(), latest)
+            path.write_bytes(old)
+            with self.assertRaisesRegex(ValueError, "FCE_STALE_GENERATION"):
+                persist(path, 48, 45, digest)
+            self.assertEqual(path.read_bytes(), old)
+            self.assertEqual(persist(path, 48, 48, digest), "ADVANCE")
+            path.unlink()
+            with self.assertRaisesRegex(ValueError, "FCE_STALE_GENERATION"):
+                persist(path, 48, 47, None)
+            self.assertFalse(path.exists())
+            self.assertEqual(persist(path, 48, 48, None), "ADVANCE")
+
+    def test_corruption_and_lock(self):
+        import hashlib
+        import tempfile
+        from pathlib import Path
+        from fc_generation import persist_generation_floor as persist
+        from fc_atomic_persistence import exclusive_writer
+        with tempfile.TemporaryDirectory() as root:
+            path = Path(root) / "floor.json"
+            for raw in (b"{", b'{"schema_version":true,"generation":42}', b'{"schema_version":1,"generation":-1}', b'{"schema_version":1}'):
+                path.write_bytes(raw)
+                with self.assertRaises(ValueError):
+                    persist(path, 42, 43, hashlib.sha256(raw).hexdigest())
+                self.assertEqual(path.read_bytes(), raw)
+            path.unlink()
+            with exclusive_writer(path):
+                with self.assertRaises(OSError):
+                    persist(path, 42, 43, None)
+            self.assertFalse(path.exists())
+            self.assertEqual(persist(path, 42, 43, None), "ADVANCE")
+
+    def test_independent_floor(self):
+        from fc_generation import reconcile_generation_floor as reconcile
+        self.assertEqual(reconcile(None, 48, 48), 48)
+        self.assertEqual(reconcile(49, 48, 50), 50)
+        for args in ((None,48,47),(49,48,48),(42,48,45)):
+            with self.assertRaisesRegex(ValueError, "FCE_STALE_GENERATION"):
+                reconcile(*args)
+        with self.assertRaisesRegex(ValueError, "FCE_INVALID_GENERATION"):
+            reconcile(42,None,48)
+
+
 if __name__ == "__main__":
     unittest.main()
