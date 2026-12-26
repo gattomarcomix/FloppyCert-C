@@ -22,3 +22,21 @@ def build_approval_lookup(index):
             return None
         return deepcopy(records.get(rid))
     return lookup
+
+def load_pinned_approval_index(raw, trusted_digest):
+    """Digest must come from trusted deployment configuration, never the request."""
+    import hashlib
+    import hmac
+    import json
+    if not isinstance(raw, bytes) or not isinstance(trusted_digest, str) or not re.fullmatch(r"[0-9a-f]{64}", trusted_digest):
+        raise ValueError("invalid_approval_pin")
+    if not hmac.compare_digest(hashlib.sha256(raw).hexdigest(), trusted_digest):
+        raise ValueError("approval_index_digest_mismatch")
+    def unique(pairs):
+        result = {}
+        for key, value in pairs:
+            if key in result:
+                raise ValueError("duplicate_approval_key")
+            result[key] = value
+        return result
+    return build_approval_lookup(json.loads(raw, object_pairs_hook=unique))
