@@ -8,6 +8,8 @@ on:
       - 'tools/fc011_manifest_acquisition.py'
       - 'tools/fc011_attestation.py'
       - 'tools/fc011_source_authorization.py'
+      - 'tools/fc011_approval_provider.py'
+      - 'config/fc011_approval_index.json'
       - 'tools/fc011_devtest_contract.py'
       - 'tools/fc011_devtest_queue.py'
       - 'tools/fc011_devtest_universal.draft.yml'
