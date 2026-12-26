@@ -92,23 +92,16 @@ def persist_verified_bundle(path, snapshot, raw, trusted_commit, trusted_blob,
     Existing bundle digest is a CAS precondition. POSIX kernel locks recover on exit.
     Trust anchors must be authenticated outside this function.
     """
-    import os
-    from fc_atomic_persistence import atomic_publish
-    import fcntl
+    from fc_atomic_persistence import atomic_publish, exclusive_writer, open_cas_stream
     from pathlib import Path
     path = Path(path)
     incoming = verify_authority_bytes(snapshot, raw, trusted_commit, trusted_blob,
                                       minimum_generation)
-    lock = path.with_name(path.name + ".lock")
-    fd = os.open(lock, os.O_CREAT | os.O_RDWR | os.O_NOFOLLOW, 0o600)
-    try:
-        fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
-        previous = path.read_bytes() if path.exists() else None
-        actual = hashlib.sha256(previous).hexdigest() if previous is not None else None
-        if actual != expected_digest:
-            raise ValueError("FC009_BUNDLE_CAS_CONFLICT")
-        if previous is not None:
-            current = json.loads(previous)
+    with exclusive_writer(path):
+        with open_cas_stream(path, expected_digest, "FC009_BUNDLE_CAS_CONFLICT") as previous:
+            current = json.load(previous) if previous is not None else None
+            had_previous = previous is not None
+        if had_previous:
             if previous_trust is None or len(previous_trust) != 3:
                 raise ValueError("FC009_PREVIOUS_TRUST_REQUIRED")
             if current.get("schema_version") != 1:
@@ -133,8 +126,7 @@ def persist_verified_bundle(path, snapshot, raw, trusted_commit, trusted_blob,
 
         atomic_publish(path, write_bundle)
         return "ADVANCE"
-    finally:
-        os.close(fd)
+
 
 
 def synchronize_local_bundle(root, fetch_authority, previous_trust, incoming_trust):
