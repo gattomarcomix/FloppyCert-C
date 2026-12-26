@@ -47,3 +47,38 @@ def decode_base64_chunks(chunks):
             yield decoded
     if pending:
         raise ValueError("BLOB_INCOMPLETE_BASE64")
+
+
+def acquire_verified_stream(chunks, expected, size):
+    """Return a seekable temporary binary file only after full verification.
+
+    The caller owns the returned file and must close it. No destination is
+    published here. Input chunks must be bounded by the transport.
+    """
+    import tempfile
+    from fc_blob_identity import git_blob_sha_chunks
+
+    if not isinstance(expected, str) or not re.fullmatch(r"[0-9a-f]{40}", expected):
+        raise ValueError("BLOB_INVALID_IDENTITY")
+    if type(size) is not int or size < 0:
+        raise ValueError("BLOB_INVALID_SIZE")
+    staged = tempfile.TemporaryFile(mode="w+b")
+    try:
+        def staged_chunks():
+            received = 0
+            for raw in decode_base64_chunks(chunks):
+                received += len(raw)
+                if received > size:
+                    raise ValueError("BLOB_SIZE_MISMATCH")
+                if staged.write(raw) != len(raw):
+                    raise OSError("BLOB_SHORT_WRITE")
+                yield raw
+
+        if git_blob_sha_chunks(staged_chunks(), size) != expected:
+            raise ValueError("BLOB_IDENTITY_MISMATCH")
+        staged.flush()
+        staged.seek(0)
+        return staged
+    except BaseException:
+        staged.close()
+        raise
