@@ -53,5 +53,60 @@ class RemoteCASTests(unittest.TestCase):
                 execute.assert_not_called()
 
 
+
+class TransportOutcomeTests(unittest.TestCase):
+    def test_classification(self):
+        from fc_remote_cas import classify_commit_response
+        success = {"data": {"createCommitOnBranch": {"commit": {"oid": "b"*40}}}}
+        self.assertEqual(classify_commit_response(success), ("COMMITTED", "b"*40))
+        conflict = {"errors": [{"type": "STALE_DATA", "path": ["createCommitOnBranch"]}]}
+        self.assertEqual(classify_commit_response(conflict), ("CONFLICT", None))
+        for result in (None, {}, {"errors": [{"message": "stale head"}]},
+                       {"errors": conflict["errors"], "data": success["data"]},
+                       {"errors": [{"type": "STALE_DATA", "path": ["other"]}]}):
+            self.assertEqual(classify_commit_response(result), ("UNKNOWN", None))
+
+    def test_authenticated_single_attempt(self):
+        import json
+        import urllib.request
+        from unittest.mock import patch, MagicMock
+        from fc_remote_cas import graphql_execute
+        response = MagicMock()
+        response.status = 200
+        response.read.return_value = b'{"data":{}}'
+        opener = MagicMock()
+        opener.open.return_value.__enter__.return_value = response
+        with patch("urllib.request.build_opener", return_value=opener) as build:
+            self.assertEqual(graphql_execute("test-token", "query", {"x": 1}), {"data": {}})
+        opener.open.assert_called_once()
+        request = opener.open.call_args.args[0]
+        self.assertEqual(request.full_url, "https://api.github.com/graphql")
+        self.assertEqual(request.get_method(), "POST")
+        self.assertEqual(request.get_header("Authorization"), "Bearer test-token")
+        self.assertEqual(json.loads(request.data), {"query": "query", "variables": {"x": 1}})
+        self.assertEqual(opener.open.call_args.kwargs["timeout"], 30)
+        self.assertIsNone(build.call_args.args[0].redirect_request(None, None, 302, "", {}, "https://other.invalid"))
+        opener.open.return_value.__exit__.assert_called_once()
+
+    def test_transport_failure_no_retry(self):
+        from unittest.mock import patch, MagicMock
+        from fc_remote_cas import graphql_execute
+        opener = MagicMock()
+        opener.open.side_effect = TimeoutError("test-token")
+        with patch("urllib.request.build_opener", return_value=opener):
+            with self.assertRaisesRegex(RuntimeError, "^REMOTE_CAS_OUTCOME_UNKNOWN$"):
+                graphql_execute("test-token", "query", {})
+        opener.open.assert_called_once()
+
+    def test_invalid_token_before_network(self):
+        from unittest.mock import patch
+        from fc_remote_cas import graphql_execute
+        with patch("urllib.request.build_opener") as build:
+            for token in (None, "", "a b", "a\n", "é"):
+                with self.assertRaises(ValueError):
+                    graphql_execute(token, "query", {})
+            build.assert_not_called()
+
+
 if __name__ == "__main__":
     unittest.main()
