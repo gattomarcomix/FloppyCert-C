@@ -144,20 +144,10 @@ def git_compare_and_swap(repo, path, head, previous, raw, execute):
         raise ValueError("ALIGNMENT_INVALID_PATH")
     if not isinstance(raw, bytes):
         raise ValueError("ALIGNMENT_INVALID_CONTENT")
-    query = """mutation($input: CreateCommitOnBranchInput!) {
-      createCommitOnBranch(input: $input) { commit { oid } }
-    }"""
-    variables = {"input": {
-        "branch": {"repositoryNameWithOwner": "gattomarcomix/" + repo, "branchName": "main"},
-        "expectedHeadOid": head,
-        "message": {"headline": "Alignment: reconcile approved " + path},
-        "fileChanges": {"additions": [{"path": path, "contents": base64.b64encode(raw).decode("ascii")}]}
-    }}
-    result = execute(query, variables)
-    if not isinstance(result, dict) or result.get("errors"):
-        return False
-    oid = (((result.get("data") or {}).get("createCommitOnBranch") or {}).get("commit") or {}).get("oid")
-    return isinstance(oid, str) and re.fullmatch(r"[0-9a-f]{40}", oid) is not None
+    from fc_remote_cas import commit_file_cas
+    return commit_file_cas("gattomarcomix/" + repo, "main", path, head, raw,
+                           "Alignment: reconcile approved " + path, execute) is not None
+
 
 
 def reconcile_approved(inventories, approved_blobs, token, read_current, writer, fetch=None):
