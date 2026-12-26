@@ -80,6 +80,31 @@ def acquire_approved_blob(path, expected, sources, token, fetch=None):
     raise ValueError("ALIGNMENT_NO_VERIFIED_BLOB")
 
 
+def acquire_approved_stream(path, expected, size, sources, token, fetch=None):
+    """Acquire a verified temporary file from an eligible replica.
+
+    Size and identity must originate from approved metadata. The caller
+    owns the returned file. Never fall back to an unbounded JSON read.
+    """
+    import re
+    from fc_blob_acquisition import acquire_github_blob
+    if not isinstance(expected, str) or not re.fullmatch(r"[0-9a-f]{40}", expected):
+        raise ValueError("ALIGNMENT_INVALID_APPROVED_BLOB")
+    if type(size) is not int or size < 0:
+        raise ValueError("ALIGNMENT_INVALID_SIZE")
+    if not isinstance(path, str) or not path or any(p in ("", ".", "..") for p in path.split("/")):
+        raise ValueError("ALIGNMENT_INVALID_PATH")
+    if not sources or any(repo not in REPOS for repo in sources):
+        raise ValueError("ALIGNMENT_INVALID_SOURCES")
+    fetch = acquire_github_blob if fetch is None else fetch
+    for repo in dict.fromkeys(sources):
+        try:
+            return fetch("gattomarcomix/" + repo, expected, size, token)
+        except (OSError, ValueError):
+            continue
+    raise ValueError("ALIGNMENT_NO_VERIFIED_BLOB")
+
+
 def apply_verified_blob(repo, path, expected, previous, raw, read_current, compare_and_swap):
     """Apply one approved blob using an injected atomic conditional writer.
 
