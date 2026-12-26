@@ -29,3 +29,45 @@ def atomic_publish(path, write):
     finally:
         if temporary is not None:
             os.unlink(temporary)
+
+
+from contextlib import contextmanager
+
+
+@contextmanager
+def exclusive_writer(path):
+    """Cooperative nonblocking POSIX lock for one destination.
+
+    The lock inode must remain in place; all writers must use this lock.
+    Kernel releases the lock on process exit.
+    """
+    import fcntl
+    path = Path(path)
+    lock = path.with_name(path.name + ".lock")
+    fd = os.open(lock, os.O_CREAT | os.O_RDWR | os.O_NOFOLLOW, 0o600)
+    try:
+        fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        yield
+    finally:
+        os.close(fd)
+
+
+def read_cas_bytes(path, expected_digest, conflict="LOCAL_CAS_CONFLICT"):
+    """Read and compare under the caller's exclusive writer lock.
+
+    None means the destination must not exist. Returns exact prior bytes.
+    """
+    import hashlib
+    import re
+    if expected_digest is not None and (
+            not isinstance(expected_digest, str)
+            or not re.fullmatch(r"[0-9a-f]{64}", expected_digest)):
+        raise ValueError(conflict)
+    try:
+        previous = Path(path).read_bytes()
+    except FileNotFoundError:
+        previous = None
+    actual = hashlib.sha256(previous).hexdigest() if previous is not None else None
+    if actual != expected_digest:
+        raise ValueError(conflict)
+    return previous
