@@ -401,19 +401,19 @@ def load_node_mode(destination):
 
 def fetch_authority_registry(commit, blob, token):
     """Fetch exact pinned registry bytes, never a moving branch reference."""
-    import base64
+    from fc_blob_acquisition import decode_verified_blob
     if not SHA_RE.fullmatch(commit) or not SHA_RE.fullmatch(blob):
         raise ValueError("FC009_INVALID_AUTHORITY_REFERENCE")
     item = api("GET", f"/repos/{HUB}/contents/registry/qualified_baselines.json?ref={commit}", token)
     if item.get("type") != "file" or item.get("sha") != blob:
         raise ValueError("FC009_AUTHORITY_PATH_MISMATCH")
     data = api("GET", f"/repos/{HUB}/git/blobs/{blob}", token)
-    if data.get("sha") != blob or data.get("encoding") != "base64":
-        raise ValueError("FC009_INVALID_AUTHORITY_BLOB")
-    raw = base64.b64decode("".join(data["content"].split()), validate=True)
-    if len(raw) != data.get("size"):
-        raise ValueError("FC009_INCOMPLETE_AUTHORITY_BLOB")
-    return raw
+    try:
+        return decode_verified_blob(data, blob)
+    except ValueError as exc:
+        if str(exc) == "BLOB_SIZE_MISMATCH":
+            raise ValueError("FC009_INCOMPLETE_AUTHORITY_BLOB") from exc
+        raise ValueError("FC009_INVALID_AUTHORITY_BLOB") from exc
 
 
 def poll_authority_reference(token, previous_blob):
