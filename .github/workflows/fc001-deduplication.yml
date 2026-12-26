@@ -42,6 +42,25 @@ jobs:
           persist-credentials: false
       - run: python3 tools/test_fc_blob_acquisition.py -v
       - run: python3 -O tools/test_fc_blob_acquisition.py
+      - name: Raw GitHub interoperability
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          test "$GITHUB_REF" = refs/heads/main
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          PYTHONPATH=tools python3 - <<'PY'
+          import os
+          import subprocess
+          from pathlib import Path
+          from fc_blob_acquisition import acquire_github_blob
+          path = "tools/fc_blob_identity.py"
+          sha = subprocess.check_output(["git", "rev-parse", "HEAD:" + path], text=True).strip()
+          raw = Path(path).read_bytes()
+          with acquire_github_blob(os.environ["GITHUB_REPOSITORY"], sha, len(raw), os.environ["GH_TOKEN"], 257) as staged:
+              if staged.read() != raw:
+                  raise RuntimeError("RAW_INTEROPERABILITY_MISMATCH")
+          print("RAW_INTEROPERABILITY_OK", sha, len(raw))
+          PY
       - run: python3 tools/test_fc_blob_identity.py -v
       - run: python3 -O tools/test_fc_blob_identity.py
       - run: python3 tools/test_fc_alignment_guard.py -v
