@@ -121,5 +121,49 @@ class ReconciliationCycleTests(unittest.TestCase):
             self.assertEqual(apply.call_count, 3)
 
 
+
+class StreamingFallbackTests(unittest.TestCase):
+    def test_fallback_without_central_node(self):
+        from unittest.mock import Mock, call
+        from fc_blob_acquisition import acquire_verified_bytes
+        raw = b"approved"
+        expected = guard.git_blob_sha(raw)
+        staged = acquire_verified_bytes(iter((raw,)), expected, len(raw))
+        fetch = Mock(side_effect=[OSError("offline"), ValueError("corrupt"), staged])
+        sources = [guard.REPOS[1], guard.REPOS[1], guard.REPOS[2], guard.REPOS[3]]
+        try:
+            with guard.acquire_approved_stream("config/shared.json", expected, len(raw), sources, "test-token", fetch) as result:
+                self.assertIs(result, staged)
+                self.assertEqual(result.read(), raw)
+            self.assertTrue(staged.closed)
+            self.assertEqual(fetch.call_args_list, [
+                call("gattomarcomix/" + repo, expected, len(raw), "test-token")
+                for repo in guard.REPOS[1:]])
+        finally:
+            staged.close()
+
+    def test_all_sources_fail_without_json_fallback(self):
+        from unittest.mock import Mock, patch
+        fetch = Mock(side_effect=ValueError("invalid blob"))
+        with patch.object(guard, "api") as legacy:
+            with self.assertRaisesRegex(ValueError, "ALIGNMENT_NO_VERIFIED_BLOB"):
+                guard.acquire_approved_stream("config/shared.json", "a"*40, 10, guard.REPOS, "test-token", fetch)
+            self.assertEqual(fetch.call_count, 4)
+            legacy.assert_not_called()
+
+    def test_invalid_metadata_before_fetch(self):
+        from unittest.mock import Mock
+        valid = ("config/shared.json", "a"*40, 10, guard.REPOS, "test-token")
+        for index, value in [(0, "config/../secret"), (1, "main"), (2, True),
+                             (2, -1), (3, []), (3, ["unknown"])]:
+            args = list(valid)
+            args[index] = value
+            fetch = Mock()
+            with self.subTest(index=index, value=value):
+                with self.assertRaises(ValueError):
+                    guard.acquire_approved_stream(*args, fetch=fetch)
+                fetch.assert_not_called()
+
+
 if __name__ == "__main__":
     unittest.main()
