@@ -42,6 +42,23 @@ def inventory(repo, token):
     return head, files
 
 
+def reconciliation_plan(inventories, approved_blobs):
+    """Plan repairs from independently approved blob identities; never elect a winner."""
+    import re
+    if set(inventories) != set(REPOS):
+        raise ValueError("ALIGNMENT_INCOMPLETE_INVENTORY")
+    plan = []
+    for path, expected in sorted(approved_blobs.items()):
+        if not isinstance(expected, str) or not re.fullmatch(r"[0-9a-f]{40}", expected):
+            raise ValueError("ALIGNMENT_INVALID_APPROVED_BLOB")
+        sources = [repo for repo in REPOS if inventories[repo].get(path) == expected]
+        targets = [repo for repo in REPOS if inventories[repo].get(path) != expected]
+        if targets:
+            plan.append({"path": path, "expected": expected, "sources": sources,
+                         "targets": targets, "status": "READY" if sources else "HOLD_NO_APPROVED_SOURCE"})
+    return plan
+
+
 def audit(policy, inventories):
     if (policy["schema_version"] != 1 or policy["branch"] != "main"
             or tuple(policy["repositories"]) != REPOS
