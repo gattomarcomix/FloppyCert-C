@@ -6,6 +6,7 @@ import sys
 import urllib.request
 from pathlib import Path
 from fc_blob_identity import git_blob_sha
+from fc_blob_acquisition import decode_verified_blob
 
 REPOS = ("FloppyCert", "FloppyCert-A", "FloppyCert-B", "FloppyCert-C")
 POLICY = Path(__file__).resolve().parents[1] / "config/alignment_guard.json"
@@ -62,7 +63,6 @@ def reconciliation_plan(inventories, approved_blobs):
 
 def acquire_approved_blob(path, expected, sources, token, fetch=None):
     """Acquire immutable bytes from any eligible replica, verifying Git blob identity."""
-    import base64
     import re
     if not isinstance(expected, str) or not re.fullmatch(r"[0-9a-f]{40}", expected):
         raise ValueError("ALIGNMENT_INVALID_APPROVED_BLOB")
@@ -74,14 +74,7 @@ def acquire_approved_blob(path, expected, sources, token, fetch=None):
     for repo in dict.fromkeys(sources):
         try:
             item = fetch(repo, "/git/blobs/" + expected, token)
-            if item.get("sha") != expected or item.get("encoding") != "base64":
-                continue
-            raw = base64.b64decode("".join(item["content"].split()), validate=True)
-            if type(item.get("size")) is not int or item["size"] != len(raw):
-                continue
-            actual = git_blob_sha(raw)
-            if actual == expected:
-                return raw
+            return decode_verified_blob(item, expected)
         except (OSError, ValueError, KeyError, TypeError, AttributeError):
             continue
     raise ValueError("ALIGNMENT_NO_VERIFIED_BLOB")
