@@ -103,5 +103,23 @@ class AtomicApplicationTests(unittest.TestCase):
             guard.apply_verified_blob(repo,path,expected,previous,b"tampered",reader,writer)
 
 
+class ReconciliationCycleTests(unittest.TestCase):
+    def test_single_acquisition_multiple_targets(self):
+        import hashlib
+        from unittest.mock import Mock, patch
+        raw = b"approved"
+        expected = hashlib.sha1(b"blob " + str(len(raw)).encode() + b"\0" + raw).hexdigest()
+        path = "config/shared.json"
+        files = {r: {path: "b"*40} for r in guard.REPOS}
+        files[guard.REPOS[2]][path] = expected
+        with patch.object(guard, "acquire_approved_blob", return_value=raw) as acquire, patch.object(guard, "apply_verified_blob", return_value="ALIGNED") as apply:
+            result = guard.reconcile_approved(files, {path: expected}, "", Mock(), Mock())
+            self.assertEqual(acquire.call_count, 1)
+            self.assertEqual(apply.call_count, 3)
+            self.assertEqual([r["status"] for r in result], ["ALIGNED"]*3)
+            self.assertEqual(guard.reconcile_approved(files, {path: "c"*40}, "", Mock(), Mock())[0]["status"], "HOLD_NO_APPROVED_SOURCE")
+            self.assertEqual(apply.call_count, 3)
+
+
 if __name__ == "__main__":
     unittest.main()
