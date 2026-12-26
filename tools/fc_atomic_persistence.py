@@ -71,3 +71,41 @@ def read_cas_bytes(path, expected_digest, conflict="LOCAL_CAS_CONFLICT"):
     if actual != expected_digest:
         raise ValueError(conflict)
     return previous
+
+
+@contextmanager
+def open_cas_stream(path, expected_digest, conflict="LOCAL_CAS_CONFLICT",
+                    block_size=65536):
+    """Yield the verified prior file at offset zero, or None if absent.
+
+    Caller must hold exclusive_writer throughout verification and use.
+    Memory consumption for hashing is bounded by block_size.
+    """
+    import hashlib
+    import re
+    if type(block_size) is not int or block_size <= 0:
+        raise ValueError("LOCAL_CAS_INVALID_BLOCK_SIZE")
+    if expected_digest is not None and (
+            not isinstance(expected_digest, str)
+            or not re.fullmatch(r"[0-9a-f]{64}", expected_digest)):
+        raise ValueError(conflict)
+    try:
+        handle = Path(path).open("rb")
+    except FileNotFoundError:
+        if expected_digest is not None:
+            raise ValueError(conflict) from None
+        yield None
+        return
+    with handle:
+        if expected_digest is None:
+            raise ValueError(conflict)
+        digest = hashlib.sha256()
+        while True:
+            block = handle.read(block_size)
+            if not block:
+                break
+            digest.update(block)
+        if digest.hexdigest() != expected_digest:
+            raise ValueError(conflict)
+        handle.seek(0)
+        yield handle
