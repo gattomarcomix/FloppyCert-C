@@ -3,6 +3,7 @@ import hashlib
 import json
 import re
 from fc_blob_identity import git_blob_sha
+from fc_generation import compare_generation, require_minimum_generation
 
 AUTHORITY = "gattomarcomix/FloppyCert"
 SHA = re.compile(r"[0-9a-f]{40}")
@@ -20,8 +21,10 @@ def validate_snapshot(snapshot, trusted_commit, trusted_blob, minimum_generation
     if not isinstance(registry, dict) or registry.get("schema_version") != 1 or not isinstance(registry.get("plans"), dict):
         raise ValueError("FC009_INVALID_SNAPSHOT_REGISTRY")
     generation = registry.get("generation")
-    if type(generation) is not int or type(minimum_generation) is not int or minimum_generation < 0 or generation < minimum_generation:
-        raise ValueError("FC009_STALE_SNAPSHOT")
+    try:
+        require_minimum_generation(generation, minimum_generation)
+    except ValueError:
+        raise ValueError("FC009_STALE_SNAPSHOT") from None
     return registry
 
 def verify_authority_bytes(snapshot, raw, trusted_commit, trusted_blob, minimum_generation):
@@ -74,14 +77,13 @@ def reconcile_verified_registry(current, incoming):
                 or registry["generation"] < 0
                 or not isinstance(registry.get("plans"), dict)):
             raise ValueError("FC009_INVALID_RECONCILIATION_REGISTRY")
-    previous, candidate = current["generation"], incoming["generation"]
-    if candidate < previous:
+    status = compare_generation(current["generation"], incoming["generation"],
+                                incoming == current)
+    if status == "ROLLBACK":
         raise ValueError("FC009_RECONCILIATION_ROLLBACK")
-    if candidate == previous:
-        if incoming != current:
-            raise ValueError("FC009_RECONCILIATION_CONFLICT")
-        return "UNCHANGED"
-    return "ADVANCE"
+    if status == "CONFLICT":
+        raise ValueError("FC009_RECONCILIATION_CONFLICT")
+    return status
 
 
 def persist_verified_bundle(path, snapshot, raw, trusted_commit, trusted_blob,
