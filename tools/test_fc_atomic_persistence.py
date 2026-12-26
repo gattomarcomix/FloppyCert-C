@@ -66,5 +66,62 @@ class AtomicPublicationTests(unittest.TestCase):
         self.assertEqual(list(self.root.iterdir()), [self.path])
 
 
+
+class LocalCASTests(unittest.TestCase):
+    def setUp(self):
+        self.directory = tempfile.TemporaryDirectory()
+        self.addCleanup(self.directory.cleanup)
+        self.path = Path(self.directory.name) / "object"
+
+    def test_cas_creation_conflict_and_stale_writer(self):
+        import hashlib
+        from fc_atomic_persistence import exclusive_writer, read_cas_bytes
+        with exclusive_writer(self.path):
+            self.assertIsNone(read_cas_bytes(self.path, None))
+            atomic_publish(self.path, lambda f: f.write(b"old"))
+        digest = hashlib.sha256(b"old").hexdigest()
+        with exclusive_writer(self.path):
+            self.assertEqual(read_cas_bytes(self.path, digest), b"old")
+            atomic_publish(self.path, lambda f: f.write(b"new"))
+        with exclusive_writer(self.path):
+            for stale in (None, digest, "invalid"):
+                with self.assertRaisesRegex(ValueError, "LOCAL_CAS_CONFLICT"):
+                    read_cas_bytes(self.path, stale)
+        self.assertEqual(self.path.read_bytes(), b"new")
+
+    def test_contention_and_exception_release(self):
+        from fc_atomic_persistence import exclusive_writer
+        with self.assertRaisesRegex(RuntimeError, "interrupted"):
+            with exclusive_writer(self.path):
+                with self.assertRaises(BlockingIOError):
+                    with exclusive_writer(self.path):
+                        self.fail("second writer acquired lock")
+                raise RuntimeError("interrupted")
+        with exclusive_writer(self.path):
+            pass
+
+    def test_process_exit_releases_lock(self):
+        import subprocess
+        import sys
+        from fc_atomic_persistence import exclusive_writer
+        code = ("import os, sys; from fc_atomic_persistence import exclusive_writer; "
+                "lock = exclusive_writer(sys.argv[1]); lock.__enter__(); os._exit(17)")
+        child = subprocess.run([sys.executable, "-c", code, str(self.path)],
+                               cwd=Path(__file__).resolve().parent, timeout=10)
+        self.assertEqual(child.returncode, 17)
+        with exclusive_writer(self.path):
+            pass
+
+    def test_symlink_lock_rejected(self):
+        from fc_atomic_persistence import exclusive_writer
+        target = self.path.with_name("target")
+        target.write_bytes(b"untouched")
+        self.path.with_name("object.lock").symlink_to(target)
+        with self.assertRaises(OSError):
+            with exclusive_writer(self.path):
+                self.fail("symlink lock accepted")
+        self.assertEqual(target.read_bytes(), b"untouched")
+
+
 if __name__ == "__main__":
     unittest.main()
