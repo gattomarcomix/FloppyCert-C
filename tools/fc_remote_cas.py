@@ -111,3 +111,46 @@ def reconcile_uncertain_write(expected_head, previous_blob, desired_blob, observ
     if observed_head == expected_head:
         return "HOLD_UNCHANGED_HEAD"
     return "HOLD_HEAD_ADVANCED"
+
+
+def observe_remote_file(repository, branch, path, read):
+    """Acquire metadata at one pinned commit using authenticated GET transport.
+
+    Missing paths require a complete tree observation; HTTP errors are not absence.
+    read(repository, suffix) must raise on transport or authorization failure.
+    """
+    if not isinstance(repository, str) or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]*/[A-Za-z0-9][A-Za-z0-9_.-]*", repository) or branch != "main":
+        raise ValueError("REMOTE_CAS_INVALID_TARGET")
+    if not isinstance(path, str) or any(p in ("", ".", "..") for p in path.split("/")) or any(ord(c) < 32 or ord(c) == 127 for c in path):
+        raise ValueError("REMOTE_CAS_INVALID_PATH")
+    def checked_sha(value):
+        if not isinstance(value, str) or not SHA.fullmatch(value):
+            raise ValueError("REMOTE_CAS_INVALID_OBSERVATION")
+        return value
+    ref = read(repository, "/git/ref/heads/main")
+    if ref["ref"] != "refs/heads/main" or ref["object"]["type"] != "commit":
+        raise ValueError("REMOTE_CAS_INVALID_OBSERVATION")
+    head = checked_sha(ref["object"]["sha"])
+    commit = read(repository, "/git/commits/" + head)
+    if commit["sha"] != head:
+        raise ValueError("REMOTE_CAS_INVALID_OBSERVATION")
+    tree = checked_sha(commit["tree"]["sha"])
+    parts = path.split("/")
+    for index, part in enumerate(parts):
+        data = read(repository, "/git/trees/" + tree)
+        if data["sha"] != tree or data.get("truncated") is not False or not isinstance(data.get("tree"), list):
+            raise ValueError("REMOTE_CAS_INCOMPLETE_TREE")
+        matches = [entry for entry in data["tree"] if entry["path"] == part]
+        if not matches:
+            return head, None
+        if len(matches) != 1:
+            raise ValueError("REMOTE_CAS_INVALID_OBSERVATION")
+        entry = matches[0]
+        oid = checked_sha(entry["sha"])
+        if index == len(parts)-1:
+            if entry["type"] != "blob" or entry.get("mode") not in ("100644", "100755"):
+                raise ValueError("REMOTE_CAS_INVALID_FILE_TYPE")
+            return head, oid
+        if entry["type"] != "tree" or entry.get("mode") != "040000":
+            raise ValueError("REMOTE_CAS_INVALID_FILE_TYPE")
+        tree = oid
