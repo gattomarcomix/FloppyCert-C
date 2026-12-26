@@ -59,6 +59,34 @@ def reconciliation_plan(inventories, approved_blobs):
     return plan
 
 
+def acquire_approved_blob(path, expected, sources, token, fetch=None):
+    """Acquire immutable bytes from any eligible replica, verifying Git blob identity."""
+    import base64
+    import hashlib
+    import re
+    if not isinstance(expected, str) or not re.fullmatch(r"[0-9a-f]{40}", expected):
+        raise ValueError("ALIGNMENT_INVALID_APPROVED_BLOB")
+    if not isinstance(path, str) or not path or any(p in ("", ".", "..") for p in path.split("/")):
+        raise ValueError("ALIGNMENT_INVALID_PATH")
+    if not sources or any(repo not in REPOS for repo in sources):
+        raise ValueError("ALIGNMENT_INVALID_SOURCES")
+    fetch = api if fetch is None else fetch
+    for repo in dict.fromkeys(sources):
+        try:
+            item = fetch(repo, "/git/blobs/" + expected, token)
+            if item.get("sha") != expected or item.get("encoding") != "base64":
+                continue
+            raw = base64.b64decode("".join(item["content"].split()), validate=True)
+            if type(item.get("size")) is not int or item["size"] != len(raw):
+                continue
+            actual = hashlib.sha1(b"blob " + str(len(raw)).encode() + b"\0" + raw).hexdigest()
+            if actual == expected:
+                return raw
+        except (OSError, ValueError, KeyError, TypeError, AttributeError):
+            continue
+    raise ValueError("ALIGNMENT_NO_VERIFIED_BLOB")
+
+
 def audit(policy, inventories):
     if (policy["schema_version"] != 1 or policy["branch"] != "main"
             or tuple(policy["repositories"]) != REPOS
