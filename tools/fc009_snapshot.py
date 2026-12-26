@@ -167,13 +167,15 @@ def registry_sync_event(repository, branch, before, after, changed_paths):
     A missed event is recovered by comparing authoritative registry generations
     during the periodic poll. Replica writes must not trigger another fanout.
     """
-    if repository != AUTHORITY or branch != "refs/heads/main":
-        return False
-    if (not isinstance(before, str) or not SHA.fullmatch(before)
-            or not isinstance(after, str) or not SHA.fullmatch(after)
-            or before == "0" * 40 or after == "0" * 40):
-        raise ValueError("FC009_INVALID_SYNC_EVENT")
-    if not isinstance(changed_paths, (list, tuple, set)) or any(
-            not isinstance(path, str) for path in changed_paths):
-        raise ValueError("FC009_INVALID_SYNC_PATHS")
-    return before != after and "registry/qualified_baselines.json" in changed_paths
+    from fc_sync_event import authoritative_change
+    try:
+        return authoritative_change(
+            repository, branch, before, after, changed_paths,
+            authority=AUTHORITY,
+            authoritative_path="registry/qualified_baselines.json")
+    except ValueError as exc:
+        if str(exc) == "FCE_INVALID_SYNC_EVENT":
+            raise ValueError("FC009_INVALID_SYNC_EVENT") from None
+        if str(exc) == "FCE_INVALID_SYNC_PATHS":
+            raise ValueError("FC009_INVALID_SYNC_PATHS") from None
+        raise
