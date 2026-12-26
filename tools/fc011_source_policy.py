@@ -48,6 +48,13 @@ def verify_historical_manifest(request, manifest):
     for key in ("repository", "branch", "sha", "service", "test", "source_policy"):
         if not isinstance(request.get(key), str) or request[key] != row.get(key):
             return False
+    # Bind execution parameters to the authenticated immutable manifest.
+    import json
+    for key in ("execution", "timeout_seconds", "expected_results", "artifacts", "command", "expected_test_count"):
+        if (key in request) != (key in row):
+            return False
+        if key in request and json.dumps(request[key], sort_keys=True, allow_nan=False) != json.dumps(row[key], sort_keys=True, allow_nan=False):
+            return False
     if request["repository"] != "gattomarcomix/FloppyC" or not request["branch"]:
         return False
     import re
