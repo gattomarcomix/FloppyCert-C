@@ -57,5 +57,29 @@ class ReconciliationTests(unittest.TestCase):
             guard.reconciliation_plan(files, {path: approved})
 
 
+class BlobAcquisitionTests(unittest.TestCase):
+    def test_verified_fallback(self):
+        import hashlib
+        import base64
+        raw = b"shared data\n"
+        sha = hashlib.sha1(b"blob " + str(len(raw)).encode() + b"\0" + raw).hexdigest()
+        valid = dict(sha=sha, encoding="base64", size=len(raw),
+                     content=base64.b64encode(raw).decode())
+        calls = []
+        def fetch(repo, suffix, token):
+            calls.append(repo)
+            if repo == guard.REPOS[0]:
+                raise OSError("offline")
+            if repo == guard.REPOS[1]:
+                return dict(valid, content=base64.b64encode(b"x"*len(raw)).decode())
+            return valid
+        self.assertEqual(guard.acquire_approved_blob("config/shared.json", sha, guard.REPOS, "", fetch), raw)
+        self.assertEqual(calls, list(guard.REPOS[:3]))
+        with self.assertRaises(ValueError):
+            guard.acquire_approved_blob("config/shared.json", sha, guard.REPOS[:2], "", fetch)
+        with self.assertRaises(ValueError):
+            guard.acquire_approved_blob("../shared.json", sha, guard.REPOS, "", fetch)
+
+
 if __name__ == "__main__":
     unittest.main()
