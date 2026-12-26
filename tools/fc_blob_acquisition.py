@@ -19,3 +19,31 @@ def decode_verified_blob(item, expected):
     if git_blob_sha(raw) != expected:
         raise ValueError("BLOB_IDENTITY_MISMATCH")
     return raw
+
+
+def decode_base64_chunks(chunks):
+    """Decode text chunks strictly, retaining at most three residual characters."""
+    pending = ""
+    finished = False
+    for chunk in chunks:
+        if not isinstance(chunk, str):
+            raise ValueError("BLOB_INVALID_CONTENT")
+        clean = "".join(chunk.split())
+        if not clean:
+            continue
+        if finished:
+            raise ValueError("BLOB_TRAILING_BASE64")
+        data = pending + clean
+        end = len(data) - len(data) % 4
+        complete, pending = data[:end], data[end:]
+        if not complete:
+            continue
+        if "=" in complete:
+            if pending or "=" in complete[:-4]:
+                raise ValueError("BLOB_TRAILING_BASE64")
+            finished = True
+        decoded = base64.b64decode(complete, validate=True)
+        if decoded:
+            yield decoded
+    if pending:
+        raise ValueError("BLOB_INCOMPLETE_BASE64")
