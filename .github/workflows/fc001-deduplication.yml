@@ -3,6 +3,8 @@ on:
   push:
     branches: [main]
     paths:
+      - tools/fc_sync_event.py
+      - tools/test_fc_sync_event.py
       - tools/fc_generation.py
       - tools/test_fc_generation.py
       - tools/fc_remote_cas.py
@@ -46,6 +48,8 @@ jobs:
       - uses: actions/checkout@v5
         with:
           persist-credentials: false
+      - run: python3 tools/test_fc_sync_event.py -v
+      - run: python3 -O tools/test_fc_sync_event.py
       - run: python3 tools/test_fc_generation.py -v
       - run: python3 -O tools/test_fc_generation.py
       - run: python3 tools/test_fc_remote_cas.py -v
