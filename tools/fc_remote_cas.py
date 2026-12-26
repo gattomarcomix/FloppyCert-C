@@ -90,3 +90,24 @@ def classify_commit_response(result):
     if isinstance(oid, str) and SHA.fullmatch(oid):
         return ("COMMITTED", oid)
     return ("UNKNOWN", None)
+
+
+def reconcile_uncertain_write(expected_head, previous_blob, desired_blob, observed_head, observed_blob):
+    """Classify a verified observation, not the identity of a past operation.
+
+    Observations must come from the same pinned repository commit.
+    No outcome grants permission to retry an uncertain operation.
+    """
+    for value in (expected_head, desired_blob, observed_head):
+        if not isinstance(value, str) or not SHA.fullmatch(value):
+            raise ValueError("REMOTE_CAS_INVALID_OBSERVATION")
+    for value in (previous_blob, observed_blob):
+        if value is not None and (not isinstance(value, str) or not SHA.fullmatch(value)):
+            raise ValueError("REMOTE_CAS_INVALID_OBSERVATION")
+    if observed_head == expected_head and observed_blob != previous_blob:
+        return "HOLD_INCONSISTENT_OBSERVATION"
+    if observed_blob == desired_blob:
+        return "CONTENT_CONVERGED"
+    if observed_head == expected_head:
+        return "HOLD_UNCHANGED_HEAD"
+    return "HOLD_HEAD_ADVANCED"
