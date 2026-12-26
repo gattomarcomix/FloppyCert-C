@@ -3,6 +3,9 @@ on:
   push:
     branches: [main]
     paths:
+      - tools/fc_alignment_guard.py
+      - tools/test_fc_alignment_guard.py
+      - config/alignment_guard.json
       - tools/federated_poller.py
       - tools/test_federated_poller.py
       - tools/fc002_registry.py
@@ -32,6 +35,8 @@ jobs:
       - uses: actions/checkout@v5
         with:
           persist-credentials: false
+      - run: python3 tools/test_fc_alignment_guard.py -v
+      - run: python3 -O tools/test_fc_alignment_guard.py
       - run: python3 tools/test_federated_poller.py -v
       - run: python3 -O tools/test_federated_poller.py
       - run: python3 tools/test_fc002_registry.py -v
