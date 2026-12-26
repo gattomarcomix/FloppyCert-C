@@ -148,5 +148,43 @@ class ReconciliationTests(unittest.TestCase):
             observe_remote_file(repo,"main","config/file",Mock(side_effect=OSError("offline")))
 
 
+
+class TransactionTests(unittest.TestCase):
+    def test_transaction_matrix(self):
+        from unittest.mock import patch
+        from fc_remote_cas import remote_file_transaction
+        from fc_blob_identity import git_blob_sha
+        a,b,c = "a"*40,"b"*40,"c"*40
+        raw = b"approved"
+        desired = git_blob_sha(raw)
+        success = {"data":{"createCommitOnBranch":{"commit":{"oid":c}}}}
+        conflict = {"errors":[{"type":"STALE_DATA","path":["createCommitOnBranch"]}]}
+        cases = [
+            ("commit",b,[(a,b),(c,desired)],success,("COMMITTED",c),1),
+            ("aligned",desired,[(a,desired)],success,("ALREADY_ALIGNED",None),0),
+            ("stale",b,[(c,b)],success,("HOLD_PRECONDITION",None),0),
+            ("preimage",b,[(a,desired)],success,("HOLD_PRECONDITION",None),0),
+            ("conflict",b,[(a,b)],conflict,("CONFLICT",None),1),
+            ("timeout converged",b,[(a,b),(c,desired)],TimeoutError(),("CONTENT_CONVERGED",None),1),
+            ("timeout unchanged",b,[(a,b),(a,b)],TimeoutError(),("HOLD_UNCHANGED_HEAD",None),1),
+            ("timeout advanced",b,[(a,b),(c,b)],TimeoutError(),("HOLD_HEAD_ADVANCED",None),1),
+            ("malformed",b,[(a,b),(c,desired)],{},("CONTENT_CONVERGED",None),1),
+            ("drift",b,[(a,b),(c,b)],success,("HOLD_POSTFLIGHT_DRIFT",c),1),
+            ("unverified",b,[(a,b),OSError()],success,("HOLD_POSTFLIGHT_UNVERIFIED",c),1),
+            ("unknown unverified",b,[(a,b),OSError()],TimeoutError(),("HOLD_POSTFLIGHT_UNVERIFIED",None),1),
+        ]
+        for name, previous, observations, response, expected, calls in cases:
+            with self.subTest(name=name):
+                execute = Mock(side_effect=response) if isinstance(response, Exception) else Mock(return_value=response)
+                read = Mock()
+                with patch("fc_remote_cas.observe_remote_file", side_effect=observations) as observe:
+                    result = remote_file_transaction("gattomarcomix/FloppyCert","main","config/file",a,previous,raw,"test",read,execute)
+                self.assertEqual(result,expected)
+                self.assertEqual(execute.call_count,calls)
+                self.assertEqual(observe.call_count,len(observations))
+                if calls:
+                    self.assertEqual(execute.call_args.args[1]["input"]["expectedHeadOid"],a)
+
+
 if __name__ == "__main__":
     unittest.main()
