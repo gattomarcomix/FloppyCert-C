@@ -116,3 +116,44 @@ def acquire_raw_response(response, expected, size, block_size=65536):
             yield raw
 
     return acquire_verified_bytes(blocks(), expected, size)
+
+
+def acquire_github_blob(repository, expected, size, token, block_size=65536):
+    """Fetch an exact GitHub blob using authenticated raw streaming.
+
+    Authorization of the repository, expected identity and size belongs
+    to the caller. Redirects are rejected to protect credentials.
+    """
+    import urllib.request
+    import urllib.error
+
+    if not isinstance(repository, str) or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]*/[A-Za-z0-9][A-Za-z0-9_.-]*", repository):
+        raise ValueError("BLOB_INVALID_REPOSITORY")
+    if not isinstance(expected, str) or not re.fullmatch(r"[0-9a-f]{40}", expected):
+        raise ValueError("BLOB_INVALID_IDENTITY")
+    if type(size) is not int or size < 0:
+        raise ValueError("BLOB_INVALID_SIZE")
+    if type(block_size) is not int or block_size <= 0:
+        raise ValueError("BLOB_INVALID_BLOCK_SIZE")
+    if not isinstance(token, str) or not token or any(c.isspace() or ord(c) < 32 or ord(c) == 127 for c in token):
+        raise ValueError("BLOB_INVALID_TOKEN")
+
+    class RejectRedirect(urllib.request.HTTPRedirectHandler):
+        def redirect_request(self, req, fp, code, msg, headers, newurl):
+            return None
+
+    request = urllib.request.Request(
+        f"https://api.github.com/repos/{repository}/git/blobs/{expected}",
+        headers={"Authorization": "Bearer " + token,
+                 "Accept": "application/vnd.github.raw+json",
+                 "Accept-Encoding": "identity",
+                 "X-GitHub-Api-Version": "2022-11-28",
+                 "User-Agent": "FloppyCert-FCE"},
+        method="GET")
+    opener = urllib.request.build_opener(RejectRedirect())
+    try:
+        with opener.open(request, timeout=30) as response:
+            return acquire_raw_response(response, expected, size, block_size)
+    except urllib.error.HTTPError as exc:
+        exc.close()
+        raise ValueError("BLOB_HTTP_STATUS") from None
