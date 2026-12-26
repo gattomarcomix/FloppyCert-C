@@ -101,8 +101,8 @@ def acquire_raw_response(response, expected, size, block_size=65536):
     if response.status != 200:
         raise ValueError("BLOB_HTTP_STATUS")
     media = response.headers.get("Content-Type", "").split(";", 1)[0].strip().lower()
-    if media not in ("application/octet-stream", "application/vnd.github.raw", "application/vnd.github.raw+json"):
-        raise ValueError("BLOB_HTTP_MEDIA_TYPE")
+    if media not in ("application/octet-stream", "application/vnd.github.raw", "application/vnd.github.raw+json", "text/plain"):
+        raise ValueError("BLOB_HTTP_MEDIA_TYPE:" + repr(media[:128]))
     if response.headers.get("Content-Encoding", "identity").lower() != "identity":
         raise ValueError("BLOB_HTTP_ENCODING")
 
