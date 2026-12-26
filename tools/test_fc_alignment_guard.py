@@ -81,5 +81,27 @@ class BlobAcquisitionTests(unittest.TestCase):
             guard.acquire_approved_blob("../shared.json", sha, guard.REPOS, "", fetch)
 
 
+class AtomicApplicationTests(unittest.TestCase):
+    def test_conditional_application(self):
+        import hashlib
+        from unittest.mock import Mock
+        raw = b"approved"
+        expected = hashlib.sha1(b"blob " + str(len(raw)).encode() + b"\0" + raw).hexdigest()
+        head, previous = "a"*40, "b"*40
+        repo, path = guard.REPOS[0], "config/shared.json"
+        writer = Mock(return_value=True)
+        reader = Mock(side_effect=[(head, previous), ("c"*40, expected)])
+        self.assertEqual(guard.apply_verified_blob(repo,path,expected,previous,raw,reader,writer), "ALIGNED")
+        writer.assert_called_once_with(repo,path,head,previous,raw)
+        for current, status in [(expected,"ALREADY_ALIGNED"),("d"*40,"HOLD_CONCURRENT_CHANGE")]:
+            writer.reset_mock()
+            self.assertEqual(guard.apply_verified_blob(repo,path,expected,previous,raw,Mock(return_value=(head,current)),writer),status)
+            writer.assert_not_called()
+        self.assertEqual(guard.apply_verified_blob(repo,path,expected,previous,raw,Mock(return_value=(head,previous)),Mock(return_value=False)), "HOLD_CONCURRENT_CHANGE")
+        self.assertEqual(guard.apply_verified_blob(repo,path,expected,previous,raw,Mock(return_value=(head,previous)),Mock(return_value=True)), "HOLD_POSTFLIGHT_DRIFT")
+        with self.assertRaises(ValueError):
+            guard.apply_verified_blob(repo,path,expected,previous,b"tampered",reader,writer)
+
+
 if __name__ == "__main__":
     unittest.main()
