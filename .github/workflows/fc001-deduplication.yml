@@ -3,6 +3,8 @@ on:
   push:
     branches: [main]
     paths:
+      - tools/fc_blob_identity.py
+      - tools/test_fc_blob_identity.py
       - tools/fc_alignment_guard.py
       - tools/test_fc_alignment_guard.py
       - config/alignment_guard.json
@@ -35,6 +37,8 @@ jobs:
       - uses: actions/checkout@v5
         with:
           persist-credentials: false
+      - run: python3 tools/test_fc_blob_identity.py -v
+      - run: python3 -O tools/test_fc_blob_identity.py
       - run: python3 tools/test_fc_alignment_guard.py -v
       - run: python3 -O tools/test_fc_alignment_guard.py
       - run: python3 tools/test_federated_poller.py -v
