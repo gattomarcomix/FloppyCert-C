@@ -1,7 +1,7 @@
 """Regression tests for verified Git blob acquisition."""
 import base64
 import unittest
-from fc_blob_acquisition import decode_verified_blob, decode_base64_chunks, acquire_verified_stream
+from fc_blob_acquisition import decode_verified_blob, decode_base64_chunks, acquire_verified_stream, acquire_raw_response
 from fc_blob_identity import git_blob_sha
 
 
@@ -125,6 +125,52 @@ class VerifiedStreamTests(unittest.TestCase):
                 with self.assertRaises(OSError):
                     acquire_verified_stream(iter(("YQ==",)), git_blob_sha(b"a"), 1)
             staged.close.assert_called_once_with()
+
+
+
+class RawResponseTests(unittest.TestCase):
+    def response(self, raw=b"hello\n", status=200, headers=None):
+        import io
+        from unittest.mock import Mock
+        stream = io.BytesIO(raw)
+        response = Mock()
+        response.status = status
+        response.headers = headers if headers is not None else {"Content-Type": "application/octet-stream"}
+        response.read.side_effect = stream.read
+        return response
+
+    def test_bounded_reads(self):
+        raw = bytes(range(256)) * 1025
+        response = self.response(raw)
+        with acquire_raw_response(response, git_blob_sha(raw), len(raw), 257) as staged:
+            self.assertEqual(staged.read(), raw)
+        self.assertGreater(response.read.call_count, 1)
+        self.assertTrue(all(call.args == (257,) for call in response.read.call_args_list))
+        response.close.assert_not_called()
+
+    def test_reject_headers_before_read(self):
+        for status, headers in [(206, {"Content-Type": "application/octet-stream"}),
+                                (200, {"Content-Type": "application/json"}),
+                                (200, {"Content-Type": "application/octet-stream", "Content-Encoding": "gzip"})]:
+            response = self.response(status=status, headers=headers)
+            with self.assertRaises(ValueError):
+                acquire_raw_response(response, git_blob_sha(b""), 0)
+            response.read.assert_not_called()
+
+    def test_invalid_body(self):
+        for raw, size in [(b"hell", 6), (b"hello!", 6), (b"hello\n!", 6)]:
+            with self.assertRaises(ValueError):
+                acquire_raw_response(self.response(raw), git_blob_sha(b"hello\n"), size, 2)
+        response = self.response()
+        response.read.side_effect = None
+        response.read.return_value = b"oversized"
+        with self.assertRaisesRegex(ValueError, "BLOB_INVALID_HTTP_BLOCK"):
+            acquire_raw_response(response, git_blob_sha(b"hello\n"), 6, 2)
+        for size in (0, -1, True, 1.5):
+            response = self.response()
+            with self.assertRaisesRegex(ValueError, "BLOB_INVALID_BLOCK_SIZE"):
+                acquire_raw_response(response, git_blob_sha(b""), 0, size)
+            response.read.assert_not_called()
 
 
 if __name__ == "__main__":
