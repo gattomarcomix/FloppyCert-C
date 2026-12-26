@@ -124,7 +124,7 @@ class EngineTests(unittest.TestCase):
                         "tools/fc011_devtest_admission.sh", "tools/fc011_devtest_contract.py", "tools/fc011_devtest_queue.py", "tools/fc011_devtest_standard.sh",
                         "tools/fc011_devtest_a.sh", "tools/fc011_devtest_winapi.sh",
                         "tools/fc011_devtest_2192.sh", "tools/fc011_devtest_c_basic.sh",
-                        "tools/fc011_devtest_d024.sh", "tools/fc011_source_policy.py", "tools/fc011_manifest_acquisition.py"):
+                        "tools/fc011_devtest_d024.sh", "tools/fc011_source_policy.py", "tools/fc011_manifest_acquisition.py", "tools/fc011_attestation.py", "tools/fc011_source_authorization.py"):
             calls = []
             def fake_api(method, path, token, payload=None):
                 calls.append(method)
