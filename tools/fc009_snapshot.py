@@ -2,6 +2,7 @@
 import hashlib
 import json
 import re
+from fc_blob_identity import git_blob_sha
 
 AUTHORITY = "gattomarcomix/FloppyCert"
 SHA = re.compile(r"[0-9a-f]{40}")
@@ -28,7 +29,7 @@ def verify_authority_bytes(snapshot, raw, trusted_commit, trusted_blob, minimum_
     registry = validate_snapshot(snapshot, trusted_commit, trusted_blob, minimum_generation)
     if not isinstance(raw, bytes):
         raise ValueError("FC009_INVALID_AUTHORITY_BYTES")
-    digest = hashlib.sha1(b"blob " + str(len(raw)).encode("ascii") + b"\0" + raw).hexdigest()
+    digest = git_blob_sha(raw)
     if digest != trusted_blob or json.loads(raw) != registry:
         raise ValueError("FC009_SNAPSHOT_CONTENT_MISMATCH")
     return registry
