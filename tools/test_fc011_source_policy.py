@@ -31,3 +31,19 @@ class SourcePolicyTests(unittest.TestCase):
             row = {"service": "DEV_TEST", "source_policy": "historical_commit",
                    "worker": "gattomarcomix/FloppyCert" + suffix}
             self.assertEqual(resolve_source_policy(row, True), "historical_commit")
+
+
+class HistoricalManifestTests(unittest.TestCase):
+    def test_exact_binding(self):
+        from fc011_source_policy import verify_historical_manifest
+        row = dict(id="r1", repository="gattomarcomix/FloppyC", branch="line/test",
+                   sha="a"*40, service="DEV_TEST", test="smoke", source_policy="historical_commit")
+        request = dict(row, requester="LINE 0")
+        manifest = dict(requester="LINE 0", requests=[row])
+        self.assertTrue(verify_historical_manifest(request, manifest))
+        for key in ("id", "repository", "branch", "sha", "service", "test", "source_policy", "requester"):
+            with self.subTest(key=key):
+                self.assertFalse(verify_historical_manifest(dict(request, **{key: "wrong"}), manifest))
+        self.assertFalse(verify_historical_manifest(request, dict(manifest, requests=[row, row])))
+        self.assertFalse(verify_historical_manifest(request, dict(manifest, requests=[dict(row, request_id="other")])))
+        self.assertFalse(verify_historical_manifest(request, None))
