@@ -3,6 +3,8 @@ on:
   push:
     branches: [main]
     paths:
+      - tools/fc_blob_acquisition.py
+      - tools/test_fc_blob_acquisition.py
       - tools/fc_blob_identity.py
       - tools/test_fc_blob_identity.py
       - tools/fc_alignment_guard.py
@@ -38,6 +40,8 @@ jobs:
       - uses: actions/checkout@v5
         with:
           persist-credentials: false
+      - run: python3 tools/test_fc_blob_acquisition.py -v
+      - run: python3 -O tools/test_fc_blob_acquisition.py
       - run: python3 tools/test_fc_blob_identity.py -v
       - run: python3 -O tools/test_fc_blob_identity.py
       - run: python3 tools/test_fc_alignment_guard.py -v
