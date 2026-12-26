@@ -3,6 +3,8 @@ on:
   push:
     branches: [main]
     paths:
+      - tools/fc_remote_cas.py
+      - tools/test_fc_remote_cas.py
       - tools/fc_atomic_persistence.py
       - tools/test_fc_atomic_persistence.py
       - tools/fc_blob_acquisition.py
@@ -42,6 +44,8 @@ jobs:
       - uses: actions/checkout@v5
         with:
           persist-credentials: false
+      - run: python3 tools/test_fc_remote_cas.py -v
+      - run: python3 -O tools/test_fc_remote_cas.py
       - run: python3 tools/test_fc_atomic_persistence.py -v
       - run: python3 -O tools/test_fc_atomic_persistence.py
       - run: python3 tools/test_fc_blob_acquisition.py -v
