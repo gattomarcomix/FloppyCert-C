@@ -143,6 +143,29 @@ def git_compare_and_swap(repo, path, head, previous, raw, execute):
     return isinstance(oid, str) and re.fullmatch(r"[0-9a-f]{40}", oid) is not None
 
 
+def reconcile_approved(inventories, approved_blobs, token, read_current, writer, fetch=None):
+    """Run one bounded reconciliation pass against independently approved identities."""
+    results = []
+    for item in reconciliation_plan(inventories, approved_blobs):
+        path, expected = item["path"], item["expected"]
+        if item["status"] != "READY":
+            results.append({"path": path, "status": item["status"]})
+            continue
+        if not path.startswith(("config/", "tools/", "docs/")):
+            results.append({"path": path, "status": "HOLD_UNSUPPORTED_PATH"})
+            continue
+        try:
+            raw = acquire_approved_blob(path, expected, item["sources"], token, fetch)
+        except ValueError:
+            results.append({"path": path, "status": "HOLD_NO_VERIFIED_BLOB"})
+            continue
+        for repo in item["targets"]:
+            status = apply_verified_blob(repo, path, expected, inventories[repo].get(path),
+                                         raw, read_current, writer)
+            results.append({"path": path, "repo": repo, "status": status})
+    return results
+
+
 def audit(policy, inventories):
     if (policy["schema_version"] != 1 or policy["branch"] != "main"
             or tuple(policy["repositories"]) != REPOS
