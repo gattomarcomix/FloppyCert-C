@@ -1,7 +1,7 @@
 """Regression tests for verified Git blob acquisition."""
 import base64
 import unittest
-from fc_blob_acquisition import decode_verified_blob, decode_base64_chunks
+from fc_blob_acquisition import decode_verified_blob, decode_base64_chunks, acquire_verified_stream
 from fc_blob_identity import git_blob_sha
 
 
@@ -67,6 +67,64 @@ class IncrementalBase64Tests(unittest.TestCase):
                        ["YWJj", "!!!!"], ["YWJj", None], ["éAAA"]):
             with self.subTest(chunks=chunks), self.assertRaises(ValueError):
                 list(decode_base64_chunks(iter(chunks)))
+
+
+
+class VerifiedStreamTests(unittest.TestCase):
+    def test_verified_file(self):
+        raw = b"hello\n"
+        with acquire_verified_stream(iter(("aG", "Vsb", "G8K")), git_blob_sha(raw), len(raw)) as staged:
+            self.assertEqual(staged.tell(), 0)
+            self.assertEqual(staged.read(), raw)
+        self.assertTrue(staged.closed)
+
+    def test_large_pipeline(self):
+        from fc_blob_identity import git_blob_sha_chunks
+        raw = b"abc" * 16384
+        encoded = "YWJj" * 16384
+        count = 1025
+        size = len(raw) * count
+        expected = git_blob_sha_chunks((raw for _ in range(count)), size)
+        with acquire_verified_stream((encoded for _ in range(count)), expected, size) as staged:
+            self.assertEqual(git_blob_sha_chunks(iter(lambda: staged.read(65536), b""), size), expected)
+
+    def test_cleanup_on_invalid_stream(self):
+        import tempfile
+        from unittest.mock import patch
+        raw = b"hello\n"
+        expected = git_blob_sha(raw)
+        def interrupted():
+            yield "aGVs"
+            raise OSError("transport interrupted")
+        for chunks, size, error in [
+            (iter(("aGVsbG8L",)), 6, ValueError),
+            (iter(("aGVs",)), 6, ValueError),
+            (iter(("aGVsbG8K",)), 5, ValueError),
+            (iter(("aGVs", "!!!!")), 6, ValueError),
+            (interrupted(), 6, OSError),
+        ]:
+            with self.subTest(size=size, error=error):
+                staged = tempfile.TemporaryFile(mode="w+b")
+                try:
+                    with patch("tempfile.TemporaryFile", return_value=staged):
+                        with self.assertRaises(error):
+                            acquire_verified_stream(chunks, expected, size)
+                    self.assertTrue(staged.closed)
+                finally:
+                    staged.close()
+
+    def test_cleanup_on_write_failure(self):
+        from unittest.mock import Mock, patch
+        for outcome in (0, OSError("disk full")):
+            staged = Mock()
+            if isinstance(outcome, Exception):
+                staged.write.side_effect = outcome
+            else:
+                staged.write.return_value = outcome
+            with patch("tempfile.TemporaryFile", return_value=staged):
+                with self.assertRaises(OSError):
+                    acquire_verified_stream(iter(("YQ==",)), git_blob_sha(b"a"), 1)
+            staged.close.assert_called_once_with()
 
 
 if __name__ == "__main__":
