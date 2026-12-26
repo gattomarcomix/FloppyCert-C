@@ -12,6 +12,7 @@ on:
       - tools/test_federated_poller.py
       - tools/fc002_registry.py
       - tools/fc009_hierarchical.py
+      - tools/fc009_snapshot.py
       - tools/fc009_designations.json
       - tools/test_fc009_hierarchical.py
       - tools/test_fc002_registry.py
