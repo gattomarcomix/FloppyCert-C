@@ -154,3 +154,46 @@ def observe_remote_file(repository, branch, path, read):
         if entry["type"] != "tree" or entry.get("mode") != "040000":
             raise ValueError("REMOTE_CAS_INVALID_FILE_TYPE")
         tree = oid
+
+
+def remote_file_transaction(repository, branch, path, expected_head,
+                            previous_blob, raw, message, read, execute):
+    """Single-attempt content CAS; caller supplies authorization and transports.
+
+    Returns (status, commit_oid_or_none). No retry, even after convergence.
+    A confirmed commit is distinct from observed content convergence.
+    """
+    from fc_blob_identity import git_blob_sha
+    if not isinstance(expected_head, str) or not SHA.fullmatch(expected_head):
+        raise ValueError("REMOTE_CAS_INVALID_HEAD")
+    if previous_blob is not None and (not isinstance(previous_blob, str) or not SHA.fullmatch(previous_blob)):
+        raise ValueError("REMOTE_CAS_INVALID_OBSERVATION")
+    if not isinstance(raw, bytes) or not isinstance(message, str) or not message.strip():
+        raise ValueError("REMOTE_CAS_INVALID_CONTENT")
+    desired = git_blob_sha(raw)
+    head, blob = observe_remote_file(repository, branch, path, read)
+    if head != expected_head or blob != previous_blob:
+        return ("HOLD_PRECONDITION", None)
+    if blob == desired:
+        return ("ALREADY_ALIGNED", None)
+    outcome = ("UNKNOWN", None)
+    def classified_execute(query, variables):
+        nonlocal outcome
+        outcome = classify_commit_response(execute(query, variables))
+        return {"data": {"createCommitOnBranch": {"commit": {"oid": outcome[1]}}}} if outcome[0] == "COMMITTED" else {}
+    try:
+        commit_file_cas(repository, branch, path, expected_head, raw, message, classified_execute)
+    except (OSError, RuntimeError):
+        outcome = ("UNKNOWN", None)
+    if outcome[0] == "CONFLICT":
+        return outcome
+    try:
+        observed_head, observed_blob = observe_remote_file(repository, branch, path, read)
+    except (OSError, RuntimeError, ValueError, KeyError, TypeError):
+        return ("HOLD_POSTFLIGHT_UNVERIFIED", outcome[1])
+    if outcome[0] == "COMMITTED":
+        if observed_blob == desired:
+            return ("COMMITTED", outcome[1])
+        return ("HOLD_POSTFLIGHT_DRIFT", outcome[1])
+    return (reconcile_uncertain_write(expected_head, previous_blob, desired,
+                                      observed_head, observed_blob), None)
