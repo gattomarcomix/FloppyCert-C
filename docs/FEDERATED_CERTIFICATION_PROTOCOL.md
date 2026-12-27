@@ -1,7 +1,7 @@
-# FloppyCert — Federated Certification Protocol (FCP) v1.21
+# FloppyCert — Federated Certification Protocol (FCP) v1.21 — owner amendment to §11
 
 **Status:** Normative operating contract; implementation coverage is explicitly recorded below.  
-**Effective:** 2026-12-25.  
+**Base version:** 2026-12-25. Amendment effective on authorized publication.
 **Authority:** User-approved federated workflow. This document governs certification requests, result handling, corrective ownership and recertification. It does **not** authorize uncontrolled merges, promotion, or bypass of project gates. Only controlled hierarchical alignment (§5A) and LINE 0 central integration under §5B are authorized within their respective scopes.  
 **Canonical location:** `gattomarcomix/FloppyCert/docs/FEDERATED_CERTIFICATION_PROTOCOL.md`. FloppyChat transports notifications and handoffs, but is **not** the authoritative definition of this protocol.
 
@@ -30,7 +30,7 @@
 
 **Consequence:** A chat that receives a binding `{GATE}_FAIL` or detects a defect must either produce a corrective SHA or explicitly delegate to a competent subordinate. Escalating to LINE 0 or LINE 7 solely to have them solve the problem is a protocol violation.
 
-Only corrective assignments travel downward. Evidence, mandatory alerts and status may travel in any required direction. If BG001 prevents editing the affected branch, retain ownership, prepare a reproducible test and proposed patch within authorized scope, and request intake by the authorized maintainer. Record HOLD for any missing permission. Never cross a branch boundary to satisfy this rule. Share a verified fix with its source SHA, evidence and applicability both upward and downward.
+Only corrective assignments travel downward. Evidence, mandatory alerts and status may travel in any required direction. If the mandate does not cover editing the affected branch, retain ownership, prepare a reproducible test and proposed patch within authorized scope, and request intake by the authorized maintainer. Record HOLD for any missing permission. Never cross a branch boundary to satisfy this rule. Share a verified fix with its source SHA, evidence and applicability both upward and downward.
 
 
 **Clarification (2026-12-24):** Whoever detects a regression is responsible for the fix. Detection creates ownership. The detector solves or delegates downward. Escalating solely for a superior to solve is a protocol violation unless no competent owner exists.
@@ -154,7 +154,7 @@ LINE 0 alone decides and executes central integration and promotion. PLAN owners
 
 1. Reuse the existing DELIVERY and evidence references. Record a unique package ID and revision, mode, owner, source repository and branch, full source HEAD, ordered full commit SHAs, central target branch and base SHA, prerequisites, affected interfaces, tests, gate evidence and rollback plan. No additional approval tier. Existing submissions retain their history. Complete missing fields before selection.
 2. The integrator checks source ancestry, dependency closure, prior intake including equivalent patches, and reversibility. Never split an ABI change from required consumers or omit a prerequisite to evade a failed gate. Hold ambiguous or conflicting packages and their dependents. Apply §1A to corrections.
-3. LINE 0 performs BG001 preflight and builds an isolated candidate from the current authorized central base. Apply only the declared changes in order, preserving source-to-result SHA mapping. Record conflict resolutions as reviewed changes in a new revision. Never experiment directly on the baseline.
+3. LINE 0 checks its mandate and base under §11 and builds an isolated candidate from the current authorized central base. Apply only the declared changes in order, preserving source-to-result SHA mapping. Record conflict resolutions as reviewed changes in a new revision. Never experiment directly on the baseline.
 4. Independent packages may share a candidate. Record its ordered package list and exact SHA. On failure, isolate by splitting along dependency boundaries and rebuild each surviving candidate. A failing combination cannot be promoted. Revalidate each changed SHA. An unchanged, unrelated package may remain queued.
 5. Require all applicable FCP gates including R3, SAN, PERF and FC013 FULL with verified receipts for the exact final candidate and required configurations. Prior PLAN results cannot certify a different SHA. Missing, stale, failed or incomplete required evidence means HOLD. Apply existing deduplication rules only to identical evidence keys.
 6. Immediately before publication recheck target HEAD against the pinned base. On drift rebuild and recertify. Use a guarded non-forced update to the exact certified commit. If the integration method produces a new merge SHA, certify that SHA before promotion. Verify remote HEAD and record the decision, previous and resulting SHAs, package mapping and receipts. Only then report PROMOTED and distribute the verified result up and down under §1A.
@@ -205,7 +205,7 @@ This is an operational procedure using existing handoffs. Publication does not i
 
 **Implemented and no longer future:**
 - FC009 hierarchical detection and incremental alignment (IHR).
-- BG001 fail-closed branch guard against registry/authorized_branches.json.
+- Authorized writes under §11.
 - FC011 request/receipt cycle with public outbox receipts.
 - Retention and quarantine on public outboxes.
 
@@ -295,17 +295,15 @@ The LINE resolves the failure by publishing a new SHA that obtains a PASS on the
 
 
 
-## 11. BG001 — Branch Guard (v1.11)
+## 11. Authorized Git changes
 
-Normative. Every chat must know its authorized repository and branch. Before any write, preflight must verify repository, authorized branch and HEAD. Every GitHub create, update or delete must name the destination branch explicitly. Omitting the branch parameter is forbidden. If the tool cannot specify or verify the destination branch, the operation is forbidden. No fallback. No force push.
+Use the current verifiable owner instruction or a valid delegated assignment. Identify the actor, exact repository, explicit branch and permitted changes. A specific owner decision supersedes stale chat assignments within that scope. Stop if authority is unclear. No registry update, separate approval chain, token in the chat runtime or mandatory BG001 report is needed. An authenticated connector is sufficient.
 
-A write on an unauthorized branch is `BRANCH_GUARD_FAIL`. It blocks the responsible chat and any recipients actually involved. It does not impose a general HOLD on unrelated lines.
+Read the branch tip once and check the affected paths at that revision. Reuse trusted evidence for the same immutable objects. Publish only the reviewed delta with an atomic comparison against that exact branch tip (expectedHeadOid or equivalent). Never force, omit the branch, use a file SHA alone as a branch lease, or retry on a new tip without reviewing it. On uncertain outcome, reconcile before any further write.
 
-Canonical: `docs/BRANCH_GUARD.md`
-Registry: `registry/authorized_branches.json`
-Helper: `tools/fc_branch_guard.py`
+Verify the resulting commit, parent, exact changed paths, modes and contents, and its membership in the intended branch. If the branch advanced, verify ancestry and current affected paths. Stop on mismatch. Report the commit and verification result or the specific blocker. Contain any unauthorized write and notify the responsible maintainer privately.
 
-Every CODE turn must report a `branch_guard` section. `NOT_APPLICABLE` is allowed only in turns with no Git write.
+This replaces BG001 for all LINEs, PLANs and integration chats. It grants no new promotion or dispatch authority. Machine identities, automation-specific authorization, WESTA, evidence, queue and lease fencing, certification gates and PUBLIC_CI_BOUNDARY remain mandatory.
 
 ## 12. FC011 — Public Remote Execution (v1.11)
 
@@ -375,7 +373,7 @@ A bounded impediment must not paralyze independent acquisitions.
 No productivity objective authorizes weakening gates, correctness or coverage.
 
 ### 11.7 Limits of supervision
-The supervisor cannot: bypass BG001; authorize promotions lacking required certifications; alter test expectations to obtain PASS; improperly transfer regression responsibility; autonomously introduce new protocols or authorization levels; declare activities complete without verifiable evidence.
+The supervisor cannot: bypass §11; authorize promotions lacking required certifications; alter test expectations to obtain PASS; improperly transfer regression responsibility; autonomously introduce new protocols or authorization levels; declare activities complete without verifiable evidence.
 Impediments requiring a project-owner decision must be communicated concisely with evidence and possible solutions.
 
 ## 10. Changelog
@@ -449,7 +447,7 @@ Validator: `tools/fc013_coverage_validator.py`
 Normative for FloppyCert, FloppyCert-A, FloppyCert-B and FloppyCert-C infrastructure maintenance only. It does not change product certification or promotion criteria.
 
 - Canonical policy: `config/alignment_guard.json`; read-only auditor: `tools/fc_alignment_guard.py`.
-- After infrastructure changes and before declaring cross-repository alignment complete, audit the explicit main branches and record the four exact HEADs, result and unresolved differences. Apply BG001 to every corrective write.
+- After infrastructure changes and before declaring cross-repository alignment complete, audit the explicit main branches and record the four exact HEADs, result and unresolved differences. Apply §11 to every corrective write.
 - Common paths must exist and have identical Git blob identities across all four repositories. Observed variants must match their recorded per-repository identities; REVIEW_REQUIRED is not approval. New shared paths require classification.
 - Exit 0 means baseline match only; exit 1 means drift; exit 2 means operational or policy error. Neither baseline match nor an audit error is a product gate receipt. Do not report alignment complete on exit 1 or 2.
 - Under §1A the detector owns reconciliation or delegates to a competent subordinate. Preserve intentional group specialization. Do not refresh a baseline merely to hide drift; record the reason, exact changes and review authority before accepting a variant.
@@ -463,7 +461,7 @@ Normative permanent architectural constraint, applicable to every FloppyCert nod
 - Every node MUST provide the same infrastructure capabilities and certification semantics. Shared implementation and regression suites MUST be identical; node identity, routing, schedules, credentials and authorized scope belong in configuration or operational data.
 - No node or chat, including LINE 0, may be an indispensable runtime dependency of another node. Each node MUST be capable of independent operation within its authorized scope, subject to availability of required external services and evidence.
 - Coordination MUST tolerate loss of any peer. Shared state must not require availability of a designated peer process or its exclusive repository. Distributed leases, if used, must have atomic acquisition, expiry and stale-owner protection. Loss of coordination must not authorize duplicate unsafe writes or fabricated evidence.
-- Functional equivalence does not confer promotion authority, expand branch permissions or waive BG001, gate applicability, exact-SHA evidence or PUBLIC_CI_BOUNDARY. LINE 0 retains its normative promotion authority.
+- Functional equivalence does not confer promotion authority, expand branch permissions or waive §11, gate applicability, exact-SHA evidence or PUBLIC_CI_BOUNDARY. LINE 0 retains its normative promotion authority.
 - Existing implementation variants are migration debt until classified. Move identity and routing differences into configuration; reconcile semantic differences against FCP and verify equivalent behavior. Do not erase legitimate scope or historical evidence.
 - Acceptance requires offline regression evidence for equivalent capabilities, peer outage and recovery, and safe handling of unavailable coordination. A matching inventory alone is insufficient.
 - Current implementation status: independent audit invocation delivered; distributed coordination, variant reconciliation and runtime acceptance remain pending.

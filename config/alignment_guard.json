@@ -28,6 +28,7 @@
     "docs/FC011_PUBLIC_REMOTE_EXECUTION.md",
     "docs/FC013_COVERAGE_ACCELERATION.md",
     "docs/FC014_STATUS.md",
+    "docs/BRANCH_GUARD.md",
     "docs/FEDERATED_CERTIFICATION_PROTOCOL.md",
     "tools/fc002_registry.py",
     "tools/fc003_artifact_inspector.py",
@@ -218,12 +219,6 @@
       "FloppyCert-A": "d6088cc7f4f9a62fce483f531c46b5724407f66d",
       "FloppyCert-B": "03a77c1394c765870ffb5bd434bf669c85a9faeb",
       "FloppyCert-C": "5ff41b4690a9c3a0f963f811688f1202ed1a30fd"
-    },
-    "docs/BRANCH_GUARD.md": {
-      "FloppyCert": "7164f71ef68d00c69051f9b086f723f30063d53d",
-      "FloppyCert-A": "77c59819046f5600b1f335c37d0323caedd16ca0",
-      "FloppyCert-B": "f3c10e7f55928da821bc505eecfa54538229bf18",
-      "FloppyCert-C": "f3c10e7f55928da821bc505eecfa54538229bf18"
     }
   },
   "variant_status": "REVIEW_REQUIRED"

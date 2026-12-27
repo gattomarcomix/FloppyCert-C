@@ -1,7 +1,3 @@
-# BG001 — BRANCH GUARD v1.0
+# BG001 retired
 
-Canonical copy. See https://github.com/gattomarcomix/FloppyCert/blob/main/docs/BRANCH_GUARD.md
-
-Fail-closed. Explicit branch required. No fallback. No force push.
-Helper: tools/fc_branch_guard.py
-Registry: registry/authorized_branches.json
+The sole rule for chat writes is [FCP section 11](FEDERATED_CERTIFICATION_PROTOCOL.md#11-authorized-git-changes). No standalone guard or registry lookup is required for chats.
