@@ -5012,6 +5012,16 @@
       "conclusion": null,
       "created_at": "2026-12-27T19:49:33Z",
       "body": "PERF_FAIL\nowner: gattomarcomix/FloppyCert-C\nsha: ef5b2e6c0b55df0e4409ca923dfaf238889b79f3\napplicability: RECEIVED\naffected_lines: line/7-docs\nreason: code-following applicability check\npromotion: BLOCKED\nFCP \u2014 blocks follow the code, not the hierarchy."
+    },
+    "8129116681": {
+      "type": "PERF_FAIL",
+      "gate": null,
+      "branch": null,
+      "sha": "b3d1ce10ad53c5141694911135173169dfc81d9a",
+      "run_id": null,
+      "conclusion": null,
+      "created_at": "2026-12-27T19:55:51Z",
+      "body": "PERF_FAIL\nowner: gattomarcomix/FloppyCert-C\nsha: b3d1ce10ad53c5141694911135173169dfc81d9a\napplicability: RECEIVED\naffected_lines: line/0-ci001-b054-gate-hold-20261222\nreason: code-following applicability check\npromotion: BLOCKED\nFCP \u2014 blocks follow the code, not the hierarchy."
     }
   },
   "consumed_ids": [
@@ -5697,7 +5707,8 @@
     "8128899213",
     "8128992755",
     "8128994995",
-    "8128997345"
+    "8128997345",
+    "8129116681"
   ],
-  "updated_at": "2026-12-27T19:51:15Z"
+  "updated_at": "2026-12-27T19:56:39Z"
 }
