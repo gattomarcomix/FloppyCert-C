@@ -7032,6 +7032,36 @@
       "conclusion": null,
       "created_at": "2026-12-29T19:31:39Z",
       "body": "PERF_FAIL\nowner: gattomarcomix/FloppyCert-C\nsha: ef5b2e6c0b55df0e4409ca923dfaf238889b79f3\napplicability: RECEIVED\naffected_lines: line/7-docs\nreason: code-following applicability check\npromotion: BLOCKED\nFCP \u2014 blocks follow the code, not the hierarchy."
+    },
+    "8198178060": {
+      "type": "PERF_FAIL",
+      "gate": null,
+      "branch": null,
+      "sha": "b3d1ce10ad53c5141694911135173169dfc81d9a",
+      "run_id": null,
+      "conclusion": null,
+      "created_at": "2026-12-29T20:01:32Z",
+      "body": "PERF_FAIL\nowner: gattomarcomix/FloppyCert-C\nsha: b3d1ce10ad53c5141694911135173169dfc81d9a\napplicability: RECEIVED\naffected_lines: line/0-ci001-b054-gate-hold-20261222\nreason: code-following applicability check\npromotion: BLOCKED\nFCP \u2014 blocks follow the code, not the hierarchy."
+    },
+    "8198182997": {
+      "type": "PERF_FAIL",
+      "gate": null,
+      "branch": null,
+      "sha": "b4ab2da31a5b72b6c52ba8e27111c1a1145530b0",
+      "run_id": null,
+      "conclusion": null,
+      "created_at": "2026-12-29T20:01:42Z",
+      "body": "PERF_FAIL\nowner: gattomarcomix/FloppyCert-C\nsha: b4ab2da31a5b72b6c52ba8e27111c1a1145530b0\napplicability: RECEIVED\naffected_lines: line/0-ci001-b054-gate-hold-20261222\nreason: code-following applicability check\npromotion: BLOCKED\nFCP \u2014 blocks follow the code, not the hierarchy."
+    },
+    "8198188489": {
+      "type": "PERF_FAIL",
+      "gate": null,
+      "branch": null,
+      "sha": "ef5b2e6c0b55df0e4409ca923dfaf238889b79f3",
+      "run_id": null,
+      "conclusion": null,
+      "created_at": "2026-12-29T20:01:54Z",
+      "body": "PERF_FAIL\nowner: gattomarcomix/FloppyCert-C\nsha: ef5b2e6c0b55df0e4409ca923dfaf238889b79f3\napplicability: RECEIVED\naffected_lines: line/7-docs\nreason: code-following applicability check\npromotion: BLOCKED\nFCP \u2014 blocks follow the code, not the hierarchy."
     }
   },
   "consumed_ids": [
@@ -7919,7 +7949,10 @@
     "8197042410",
     "8197376005",
     "8197379124",
-    "8197382266"
+    "8197382266",
+    "8198178060",
+    "8198182997",
+    "8198188489"
   ],
-  "updated_at": "2026-12-29T19:40:50Z"
+  "updated_at": "2026-12-29T20:04:24Z"
 }
