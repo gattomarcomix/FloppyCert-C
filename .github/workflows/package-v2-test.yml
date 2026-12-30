@@ -5,6 +5,10 @@ on:
     branches: [main]
     paths:
       - 'tools/floppycert_package_v2.py'
+      - 'tools/test_transport_recovery.py'
+      - 'tools/fc_blob_identity.py'
+      - 'tools/fc_blob_acquisition.py'
+      - 'tools/fc011_patch_contract.py'
       - '.github/workflows/package-v2-test.yml'
 permissions:
   contents: read
@@ -14,7 +18,11 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - run: python3 -m pip install --user 'cryptography>=43,<48'
+      - name: Verify encrypted patch roundtrip and invalid fragments
+        run: python3 -IB tools/test_transport_recovery.py
       - name: Large source tree roundtrip, compiler and fail-closed negatives
         shell: bash
         run: |
