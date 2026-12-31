@@ -4,8 +4,8 @@
   "git_blobs": {
     "tools/fc_comment_queue.py": "23eef7e286dbf6222237d2fab9a7304bbd09bea2",
     "tools/test_fc012_registry.py": "c52ce8be3db1a19a0eaeb2a8891825e6cf64db39",
-    "tools/fc011_patch_worker.py": "7e69e653c0a3b1a21fdf1178a57c67cbb309224c",
-    "tools/fc011_patch_contract.py": "fb8d2f2c650ce9992576535e0b608a13a77e02d6",
+    "tools/fc011_patch_worker.py": "2e01a4422d1e6ee49d3b5ce7e92dfe0f5ba78d27",
+    "tools/fc011_patch_contract.py": "7f9304dcd0a0aa9d63cab2b8ab30472988470b01",
     "tools/floppycert_package_v2.py": "37afe32582cb538c12150243a6dd48cb6f915128",
     "tools/fc011_render_nodes.py": "f1e75f25e70dc48dfdc8074293162827f8bec10b",
     "config/fc011_patch_nodes.json": "e2af53239b9f3b1d14dd5925d86f3df8cb5e9789",
