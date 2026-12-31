@@ -4,6 +4,10 @@ on:
   push:
     branches: [main]
     paths:
+      - 'tools/fc011_render_nodes.py'
+      - 'config/fc011_node_profiles.json'
+      - '.github/workflows/fc011-devtest.yml'
+      - 'tools/fc011_devtest_universal.draft.yml'
       - 'tools/floppycert_package_v2.py'
       - 'tools/test_transport_recovery.py'
       - 'tools/fc_blob_identity.py'
@@ -20,6 +24,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+      - run: python3 -IB tools/fc011_render_nodes.py
       - run: python3 -m pip install --user 'cryptography>=43,<48'
       - name: Verify encrypted patch roundtrip and invalid fragments
         run: python3 -IB tools/test_transport_recovery.py
