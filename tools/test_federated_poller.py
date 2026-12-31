@@ -92,9 +92,23 @@ class PollerTest(unittest.TestCase):
         self.assertIsNone(p.line_designation("line/5-posix", designated))
         self.assertIsNone(p.line_designation("plan/001-a-linear", designated))
 
+    def test_configured_routes(self):
+        node = p.HUB + "-East"
+        routes = p.parse_routes(json.dumps(dict.fromkeys("ABC", node)), (p.HUB, node))
+        with patch.object(p, "ROUTES", routes):
+            for branch in ("line/1-core", "line/3-runtime", "plan/001-d-certification"):
+                self.assertEqual(p.owner(branch), node)
+            self.assertEqual(p.owner("line/0-main"), p.HUB)
+
+    def test_invalid_routes(self):
+        for raw in ('{}', 'null', '{"A":"x","A":"x","B":"x","C":"x"}',
+                    '{"A":"x","B":"x","C":"outside"}'):
+            with self.assertRaises(ValueError):
+                p.parse_routes(raw, ("x",))
+
     def test_routes(self):
         for name, suffix in [('line/1-core','-A'), ('line/3-runtime','-B'), ('plan/001-d-certification','-C'), ('ci/group-b-platform-native','-B'), ('line/0-main','')]:
-            self.assertEqual(p.owner(name), p.HUB + suffix)
+            self.assertEqual(p.owner(name), p.ROUTES[suffix[1:]] if suffix else p.HUB)
 
     def test_stale(self):
         self.assertTrue(all(body for _, body in self.simulate(RUN | dict(run_attempt=2), expected_posts=3)))

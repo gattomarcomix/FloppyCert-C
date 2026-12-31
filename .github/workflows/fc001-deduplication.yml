@@ -39,6 +39,7 @@ on:
       - tools/fc_alignment_guard.py
       - tools/test_fc_alignment_guard.py
       - config/alignment_guard.json
+      - config/fc_poll_routes.json
       - tools/federated_poller.py
       - tools/test_federated_poller.py
       - tools/fc002_registry.py

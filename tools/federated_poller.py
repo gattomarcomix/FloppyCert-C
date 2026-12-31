@@ -28,12 +28,30 @@ if DEST is None:
     raise RuntimeError("FC008: missing, unknown or mismatched instance identity")
 
 
+def parse_routes(raw, fleet):
+    """Map existing work groups to authenticated fleet members only."""
+    def unique(pairs):
+        if len(dict(pairs)) != len(pairs):
+            raise ValueError("FC008 duplicate route")
+        return dict(pairs)
+    routes = json.loads(raw, object_pairs_hook=unique)
+    if type(routes) is not dict or set(routes) != {"A", "B", "C"}:
+        raise ValueError("FC008 incomplete routing")
+    if any(type(node) is not str or node not in fleet for node in routes.values()):
+        raise ValueError("FC008 unauthorized destination")
+    return routes
+
+
+ROUTES = parse_routes((Path(__file__).resolve().parents[1] /
+                       "config/fc_poll_routes.json").read_text(encoding="utf-8"), FLEET)
+
+
 def owner(name):
     for group, lines, plans in [("A", "124", "ab"), ("B", "356", ""), ("C", "", "cd")]:
         if (name.startswith(("ci/group-" + group.lower() + "-", "ci/plan002-" + group.lower() + "-", "ci/fci-" + group.lower() + "-"))
                 or any(name.startswith("line/" + i + "-") for i in lines)
                 or any(name.startswith("plan/001-" + i + "-") for i in plans)):
-            return HUB + "-" + group
+            return ROUTES[group]
     return HUB
 
 
