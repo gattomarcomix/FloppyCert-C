@@ -47,6 +47,19 @@ def main():
         raise ValueError('profile version')
     profiles = data['profiles']
     expected = render(original.decode(), profiles)
+    # A new ordinary profile never grants PATCH_EXEC admission.
+    allowed = json.loads((ROOT / 'config/fc011_patch_nodes.json').read_bytes())
+    if (type(allowed) is not list or any(type(n) is not str or n not in profiles for n in allowed)
+            or len(allowed) != len(set(allowed))):
+        raise ValueError('invalid PATCH_EXEC membership')
+    contract = ROOT / 'tools/fc011_patch_contract.py'
+    source = contract.read_text()
+    assignment = 'NODES=frozenset(' + repr(sorted(allowed)) + ')'
+    updated, count = re.subn(r'^NODES=frozenset\(\[.*\]\)$', assignment, source, flags=re.M)
+    if count != 1:
+        raise ValueError('unexpected PATCH_EXEC layout')
+    if updated != source and len(sys.argv) == 1:
+        raise SystemExit('PATCH_EXEC drift: review policy and run --render')
     demo = HUB.split('/')[0]+'/East19'
     trial = render(expected, {HUB: profiles[HUB], demo: profiles[HUB]})
     if demo not in trial or render(trial, profiles) != expected:
@@ -56,6 +69,9 @@ def main():
             raise SystemExit('FC011 drift: run python3 -IB tools/fc011_render_nodes.py --render')
         for path in paths:
             path.write_bytes(expected.encode())
+    if updated != source:
+        contract.write_text(updated)
+    print('PATCH_EXEC_MEMBERSHIP_PASS', len(allowed))
     print('FC011_NODE_PROFILES_PASS', len(profiles))
 
 

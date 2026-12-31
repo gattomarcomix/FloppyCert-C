@@ -4,6 +4,7 @@ on:
   push:
     branches: [main]
     paths:
+      - 'config/fc011_patch_nodes.json'
       - 'tools/fc011_render_nodes.py'
       - 'config/fc011_node_profiles.json'
       - '.github/workflows/fc011-devtest.yml'

@@ -3,7 +3,7 @@ import base64, hashlib, re
 PATH='tools/test_fc_alignment_guard.py'
 SELECTOR='patch_exec_alignment_fixture'
 SCOPE='FloppyCert alignment code, tests and verified propagation only; no public certification dispatch'
-NODES={'gattomarcomix/FloppyCert'+s for s in ('','-A','-B','-C')}
+NODES=frozenset(['gattomarcomix/FloppyCert', 'gattomarcomix/FloppyCert-A', 'gattomarcomix/FloppyCert-B', 'gattomarcomix/FloppyCert-C'])
 def require(ok, reason):
     if not ok: raise ValueError(reason)
 def resolve(row, selector, node, registry):
