@@ -30,7 +30,7 @@ def api(method, url, token, body=None):
         data=data,
         method=method,
         headers={
-            "Accept": "application/vnd.github+json",
+            "Accept": ("application/vnd.github.object+json" if method == "GET" and url == f"/repos/{REPO}/contents/{REGISTRY_PATH}?ref=main" else "application/vnd.github+json"),
             "Authorization": "Bearer " + token,
             "X-GitHub-Api-Version": "2022-11-28",
             "User-Agent": "FloppyCert-FC012",
@@ -55,7 +55,20 @@ def load_registry(token):
     sha = item.get("sha")
     if not isinstance(sha, str) or len(sha) != 40:
         raise RuntimeError("FC012 missing registry identity")
-    data = json.loads(base64.b64decode(item["content"]))
+    import hashlib, re
+    if not re.fullmatch('[0-9a-f]{40}', sha):
+        raise RuntimeError("FC012 invalid registry identity")
+    obj = item
+    if item.get("encoding") == "none" and item.get("content") == "":
+        obj = api("GET", f"/repos/{REPO}/git/blobs/{sha}", token)
+        if obj.get("sha") != sha:
+            raise RuntimeError("FC012 blob mismatch")
+    if obj.get("encoding") != "base64":
+        raise RuntimeError("FC012 invalid encoding")
+    raw = base64.b64decode(obj["content"].replace("\n", ""), validate=True)
+    if len(raw) != item.get("size") or hashlib.sha1(b"blob " + str(len(raw)).encode() + b"\0" + raw).hexdigest() != sha:
+        raise RuntimeError("FC012 invalid registry bytes")
+    data = json.loads(raw)
     if not isinstance(data, dict) or not isinstance(data.get("archived"), dict) or not isinstance(data.get("consumed_ids"), list):
         raise RuntimeError("FC012 invalid registry schema")
     return data, sha
@@ -196,9 +209,11 @@ def process(token):
                 archived.pop(did, None)
                 kept += 1
 
-    reg["consumed_ids"] = sorted(consumed)
-    reg["updated_at"] = now()
-    registry_sha = save_registry(token, reg, registry_sha)
+    # Persist only corrections after the last batch. Idle polls never write.
+    if consumed != set(reg["consumed_ids"]):
+        reg["consumed_ids"] = sorted(consumed)
+        reg["updated_at"] = now()
+        save_registry(token, reg, registry_sha)
     print(f"FC012_PURGED={purged}")
     print(f"FC012_KEPT={kept}")
     return purged
