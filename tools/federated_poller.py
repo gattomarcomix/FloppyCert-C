@@ -217,7 +217,37 @@ def gate_decision(runs):
     return "FAILED_OR_OTHER"
 
 
+def observe_r5():
+    """Report the shared bootstrap ref. Observation never grants write authority."""
+    import subprocess
+    ref = "refs/heads/r5-coordination"
+    initial = "b8c0d400aa8190ac8376ee0c135246c5113b7b62"
+    if HUB != "gattomarcomix/FloppyCert":
+        raise ValueError("unexpected R5 hub")
+    result = subprocess.run(
+        ["git", "ls-remote", "--exit-code", "--refs",
+         "https://github.com/" + HUB + ".git", ref],
+        env={"PATH": os.environ["PATH"], "GIT_TERMINAL_PROMPT": "0",
+             "GIT_CONFIG_NOSYSTEM": "1", "GIT_CONFIG_GLOBAL": os.devnull},
+        cwd="/", timeout=12, check=True, stdout=subprocess.PIPE,
+        stderr=subprocess.DEVNULL, text=True)
+    fields = result.stdout.split()
+    if len(fields) != 2 or fields[1] != ref or not re.fullmatch("[0-9a-f]{40}", fields[0]):
+        raise ValueError("ambiguous R5 ref")
+    return fields[0], "IDLE" if fields[0] == initial else "UNVERIFIED"
+
+
+def report_r5():
+    try:
+        tip, status = observe_r5()
+        print(f"R5_OBSERVATION={status} tip={tip} worker={DEST} grant=NONE")
+    except Exception as exc:
+        print(f"R5_OBSERVATION=UNAVAILABLE error={type(exc).__name__} worker={DEST} grant=NONE")
+
+
 def main():
+    if os.getenv("GITHUB_ACTIONS") == "true" and os.getenv("GITHUB_EVENT_NAME") in ("schedule", "workflow_dispatch", "issue_comment"):
+        report_r5()
     source_token = os.environ.get("FLOPPYC_REPO_TOKEN", "")
     dest_token = os.environ.get("GITHUB_TOKEN", "")
     if not source_token or not dest_token:
