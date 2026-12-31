@@ -4,6 +4,10 @@ on:
   push:
     branches: [main]
     paths:
+      - 'config/r5_shared.json'
+      - 'tools/check_r5_shared.py'
+      - 'tools/fc_comment_queue.py'
+      - 'tools/test_fc012_registry.py'
       - 'tools/check_patch_worker.py'
       - 'tools/fc011_patch_worker.py'
       - 'config/fc011_patch_nodes.json'
@@ -20,6 +24,19 @@ on:
 permissions:
   contents: read
 jobs:
+  r5-shared:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Verify configured R5 shared files
+        run: python3 -IB tools/check_r5_shared.py
+      - name: Test FC012 registry and idle polling offline
+        run: python3 -IB tools/test_fc012_registry.py
   package-v2:
     runs-on: ubuntu-latest
     timeout-minutes: 15
