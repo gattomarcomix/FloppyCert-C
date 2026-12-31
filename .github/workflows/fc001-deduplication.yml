@@ -39,6 +39,13 @@ on:
       - tools/fc_alignment_guard.py
       - tools/test_fc_alignment_guard.py
       - config/alignment_guard.json
+      - config/fc_fleet.json
+      - tools/test_fc_reclaim.py
+      - tools/fc_work_lease.py
+      - tools/fc_dispatch_evidence.py
+      - tools/fc_dispatch_log_evidence.py
+      - tools/fc_dispatch_job_evidence.py
+      - tools/fc_dispatch_attestation.py
       - config/fc_poll_routes.json
       - tools/federated_poller.py
       - tools/test_federated_poller.py
@@ -71,6 +78,7 @@ jobs:
         with:
           persist-credentials: false
       - run: python3 tools/test_fc_federated_identity.py -v
+      - run: python3 tools/test_fc_reclaim.py -v
       - run: python3 tools/test_fc_federated_authority.py -v
       - run: python3 -O tools/test_fc_federated_authority.py
       - run: python3 tools/test_fc_federated_publication.py -v
