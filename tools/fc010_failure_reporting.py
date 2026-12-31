@@ -70,7 +70,8 @@ def pages(url, token, limit=5):
             break
 
 
-def classify_failure(run, token):
+def classify_failure(run, token, target=None):
+    target = target or DEST
     """Return a diagnostic code and details for a non-success run."""
     conclusion = run.get("conclusion") or "unknown"
     run_id = run.get("id")
@@ -98,7 +99,7 @@ def classify_failure(run, token):
 
     # Try to inspect jobs for more detail
     try:
-        jobs = api("GET", f"/repos/{DEST}/actions/runs/{run_id}/jobs", token)
+        jobs = api("GET", f"/repos/{target}/actions/runs/{run_id}/jobs", token)
         job_list = jobs.get("jobs") or []
         details["steps_available"] = sum(len(j.get("steps") or []) for j in job_list)
         if not job_list:
@@ -117,7 +118,8 @@ def classify_failure(run, token):
         return "CERT_UNKNOWN_FAIL", details
 
 
-def format_notification(code, gate, sha, branch, details):
+def format_notification(code, gate, sha, branch, details, target=None):
+    target = target or DEST
     lines = [
         code,
         f"gate: {gate}",
@@ -131,7 +133,7 @@ def format_notification(code, gate, sha, branch, details):
         f"api_error: {details.get('api_error') or 'none'}",
         f"source_failure: {details.get('source_failure')}",
         "promotion: BLOCKED",
-        f"action_owner: {DEST}",
+        f"action_owner: {target}",
         "BINDING: certification request ended without a clean success. Investigate before further promotion.",
         "FCP FC010 — every certification request must have a terminal diagnostic.",
     ]
@@ -161,10 +163,11 @@ def notification_key(body):
     return gate, sha, int(rid), int(attempt)
 
 
-def notified_keys(token):
+def notified_keys(token, target=None):
+    target = target or DEST
     # Read the durable FC012 archive without the Contents API base64 size limit.
     req = urllib.request.Request(
-        f"https://api.github.com/repos/{DEST}/contents/registry/comment_queue.json?ref=main",
+        f"https://api.github.com/repos/{target}/contents/registry/comment_queue.json?ref=main",
         headers={"Accept": "application/vnd.github.raw+json", "Authorization": "Bearer " + token,
                  "X-GitHub-Api-Version": "2022-11-28", "User-Agent": "FloppyCert-FC010"})
     with urllib.request.urlopen(req, timeout=30) as resp:
@@ -176,7 +179,7 @@ def notified_keys(token):
     # Read live comments after the archive; no silent pagination truncation.
     page = 1
     while True:
-        comments = api("GET", f"/repos/{DEST}/issues/1/comments?per_page=100&page={page}", token)
+        comments = api("GET", f"/repos/{target}/issues/1/comments?per_page=100&page={page}", token)
         if not isinstance(comments, list):
             raise RuntimeError("FC010: malformed comment listing")
         keys.update(notification_key(c.get("body", "")) for c in comments
@@ -188,17 +191,20 @@ def notified_keys(token):
     return keys
 
 
-def scan_and_report(token, branches, already_notified=None):
+def scan_and_report(token, branches, already_notified=None, *, target=None, leader=None):
     """Scan recent runs and emit a diagnostic for every non-success certification.
 
     Returns the number of notifications issued.
     """
-    already = set(already_notified or ()) | notified_keys(token)
+    target = target or DEST
+    if target not in FLEET or (target != DEST and leader is None):
+        raise RuntimeError('FC010: unauthorized target')
+    already = set(already_notified or ()) | (notified_keys(token, target) if leader else notified_keys(token))
     issued = 0
     sha_to_branch = {b["commit"]["sha"]: b["name"] for b in branches}
 
     for gate, (wf, title_re) in WORKFLOWS.items():
-        for run in pages(f"/repos/{DEST}/actions/workflows/{wf}/runs", token, 5):
+        for run in pages(f"/repos/{target}/actions/workflows/{wf}/runs", token, 5):
             if run.get("status") != "completed":
                 continue
             conclusion = run.get("conclusion")
@@ -219,11 +225,17 @@ def scan_and_report(token, branches, already_notified=None):
             # Resolve branch: prefer current HEAD match, fall back to any known branch or "unknown"
             branch = sha_to_branch.get(sha, "unknown")
             # Still report even if branch is unknown or not a line/ branch
-            code, details = classify_failure(run, token)
+            code, details = classify_failure(run, token, target) if leader else classify_failure(run, token)
             details["run_attempt"] = attempt
-            body = format_notification(code, gate, sha, branch, details)
+            body = format_notification(code, gate, sha, branch, details, target) if leader else format_notification(code, gate, sha, branch, details)
             try:
-                notify(token, body)
+                if leader is None:
+                    notify(token, body)
+                else:
+                    effect = json.dumps(['FC010', target, *key], separators=(',', ':'))
+                    if not leader.notify_once(effect, lambda: api('POST', f'/repos/{target}/issues/1/comments', token, {'body': body})):
+                        already.add(key)
+                        continue
                 print(f"FC010_NOTIFIED {code} gate={gate} sha={sha} branch={branch} run={run_id}")
                 issued += 1
                 already.add(key)

@@ -44,6 +44,7 @@ jobs:
         run: python3 tools/fc011_remote_exec.py process
       - name: Discover FloppyC branches and request SHA-pinned R3
         env:
+          FLOPPYCERT_DISPATCH_TOKEN: ${{ secrets.FLOPPYCERT_DISPATCH_TOKEN }}
           MARKER: ${{ secrets.FLOPPYC }}
           FC_WORKER: gattomarcomix/FloppyCert-C
           FLOPPYC_REPO_TOKEN: ${{ secrets.FLOPPYC_REPO_TOKEN }}
