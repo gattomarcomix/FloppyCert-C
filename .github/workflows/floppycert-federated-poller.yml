@@ -25,7 +25,7 @@ jobs:
       group: floppycert-federated-poller
       cancel-in-progress: false
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v5
         with:
@@ -52,7 +52,7 @@ jobs:
         run: |
           set -euo pipefail
           test "$MARKER" = FLOPPYC || { echo BLOCKED_MARKER; exit 1; }
-          python3 tools/federated_poller.py
+          python3 -u tools/federated_poller.py
       - name: Comment queue purge (after confirmed acquisition)
         if: always()
         env:
