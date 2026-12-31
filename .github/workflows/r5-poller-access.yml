@@ -7,11 +7,21 @@ permissions: {}
 jobs:
   verify:
     runs-on: ubuntu-latest
-    timeout-minutes: 3
+    timeout-minutes: 5
     steps:
-      - name: Cross-repository compiler diagnostic
+      - name: Hub write and readback
         env:
-          GH_TOKEN: ${{ secrets.FLOPPYC_REPO_TOKEN }}
+          GH_TOKEN: ${{ secrets.FLOPPYCERT_DISPATCH_TOKEN }}
+        run: |
+          set -euo pipefail
+          p="access/$GITHUB_REPOSITORY_ID-$GITHUB_RUN_ID.json"
+          gh api -X PUT "repos/gattomarcomix/FloppyCert/contents/$p" -f branch=r5-poller-proof -f message="R5 access proof" -f content="$(printf '%s' "$GITHUB_REPOSITORY" | base64 -w0)" --silent
+          test "$(gh api "repos/gattomarcomix/FloppyCert/contents/$p?ref=r5-poller-proof" --jq .content | base64 -d)" = "$GITHUB_REPOSITORY"
+          echo HUB_WRITE_READBACK_PASS
+      - name: Cross-repository compiler diagnostic
+        if: always()
+        env:
+          GH_TOKEN: ${{ secrets.FLOPPYCERT_DISPATCH_TOKEN }}
         run: |
           set -euo pipefail
           case "$GITHUB_REPOSITORY" in
@@ -22,3 +32,4 @@ jobs:
             *) exit 1 ;;
           esac
           gh workflow run floppycert-public-diagnostic.yml -R "gattomarcomix/$target" --ref main
+          echo DISPATCH_ACCEPTED
