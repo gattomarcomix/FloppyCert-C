@@ -1,0 +1,56 @@
+name: R5 real distributed authority proof
+on:
+  push:
+    branches: [r5/poller-access-check]
+    paths: [.github/workflows/r5-distributed-proof.yml]
+permissions:
+  contents: read
+jobs:
+  proof:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Acquire, renew, dispatch, lose authority and verify fencing
+        env:
+          GH_TOKEN: ${{ secrets.FLOPPYCERT_DISPATCH_TOKEN }}
+        run: |
+          PYTHONPATH=tools python3 - <<'PY'
+          import os, time, subprocess, urllib.error
+          import fc_r5_leader as m
+          m.TTL = 30
+          node = os.environ["GITHUB_REPOSITORY"]
+          run = os.environ["GITHUB_RUN_ID"] + ":" + os.environ["GITHUB_RUN_ATTEMPT"]
+          db = m.GitHub(os.environ["GH_TOKEN"], "r5-poller-proof")
+          leader = m.Leader(db, node, run)
+          deadline = time.monotonic() + 420
+          while time.monotonic() < deadline:
+              try:
+                  if leader.tick():
+                      break
+              except urllib.error.HTTPError as e:
+                  if e.code not in (409, 422):
+                      raise
+              time.sleep(4)
+          else:
+              raise RuntimeError("acquisition timeout")
+          epoch = leader.epoch
+          print("ACQUIRED", node, run, epoch, flush=True)
+          assert leader.tick() and leader.epoch == epoch
+          print("RENEWED", epoch, flush=True)
+          target = m.FLEET[(m.FLEET.index(node)+1)%len(m.FLEET)]
+          leader.dispatch("distributed-proof:"+node+":"+run, lambda: subprocess.run(
+              ["gh","workflow","run","floppycert-public-diagnostic.yml","-R",target,"--ref","main"],check=True,timeout=20))
+          print("DISPATCH_ACCEPTED", target, flush=True)
+          time.sleep(32)
+          try:
+              leader.dispatch("stale-proof:"+node+":"+run, lambda: (_ for _ in ()).throw(AssertionError("stale effect executed")))
+          except m.Hold:
+              print("STALE_FENCED", epoch, flush=True)
+          else:
+              raise AssertionError("stale dispatch allowed")
+          _, state, _ = db.read()
+          print("OBSERVED_EPOCH",state["epoch"],"OWNER",state["owner"],flush=True)
+          PY
