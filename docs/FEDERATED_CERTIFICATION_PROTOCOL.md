@@ -486,3 +486,11 @@ Use the existing DEV_TEST transport selector `patch_exec_alignment_fixture` and 
 Each request covers one existing tools/fc_alignment_*.py or tools/test_fc_alignment_*.py file. Multiple exact unified hunks are allowed up to 65536 delta bytes. File limit is 524288 bytes. No file creation, deletion, rename, mode change, workflow change or arbitrary command. Bind the request, complete manifest, candidate and executable workflow to LINE 0 approval. A new workflow revision requires matching authorization.
 
 The worker reconstructs the approved postimage in a disposable copy. Its fixed alignment suite runs in a read-only container without network, repository credentials or a Git checkout. An offline regression or a container result alone cannot authorize publication or replace WESTA. The Hub remains the dispatch authority for this selector. An uncertain dispatch must be reconciled before any retry.
+
+### 17.2 Routine alignment diagnostics
+
+The owner delegates recurring read-only alignment regression to the Hub FC011 profile workflow. A matching main push or manual regression runs the fixed suite automatically. No chat handoff, per-run approval or independent index pin is required for this diagnostic. The routine job has read-only repository permissions and no deployment secrets.
+
+The trusted policy in `tools/fc011_routine.py` derives the exact NONLOCAL_TARGET assertion checks from the public alignment test at the checked-out revision. The queue cannot provide executable input. Matching request IDs in the receipt indicate byte equivalence and compatible suite history only. The receipt binds the policy blob, checkout, run, preimage and postimage. It is an Actions artifact, never a production queue transition.
+
+Do not request LINE 0 review for routine diagnostics. A diagnostic does not grant dispatch, publication, promotion or WESTA authority. Existing HOLD decisions remain in force for their original operations. Keep changes outside the fixed diagnostic policy under §17.1 and FC011 §8.1. Escalate only if an operation outside the delegated scope is actually needed.
