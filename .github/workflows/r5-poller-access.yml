@@ -9,16 +9,6 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 3
     steps:
-      - name: Record isolated receipt on Hub
-        env:
-          GH_TOKEN: ${{ secrets.FLOPPYC_REPO_TOKEN }}
-        run: |
-          set -euo pipefail
-          test -n "$GH_TOKEN"
-          file="repos/gattomarcomix/FloppyCert/contents/access/$GITHUB_REPOSITORY_ID-$GITHUB_RUN_ID.json"
-          data=$(printf '{"node":"%s","run":"%s"}' "$GITHUB_REPOSITORY" "$GITHUB_RUN_ID" | base64 -w0)
-          gh api -X PUT "$file" -f branch=r5-poller-proof -f message="R5 isolated access receipt" -f content="$data" --jq .commit.sha
-          test "$(gh api "$file?ref=r5-poller-proof" --jq .content | tr -d '\n')" = "$data"
       - name: Cross-repository compiler diagnostic
         env:
           GH_TOKEN: ${{ secrets.FLOPPYC_REPO_TOKEN }}
