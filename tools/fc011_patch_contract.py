@@ -32,9 +32,19 @@ def public_fixture(manifest, original):
     before = original.decode('utf-8').splitlines(True)
     require(len(before) >= 2 and git_blob_sha(original) == manifest['preimage'], 'fixture base')
     after = before.copy()
-    start = before.index('        reader, writer = guard.local_remote_adapters(repo, "token",\n')
-    stop = before.index('                "fc_remote_cas.remote_file_transaction") as transact:\n', start)
-    after[start:stop+1] = before[start+2:stop+1] + ['    '+line for line in before[start:start+2]]
+    anchor = '        reader, writer = guard.local_remote_adapters(repo, "token",\n'
+    if anchor in before:
+        start = before.index(anchor)
+        stop = before.index('                "fc_remote_cas.remote_file_transaction") as transact:\n', start)
+        after[start:stop+1] = before[start+2:stop+1] + ['    '+line for line in before[start:start+2]]
+    else:
+        start = before.index('class LocalRemoteAdapterTests(unittest.TestCase):\n')
+        check = '            with self.assertRaisesRegex(ValueError, "NONLOCAL_TARGET"):\n'
+        pos = before.index(check, start)
+        require(before[pos+1:pos+4] == ['                reader(other, args[0])\n', check,
+                                        '                writer(other, *args)\n'], 'fixture drift')
+        for i in (pos, pos+2):
+            after[i] = check.replace('NONLOCAL_TARGET', '^ALIGNMENT_NONLOCAL_TARGET$')
     delta = ''.join(difflib.unified_diff(before, after, 'a/'+PATH, 'b/'+PATH)).encode()
     require(manifest['path'] == PATH and manifest['publication_authorized'] is False
             and manifest['patch_base64'] == base64.b64encode(delta).decode()
