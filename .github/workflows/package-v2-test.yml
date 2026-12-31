@@ -4,6 +4,8 @@ on:
   push:
     branches: [main]
     paths:
+      - 'tools/check_patch_worker.py'
+      - 'tools/fc011_patch_worker.py'
       - 'config/fc011_patch_nodes.json'
       - 'tools/fc011_render_nodes.py'
       - 'config/fc011_node_profiles.json'
@@ -123,3 +125,21 @@ jobs:
               assert not (root/'bad-package').exists()
               print('PACKAGE_V2_LARGE_ROUNDTRIP_AND_NEGATIVES_PASS')
           PY
+  dev-test:
+    name: PATCH_EXEC isolated worker regression
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Run encrypted delta through staged worker and verify cleanup
+        env:
+          GIT_ALLOW_PROTOCOL: file
+          GIT_TERMINAL_PROMPT: '0'
+        run: |
+          python3 -m venv "$RUNNER_TEMP/patch-env"
+          "$RUNNER_TEMP/patch-env/bin/python" -m pip install 'cryptography>=43,<48'
+          "$RUNNER_TEMP/patch-env/bin/python" -IB tools/check_patch_worker.py
