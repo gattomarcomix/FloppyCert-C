@@ -114,6 +114,32 @@ class PollerTest(unittest.TestCase):
         self.assertTrue(all(body for _, body in self.simulate(RUN | dict(run_attempt=2), expected_posts=3)))
 
 
+class LeaderContentionTest(unittest.TestCase):
+    def test_acquisition_conflict_never_grants_authority(self):
+        from fc_r5_leader import Leader, initial, HUB
+        from urllib.error import HTTPError
+        from unittest.mock import Mock
+        db = Mock()
+        db.read.return_value = ("old", initial(), 100)
+        db.cas.side_effect = HTTPError("https://api.github.com", 409, "Conflict", {}, None)
+        leader = Leader(db, HUB, "1:1")
+        self.assertFalse(leader.tick())
+        self.assertIsNone(leader.epoch)
+        db.cas.assert_called_once()
+
+    def test_non_conflict_is_not_swallowed(self):
+        from fc_r5_leader import Leader, initial, HUB
+        from urllib.error import HTTPError
+        from unittest.mock import Mock
+        db = Mock()
+        db.read.return_value = ("old", initial(), 100)
+        db.cas.side_effect = HTTPError("https://api.github.com", 403, "Forbidden", {}, None)
+        leader = Leader(db, HUB, "1:1")
+        with self.assertRaises(HTTPError):
+            leader.tick()
+        self.assertIsNone(leader.epoch)
+
+
 if __name__ == "__main__":
     from test_fc_r5_events import Events
     unittest.main()
