@@ -17,6 +17,10 @@ class Dispatch(unittest.TestCase):
         self.fixture.setUp()
         self.addCleanup(self.fixture.doCleanups)
         self.node = 'gattomarcomix/FloppyCert'
+        m = self.fixture.m
+        self.delta = base64.b64decode(m.pop('patch_base64'))
+        m.pop('path')
+        m['patch_blob'] = git_blob_sha(self.delta)
         self.entry = dict(node=self.node, authority='LINE 0', decision='APPROVED',
                           revoked=False, deployment_sha256=bridge.deployment(),
                           manifest_revision='a'*40, expires_at='2099-01-01T00:00:00Z',
@@ -37,6 +41,9 @@ class Dispatch(unittest.TestCase):
                 return dict(value=digest)
             if bridge.INDEX in path:
                 return dict(content=base64.b64encode(raw).decode())
+            if '/git/blobs/' in path:
+                return dict(encoding='base64', content=base64.b64encode(self.delta).decode(),
+                            sha=git_blob_sha(self.delta), size=len(self.delta))
             if '/git/ref/' in path:
                 return dict(object=dict(sha=self.fixture.sha))
             if '/inbox/' in path:
@@ -50,13 +57,13 @@ class Dispatch(unittest.TestCase):
                     raise ValueError('replay')
                 state.update(content=body['content'], sha=git_blob_sha(base64.b64decode(body['content'])))
                 return dict(content=state)
-            return dict(private=True, full_name=path.split('/repos/')[1])
+            return dict(private=path.endswith('/FloppyC'), fork=False, full_name=path.split('/repos/')[1])
         def checkout(tmp, sha, token):
             import shutil
             shutil.copytree(self.fixture.root, tmp, dirs_exist_ok=True)
         env = dict(GITHUB_REPOSITORY=self.node, RID='demo', GITHUB_REF='refs/heads/main',
                    GITHUB_EVENT_NAME='workflow_dispatch', GITHUB_RUN_ATTEMPT='1', GITHUB_RUN_ID='123',
-                   GITHUB_SHA='b'*40, GH_TOKEN='fake', PIN_READ='fake', CHAT_READ='fake',
+                   GITHUB_SHA='b'*40, GH_TOKEN='fake', PIN_READ='fake', 
                    SOURCE_READ='fake', FC011_APPROVAL_INDEX_SHA256=digest)
         with patch.dict(os.environ, env), patch.object(bridge, 'api', fake), patch.object(
                 bridge, 'checkout', checkout), patch.object(bridge, 'INDEX', self.index(raw)), patch(
@@ -74,3 +81,24 @@ class Dispatch(unittest.TestCase):
         path = self.fixture.root / 'index.json'
         path.write_bytes(data)
         return str(path)
+
+    def test_receipt(self):
+        from fc011_private_receipt import reconcile
+        meta = dict(full_name=self.node)
+        run = dict(repository=meta, head_repository=meta, event='workflow_dispatch',
+                   path=bridge.WORKFLOW, head_branch='main', run_attempt=1, status='completed',
+                   conclusion='success', id=11, head_sha='b'*40, display_title='FC011 private demo')
+        jobs = [dict(id=i, name=n, run_id=11, run_attempt=1, head_sha='b'*40, status='completed',
+                     conclusion='success', steps=[dict(name='Validate, claim and build disposable candidate',
+                     conclusion='success')]) for i,n in enumerate(['check','build'], 1)]
+        record = dict(id='demo', state='AWAITING_EVIDENCE', build='PASS', revision='b'*40,
+                      publication_authorized=False, run_id='11', deployment_sha256=bridge.deployment(),
+                      request_digest=self.entry['scope']['request_digest'], manifest_revision='a'*40)
+        def verify():
+            return reconcile(self.node, run, jobs, record, self.entry, bridge.deployment())
+        self.assertEqual(verify()['state'], 'BUILD_VERIFIED')
+        for obj,key,bad in [(jobs[1],'steps',[]), (jobs[1],'conclusion','skipped'),
+                            (run,'run_attempt',2), (run,'event','push'), (record,'run_id','12'),
+                            (record,'request_digest','bad'), (record,'publication_authorized',True)]:
+            with patch.dict(obj,{key:bad}), self.assertRaises(ValueError):
+                verify()
