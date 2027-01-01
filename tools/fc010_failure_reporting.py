@@ -53,9 +53,12 @@ def api(method, url, token, body=None):
         },
     )
     try:
-        with urllib.request.urlopen(req, timeout=30) as resp:
-            raw = resp.read()
-            return json.loads(raw) if raw else {}
+        from fc_api_budget import observe
+        with observe("fc010_failure_reporting", req, token) as record:
+            with urllib.request.urlopen(req, timeout=30) as resp:
+                record(resp)
+                raw = resp.read()
+                return json.loads(raw) if raw else {}
     except urllib.error.HTTPError as exc:
         raise RuntimeError(f"GitHub API {method} {url}: HTTP {exc.code}") from exc
 
@@ -170,8 +173,11 @@ def notified_keys(token, target=None):
         f"https://api.github.com/repos/{target}/contents/registry/comment_queue.json?ref=main",
         headers={"Accept": "application/vnd.github.raw+json", "Authorization": "Bearer " + token,
                  "X-GitHub-Api-Version": "2022-11-28", "User-Agent": "FloppyCert-FC010"})
-    with urllib.request.urlopen(req, timeout=30) as resp:
-        registry = json.load(resp)
+    from fc_api_budget import observe
+    with observe("fc010_failure_reporting", req, token) as record:
+        with urllib.request.urlopen(req, timeout=30) as resp:
+            record(resp)
+            registry = json.load(resp)
     archived = registry["archived"]
     if not isinstance(archived, dict):
         raise RuntimeError("FC010: malformed FC012 archive")
