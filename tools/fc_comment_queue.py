@@ -38,9 +38,12 @@ def api(method, url, token, body=None):
         },
     )
     try:
-        with urllib.request.urlopen(req, timeout=45) as resp:
-            raw = resp.read()
-            return json.loads(raw) if raw else {}
+        from fc_api_budget import observe
+        with observe("fc_comment_queue", req, token) as record:
+            with urllib.request.urlopen(req, timeout=45) as resp:
+                record(resp)
+                raw = resp.read()
+                return json.loads(raw) if raw else {}
     except urllib.error.HTTPError as exc:
         raise RuntimeError(f"GitHub API {method} {url}: HTTP {exc.code}") from exc
 
