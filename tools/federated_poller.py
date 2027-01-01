@@ -81,16 +81,13 @@ def api(method, url, token, body=None):
         },
     )
     try:
-        with urllib.request.urlopen(req, timeout=30) as resp:
-            if url.startswith("/repos/" + SOURCE + "/"):
-                from fc009_hierarchical import observe_budget
-                observe_budget(method, token, resp, "federated_poller")
-            raw = resp.read()
-            return json.loads(raw) if raw else {}
+        from fc_api_budget import observe
+        with observe("federated_poller", req, token) as record:
+            with urllib.request.urlopen(req, timeout=30) as resp:
+                record(resp)
+                raw = resp.read()
+                return json.loads(raw) if raw else {}
     except urllib.error.HTTPError as exc:
-        if url.startswith("/repos/" + SOURCE + "/"):
-            from fc009_hierarchical import observe_budget
-            observe_budget(method, token, exc, "federated_poller")
         raise RuntimeError(f"GitHub API {method} {url}: HTTP {exc.code}") from exc
 
 
