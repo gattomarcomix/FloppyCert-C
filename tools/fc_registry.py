@@ -36,8 +36,11 @@ def load_registry(token=None):
         },
     )
     try:
-        with urllib.request.urlopen(req, timeout=30) as resp:
-            return json.loads(resp.read().decode("utf-8"))
+        from fc_api_budget import observe
+        with observe("fc_registry", req, token) as record:
+            with urllib.request.urlopen(req, timeout=30) as resp:
+                record(resp)
+                return json.loads(resp.read().decode("utf-8"))
     except Exception as exc:
         raise RuntimeError(f"REGISTRY_ERROR: {type(exc).__name__}") from exc
 
