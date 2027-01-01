@@ -1,0 +1,20 @@
+name: FC011 temporary patch regression
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/fc011-private-build-check.yml'
+      - 'tools/*fc011_private_build.py'
+      - 'tools/fc011_production_*.py'
+permissions:
+  contents: read
+jobs:
+  synthetic:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: FC011_CONTAINER_TEST=1 python3 -m unittest discover -s tools -p test_fc011_private_build.py -v
