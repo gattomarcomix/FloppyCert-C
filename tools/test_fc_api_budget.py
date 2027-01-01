@@ -42,5 +42,31 @@ class BudgetTest(unittest.TestCase):
                 self.assertEqual(result['missing_quota'], 0)
                 self.assertEqual([q['observed_used_delta'] for q in result['quota_observations']], [5, None])
 
+    def test_disabled_and_empty(self):
+        with patch.dict(os.environ, {'FC_API_BUDGET_FILE': ''}):
+            with observe('test', None, None) as record:
+                record(None)
+        with tempfile.NamedTemporaryFile() as f:
+            self.assertEqual(summarize(f.name)['coverage'], 'no_observations')
+
+    def test_missing_headers_and_original_exception(self):
+        with tempfile.TemporaryDirectory() as root:
+            path = root + '/budget.jsonl'
+            with patch.dict(os.environ, {'FC_API_BUDGET_FILE': path}):
+                req = urllib.request.Request('https://api.github.com/repos/a/b')
+                with observe('test', req, '') as record:
+                    record(SimpleNamespace(code=200))
+                original = urllib.error.HTTPError(req.full_url, 403, 'denied', None, None)
+                with self.assertRaises(urllib.error.HTTPError) as caught:
+                    with observe('test', req, ''):
+                        raise original
+                self.assertIs(caught.exception, original)
+                with patch('fc_api_budget.emit', side_effect=OSError('write failed')):
+                    with self.assertRaises(OSError) as caught:
+                        with observe('test', req, ''):
+                            raise original
+                    self.assertIs(caught.exception, original)
+                self.assertEqual(summarize(path)['requests_attempted'], 2)
+
 if __name__ == '__main__':
     unittest.main()
