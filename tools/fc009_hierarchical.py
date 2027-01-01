@@ -241,16 +241,22 @@ def incremental_main():
     if not source_token or not dest_token:
         raise RuntimeError("BLOCKED_AUTH")
 
-    r3_receipts = {}
-    for peer in FLEET:
-        for run in pages(f"/repos/{peer}/actions/workflows/floppyc-private-pilot.yml/runs", dest_token, 3):
-            match = RUN_RE_R3.fullmatch(run.get("display_title", ""))
-            if match:
-                r3_receipts.setdefault(match.group(1), []).append(run)
-    success_shas = {sha for sha, runs in r3_receipts.items()
-                    if gate_pass(runs, "R3", sha)}
+    success_shas = None
 
-    print(f"FC009_CERTIFIED_SHAS={len(success_shas)}")
+    def certified_shas():
+        nonlocal success_shas
+        if success_shas is None:
+            r3_receipts = {}
+            for peer in FLEET:
+                for run in pages(f"/repos/{peer}/actions/workflows/floppyc-private-pilot.yml/runs", dest_token, 3):
+                    match = RUN_RE_R3.fullmatch(run.get("display_title", ""))
+                    if match:
+                        r3_receipts.setdefault(match.group(1), []).append(run)
+            success_shas = {sha for sha, runs in r3_receipts.items()
+                            if gate_pass(runs, "R3", sha)}
+
+            print(f"FC009_CERTIFIED_SHAS={len(success_shas)}")
+        return success_shas
 
     branches = source_branches(source_token)
     plan_baselines = {}
@@ -282,7 +288,7 @@ def incremental_main():
             continue
         if qualified.get(name) != sha:
             continue
-        if sha in success_shas:
+        if sha in certified_shas():
             states = {gate: gate_state(
                 (run for peer in FLEET for run in gate_runs(peer, gate)), gate, sha)
                 for gate in ("SAN", "PERF")}
@@ -301,7 +307,7 @@ def incremental_main():
             if entry.get("qualification") != "QUALIFIED":
                 continue
             sha = qualified[entry["branch"]]
-            if sha not in success_shas:
+            if sha not in certified_shas():
                 print(f"FC009_CANONICAL_R3_NOT_VISIBLE {key} {sha}")
                 continue
             states = {gate: gate_state(
