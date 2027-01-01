@@ -59,10 +59,13 @@ def graphql_execute(token, query, variables):
                  "User-Agent": "FloppyCert-FCE"},
         method="POST")
     try:
-        with urllib.request.build_opener(RejectRedirect()).open(request, timeout=30) as response:
-            if response.status != 200:
-                raise RuntimeError("REMOTE_CAS_OUTCOME_UNKNOWN")
-            return json.load(response)
+        from fc_api_budget import observe
+        with observe('fc_remote_cas_graphql', request, token) as record:
+            with urllib.request.build_opener(RejectRedirect()).open(request, timeout=30) as response:
+                record(response)
+                if response.status != 200:
+                    raise RuntimeError("REMOTE_CAS_OUTCOME_UNKNOWN")
+                return json.load(response)
     except urllib.error.HTTPError as error:
         error.close()
         raise RuntimeError("REMOTE_CAS_OUTCOME_UNKNOWN") from None
