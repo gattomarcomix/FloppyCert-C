@@ -34,8 +34,11 @@ def load_blocks(token=None):
         },
     )
     try:
-        with urllib.request.urlopen(req, timeout=30) as resp:
-            return json.loads(resp.read().decode("utf-8"))
+        from fc_api_budget import observe
+        with observe("fc_blocks", req, token) as record:
+            with urllib.request.urlopen(req, timeout=30) as resp:
+                record(resp)
+                return json.loads(resp.read().decode("utf-8"))
     except Exception as exc:
         raise RuntimeError(f"BLOCKS_REGISTRY_ERROR: {type(exc).__name__}") from exc
 
