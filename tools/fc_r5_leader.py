@@ -6,6 +6,7 @@ import os
 import re
 import secrets
 import urllib.request
+import urllib.error
 from email.utils import parsedate_to_datetime
 
 HUB = "gattomarcomix/FloppyCert"
@@ -119,7 +120,14 @@ class Leader:
         if not same or expired:
             s["epoch"] += 1
         s.update(owner=self.node, run=self.run, until=now + TTL)
-        self.save(rev, s)
+        try:
+            self.save(rev, s)
+        except urllib.error.HTTPError as exc:
+            if exc.code != 409:
+                raise
+            # A competing writer won the CAS. Never acquire authority
+            # from an uncommitted local state; defer to the next tick.
+            return False
         self.epoch = s["epoch"]
         return True
 
