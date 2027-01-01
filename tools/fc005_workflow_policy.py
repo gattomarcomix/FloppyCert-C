@@ -47,7 +47,9 @@ def check(repository=None, root=None, profile=None):
     scoped_push = PUSH_ALLOWED | (SCHEDULED if profile["scheduled_push"] else set()) | (FC008_ONLY if profile["scoped_fc008_push"] else set())
     files = {p.name: p for p in root.glob("*.yml")}
     if set(files) != EXPECTED:
-        raise ValueError("FC005_WORKFLOW_INVENTORY_DRIFT")
+        raise ValueError("FC005_WORKFLOW_INVENTORY_DRIFT:" + json.dumps(
+            {"extra": sorted(set(files) - EXPECTED), "missing": sorted(EXPECTED - set(files))},
+            sort_keys=True))
     for name, path in sorted(files.items()):
         source = path.read_text(encoding="utf-8")
         if name.startswith("floppycert-poller-sched-"):
