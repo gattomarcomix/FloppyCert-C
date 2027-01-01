@@ -62,12 +62,13 @@ def api(method, url, token, body=None):
         },
     )
     try:
-        with urllib.request.urlopen(req, timeout=30) as resp:
-            observe_budget(method, token, resp)
-            raw = resp.read()
-            return json.loads(raw) if raw else {}
+        from fc_api_budget import observe
+        with observe("fc_retention", req, token) as record:
+            with urllib.request.urlopen(req, timeout=30) as resp:
+                record(resp)
+                raw = resp.read()
+                return json.loads(raw) if raw else {}
     except urllib.error.HTTPError as exc:
-        observe_budget(method, token, exc)
         raise RuntimeError(f"GitHub API {method} {url}: HTTP {exc.code}") from exc
 
 
