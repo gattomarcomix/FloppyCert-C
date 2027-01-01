@@ -27,14 +27,15 @@ def api(repo, suffix, token):
             return json.load(response)
 
 
-def inventory(repo, token):
+def inventory(repo, token, tree_cache=None):
     head = api(repo, "/git/ref/heads/main", token)["object"]["sha"]
     root = api(repo, "/git/commits/" + head, token)["tree"]["sha"]
     files = {}
     pending = [("", root)]
     while pending:
         prefix, sha = pending.pop()
-        result = api(repo, "/git/trees/" + sha, token)
+        result = (api(repo, "/git/trees/" + sha, token) if tree_cache is None
+                  else tree_cache.get(repo, sha, token))
         if result.get("truncated") is not False:
             raise ValueError("ALIGNMENT_INCOMPLETE_TREE:" + repo)
         for item in result["tree"]:
@@ -208,7 +209,14 @@ def audit(policy, inventories):
 def main():
     policy = json.loads(POLICY.read_text(encoding="utf-8"))
     token = os.environ.get("GITHUB_TOKEN", "")
-    snapshots = {repo: inventory(repo, token) for repo in REPOS}
+    cache_root = os.getenv("FC_ALIGNMENT_TREE_CACHE")
+    if cache_root:
+        from fc_alignment_tree_cache import PersistentTreeCache
+        cache = PersistentTreeCache(api, cache_root)
+        snapshots = {repo: inventory(repo, token, tree_cache=cache) for repo in REPOS}
+        print("FC_ALIGNMENT_CACHE " + json.dumps({"hits": cache.hits, "misses": cache.misses}))
+    else:
+        snapshots = {repo: inventory(repo, token) for repo in REPOS}
     issues = audit(policy, {repo: value[1] for repo, value in snapshots.items()})
     print(json.dumps({"status": "DRIFT" if issues else "BASELINE_MATCH",
                       "heads": {repo: value[0] for repo, value in snapshots.items()},
