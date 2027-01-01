@@ -39,3 +39,33 @@ def admit(request, registry, lookup_authenticated):
         return False
     return (type(evidence) is dict and evidence.get("revoked") is False
             and evidence.get("scope") == expected)
+
+
+def admit_owner_ingress(request, registry, event, env):
+    """Bind DEV_TEST to an authenticated owner push; not independent chat identity.
+
+    Caller must verify that the request is the sole added file in the exact
+    event commit before invoking this function.
+    """
+    try:
+        sender = event["sender"]
+        repository = event["repository"]
+        if not (sender["login"] == env["GITHUB_ACTOR"] == "gattomarcomix"
+                and sender["id"] == repository["owner"]["id"]
+                and repository["full_name"] == env["GITHUB_REPOSITORY"] == "gattomarcomix/FloppyCert-C"
+                and repository["fork"] is False
+                and env["GITHUB_RUN_ATTEMPT"] == "1"
+                and repository["private"] is False
+                and env["GITHUB_EVENT_NAME"] == "push"
+                and event["ref"] == "refs/heads/main"
+                and event["forced"] is False
+                and event["after"] == env["GITHUB_SHA"] == env["GITHUB_WORKFLOW_SHA"]):
+            return False
+        m = request["patch_exec"]
+        scope = dict(request_id=request["id"], actor=request["requester"],
+                     repository=m["repository"], branch=m["branch"],
+                     expected_head=m["expected_head"], request_digest=request_digest(request))
+        return admit(request, registry, lambda rid: dict(revoked=False, scope=scope)
+                     if rid == scope["request_id"] else None)
+    except (KeyError, TypeError, ValueError):
+        return False

@@ -120,7 +120,8 @@
       "scoped_fc008_push": true,
       "fc008_repository": "gattomarcomix/FloppyCert-C",
       "receipt_only": [
-        "fc011-private-receipt.yml"
+        "fc011-private-receipt.yml",
+        "fc011-owner-receipt.yml"
       ]
     },
     "FloppyCert-B": {
@@ -200,7 +201,8 @@
       "scoped_fc008_push": true,
       "fc008_repository": "gattomarcomix/FloppyCert-C",
       "receipt_only": [
-        "fc011-private-receipt.yml"
+        "fc011-private-receipt.yml",
+        "fc011-owner-receipt.yml"
       ]
     },
     "FloppyCert-C": {
@@ -263,7 +265,8 @@
       "scoped_fc008_push": true,
       "fc008_repository": "gattomarcomix/FloppyCert-C",
       "receipt_only": [
-        "fc011-private-receipt.yml"
+        "fc011-private-receipt.yml",
+        "fc011-owner-receipt.yml"
       ]
     }
   }

@@ -1,0 +1,31 @@
+name: FC011 owner receipt
+on:
+  workflow_run:
+    workflows: ['FC011 temporary patch regression']
+    branches: [main]
+    types: [completed]
+permissions: {}
+jobs:
+  reconcile:
+    if: >-
+      github.repository == 'gattomarcomix/FloppyCert-C' &&
+      (github.event.workflow_run.event == 'push' &&
+        github.event.workflow_run.head_repository.full_name == github.repository &&
+        github.event.workflow_run.actor.login == 'gattomarcomix' &&
+        github.event.workflow_run.run_attempt == 1 &&
+        startsWith(github.event.workflow_run.head_commit.message, 'FC011 owner DEV_TEST ') &&
+        contains(fromJSON('["success","failure"]'), github.event.workflow_run.conclusion))
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python3 -m unittest discover -s tools -p test_fc011_owner_receipt.py -v
+      - run: python3 tools/fc011_owner_receipt.py
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SOURCE_RUN: ${{ github.event.workflow_run.id }}

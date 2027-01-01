@@ -67,6 +67,21 @@ def checkout(tmp, sha, token):
                        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
 
+def delta_object(m, env, node):
+    blob = m['patch_blob']
+    check(re.fullmatch('[a-f0-9]{40}', blob) and type(m['patch_size']) is int
+          and 0 < m['patch_size'] <= 65536)
+    repo = m.get('patch_repository', SOURCE)
+    if repo == SOURCE:
+        credential = env['SOURCE_READ']
+    else:
+        check(node == 'gattomarcomix/FloppyCert' and repo == 'gattomarcomix/FloppyChat')
+        credential = env['DELTA_READ']
+        meta = api('GET', '/repos/' + repo, credential)
+        check(meta['full_name'] == repo and meta['private'] is True and meta['fork'] is False)
+    return api('GET', '/repos/' + repo + '/git/blobs/' + blob, credential)
+
+
 def main():
     env = os.environ
     node, rid = env['GITHUB_REPOSITORY'], env['RID']
@@ -113,8 +128,7 @@ def main():
     # Only an approved raw delta blob, never a private manifest or executable recipe.
     m = row['patch_exec']
     blob = m['patch_blob']
-    check(re.fullmatch('[a-f0-9]{40}', blob) and 0 < m['patch_size'] <= 65536)
-    obj = api('GET', '/repos/' + SOURCE + '/git/blobs/' + blob, env['SOURCE_READ'])
+    obj = delta_object(m, env, node)
     check(obj['encoding'] == 'base64' and obj['sha'] == blob and obj['size'] == m['patch_size'])
     delta = base64.b64decode(''.join(obj['content'].split()), validate=True)
     check(git_blob_sha(delta) == blob and hashlib.sha256(delta).hexdigest() == m['patch_sha256'])

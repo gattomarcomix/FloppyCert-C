@@ -4,6 +4,11 @@ on:
   push:
     branches: [main]
     paths:
+      - 'registry/fc011-owner-requests/*.json'
+      - 'tools/fc011_owner_build.py'
+      - 'tools/*fc011_owner_receipt.py'
+      - '.github/workflows/fc011-owner-receipt.yml'
+      - 'tools/test_fc011_owner_build.py'
       - '.github/workflows/fc011-private-build-check.yml'
       - 'tools/*fc011_private_build.py'
       - 'tools/fc011_production_*.py'
@@ -18,3 +23,25 @@ jobs:
         with:
           persist-credentials: false
       - run: FC011_CONTAINER_TEST=1 python3 -m unittest discover -s tools -p test_fc011_private_build.py -v
+      - run: python3 -m unittest discover -s tools -p test_fc011_owner_build.py -v
+      - run: python3 -m unittest discover -s tools -p test_fc011_owner_receipt.py -v
+  owner-build:
+    if: github.event_name == 'push' && github.actor == 'gattomarcomix' && github.repository == 'gattomarcomix/FloppyCert-C' && github.run_attempt == 1 && startsWith(github.event.head_commit.message, 'FC011 owner DEV_TEST ')
+    needs: synthetic
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Apply exact delta and build on disposable checkout
+        env:
+          SOURCE_READ: ${{ secrets.FLOPPYC_REPO_TOKEN }}
+        run: python3 -I -c 'import runpy,sys; sys.path.insert(0,"tools"); runpy.run_module("fc011_owner_build",run_name="__main__")'
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: fc011-owner-receipt
+          path: owner-receipt.json
+          if-no-files-found: error

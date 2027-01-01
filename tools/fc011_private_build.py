@@ -44,7 +44,12 @@ def execute(source, queue, rid, sha, registry, lookup_authenticated, live_head, 
     """Use a trusted fresh checkout and independent admission and branch readers."""
     row = validate_queue(queue, rid, sha, "patch_exec_private_build")
     check(admit(row, registry, lookup_authenticated))
-    m = row["patch_exec"]
+    return isolated_build(source, sha, row["patch_exec"], delta, live_head,
+                          lambda: admit(row, registry, lookup_authenticated))
+
+
+def isolated_build(source, sha, m, delta, live_head, authorized):
+    check(m["publication_authorized"] is False and authorized())
     check(type(m.get("patch_version")) is int and m["patch_version"] == 2)
     if delta is not None:
         check("path" not in m and "patch_base64" not in m and delta.startswith(b"--- a/"))
@@ -76,5 +81,5 @@ def execute(source, queue, rid, sha, registry, lookup_authenticated, live_head, 
         check(target.stat().st_size <= 524288 and git_blob_sha(target.read_bytes()) == m["expected_postimage"])
         import shutil
         shutil.rmtree(root / ".git")
-        check(admit(row, registry, lookup_authenticated) and live_head(m["repository"], m["branch"]) == sha)
+        check(authorized() and live_head(m["repository"], m["branch"]) == sha)
         return "PASS" if build(root) else "FAIL"
