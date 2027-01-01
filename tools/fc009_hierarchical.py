@@ -371,6 +371,16 @@ def designated_main():
 
     branches = source_branches(source_token)
     plan_baselines = []
+    gate_history = {}
+
+    def cached_gate_state(gate, sha):
+        if gate not in gate_history:
+            workflow = ("floppyc-san-gate-experimental.yml" if gate == "SAN"
+                        else "floppyc-perf-gate-experimental.yml")
+            gate_history[gate] = [run for peer in FLEET
+                                  for run in pages(f"/repos/{peer}/actions/workflows/{workflow}/runs",
+                                                   dest_token, 2)]
+        return gate_state(gate_history[gate], gate, sha)
     for b in branches:
         name = b["name"]
         sha = b["commit"]["sha"]
@@ -384,7 +394,7 @@ def designated_main():
         if sha not in success_shas:
             print(f"FC009_SKIP_UNQUALIFIED plan={name} sha={sha} reason=R3_NOT_PASS")
             continue
-        states = {"R3": "PASS", **{gate: exact_gate_state(gate, sha, dest_token)
+        states = {"R3": "PASS", **{gate: cached_gate_state(gate, sha)
                                     for gate in ("SAN", "PERF")}}
         if not qualification_ready(states, load_required_gates()):
             print(f"FC009_SKIP_UNQUALIFIED plan={name} sha={sha} gates={states}")
