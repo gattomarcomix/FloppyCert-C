@@ -152,8 +152,11 @@ def acquire_github_blob(repository, expected, size, token, block_size=65536):
         method="GET")
     opener = urllib.request.build_opener(RejectRedirect())
     try:
-        with opener.open(request, timeout=30) as response:
-            return acquire_raw_response(response, expected, size, block_size)
+        from fc_api_budget import observe
+        with observe('fc_blob_acquisition', request, token) as record:
+            with opener.open(request, timeout=30) as response:
+                record(response)
+                return acquire_raw_response(response, expected, size, block_size)
     except urllib.error.HTTPError as exc:
         exc.close()
         raise ValueError("BLOB_HTTP_STATUS") from None
