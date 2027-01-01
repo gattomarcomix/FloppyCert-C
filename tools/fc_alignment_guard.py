@@ -20,8 +20,11 @@ def api(repo, suffix, token):
     req = urllib.request.Request(
         "https://api.github.com/repos/gattomarcomix/" + repo + suffix,
         headers=headers)
-    with urllib.request.urlopen(req, timeout=30) as response:
-        return json.load(response)
+    from fc_api_budget import observe
+    with observe("fc_alignment_guard", req, token) as record:
+        with urllib.request.urlopen(req, timeout=30) as response:
+            record(response)
+            return json.load(response)
 
 
 def inventory(repo, token):
