@@ -57,8 +57,11 @@ class GitHub:
             data=None if body is None else json.dumps(body).encode(),
             headers={"Authorization": "Bearer " + self.token,
                      "Content-Type": "application/json", "Cache-Control": "no-cache"})
-        with urllib.request.urlopen(req, timeout=20) as r:
-            return json.load(r), int(parsedate_to_datetime(r.headers["Date"]).timestamp())
+        from fc_api_budget import observe
+        with observe("fc_r5_leader", req, self.token) as record:
+            with urllib.request.urlopen(req, timeout=20) as r:
+                record(r)
+                return json.load(r), int(parsedate_to_datetime(r.headers["Date"]).timestamp())
 
     def read(self):
         item, now = self.request(HUB + "/contents/authority.json?ref=" + self.ref)
