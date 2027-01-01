@@ -1,0 +1,25 @@
+name: FC011 private build receipt
+on:
+  workflow_run:
+    workflows: ['FC011 private DEV_TEST']
+    branches: [main]
+    types: [completed]
+permissions: {}
+jobs:
+  verify:
+    if: github.event.workflow_run.event == 'workflow_dispatch' && github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_repository.full_name == github.repository && github.event.workflow_run.run_attempt == 1
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python3 tools/fc011_private_receipt.py
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SOURCE_RUN: ${{ github.event.workflow_run.id }}
+          PIN_READ: ${{ secrets.FC011_PIN_READ_TOKEN || secrets.FLOPPYCERT_DISPATCH_TOKEN }}
+          FC011_APPROVAL_INDEX_SHA256: ${{ vars.FC011_APPROVAL_INDEX_SHA256 }}
