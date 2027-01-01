@@ -20,11 +20,14 @@ def api(method, path, token, payload=None):
         "Content-Type": "application/json",
     })
     try:
-        with urllib.request.urlopen(req, timeout=60) as resp:
-            body = resp.read()
-            if resp.status == 204 or not body:
-                return {"_status": resp.status}
-            return json.loads(body.decode())
+        from fc_api_budget import observe
+        with observe("fc011_remote_exec", req, token) as record:
+            with urllib.request.urlopen(req, timeout=60) as resp:
+                record(resp)
+                body = resp.read()
+                if resp.status == 204 or not body:
+                    return {"_status": resp.status}
+                return json.loads(body.decode())
     except urllib.error.HTTPError as e:
         body = e.read().decode() if e.fp else ""
         return {"_error": True, "_status": e.code, "_body": body}
