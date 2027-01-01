@@ -55,28 +55,30 @@ class InventoryParityTest(unittest.TestCase):
     def test_unchanged_inventory(self):
         import tempfile
         from unittest.mock import patch
-        from fc_alignment_guard import inventory_at_head
+        from fc_alignment_guard import inventory
         from fc_alignment_tree_cache import PersistentTreeCache
         head = "1" * 40
         root = "4b825dc642cb6eb9a060e54bf8d69288fbee4904"
         calls = []
         def api(repo, suffix, token):
             calls.append(suffix)
+            if suffix == "/git/ref/heads/main":
+                return {"object": {"sha": head}}
             if suffix.startswith("/git/commits/"):
                 return {"sha": head, "tree": {"sha": root}}
             return {"sha": root, "truncated": False, "tree": []}
         with tempfile.TemporaryDirectory() as directory:
             with patch("fc_alignment_guard.api", side_effect=api):
-                baseline = inventory_at_head("FloppyCert", head, "token")
-                self.assertEqual(len(calls), 2)
+                baseline = inventory("FloppyCert", "token")
+                self.assertEqual(len(calls), 3)
                 calls.clear()
-                first = inventory_at_head("FloppyCert", head, "token",
+                first = inventory("FloppyCert", "token",
                                           PersistentTreeCache(api, directory))
-                self.assertEqual(len(calls), 2)
+                self.assertEqual(len(calls), 3)
                 calls.clear()
-                second = inventory_at_head("FloppyCert", head, "token",
+                second = inventory("FloppyCert", "token",
                                            PersistentTreeCache(api, directory))
-                self.assertEqual(len(calls), 1)
+                self.assertEqual(len(calls), 2)
                 self.assertEqual(baseline, first)
                 self.assertEqual(first, second)
 
