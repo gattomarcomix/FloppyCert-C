@@ -1,0 +1,43 @@
+name: FC011 private DEV_TEST
+on:
+  workflow_dispatch:
+    inputs:
+      request_id:
+        required: true
+        type: string
+        description: Approved opaque ID only
+  push:
+    branches: [main]
+    paths: ['.github/workflows/fc011-private-dispatch.yml']
+permissions: {}
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python3 -m unittest discover -s tools -p test_fc011_private_dispatch.py -v
+      - run: PYTHONPATH=tools python3 -c 'from fc011_private_dispatch import deployment; print(deployment())'
+  build:
+    needs: check
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && github.run_attempt == 1 && github.event.repository.fork == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Validate, claim and build disposable candidate
+        env:
+          RID: ${{ inputs.request_id }}
+          GH_TOKEN: ${{ github.token }}
+          SOURCE_READ: ${{ secrets.FLOPPYC_REPO_TOKEN }}
+          CHAT_READ: ${{ secrets.FLOPPYCHAT_TOKEN }}
+          PIN_READ: ${{ secrets.FC011_PIN_READ_TOKEN || secrets.FLOPPYCERT_DISPATCH_TOKEN }}
+          FC011_APPROVAL_INDEX_SHA256: ${{ vars.FC011_APPROVAL_INDEX_SHA256 }}
+        run: python3 -I -c 'import runpy,sys; sys.path.insert(0,"tools"); runpy.run_module("fc011_private_dispatch",run_name="__main__")'
