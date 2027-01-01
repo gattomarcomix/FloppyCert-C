@@ -40,12 +40,17 @@ def build(root):
         subprocess.run(["docker", "rm", "-f", name], timeout=20, **quiet)
 
 
-def execute(source, queue, rid, sha, registry, lookup_authenticated, live_head):
+def execute(source, queue, rid, sha, registry, lookup_authenticated, live_head, *, delta=None):
     """Use a trusted fresh checkout and independent admission and branch readers."""
     row = validate_queue(queue, rid, sha, "patch_exec_private_build")
     check(admit(row, registry, lookup_authenticated))
     m = row["patch_exec"]
     check(type(m.get("patch_version")) is int and m["patch_version"] == 2)
+    if delta is not None:
+        check("path" not in m and "patch_base64" not in m and delta.startswith(b"--- a/"))
+        check(git_blob_sha(delta) == m["patch_blob"])
+        m = dict(m, path=delta.split(b"\n", 1)[0][6:].decode(),
+                 patch_base64=base64.b64encode(delta).decode())
     path = m["path"]
     check(re.fullmatch(r"(?:[A-Za-z0-9_][A-Za-z0-9_.-]*/)*[A-Za-z0-9_][A-Za-z0-9_.-]*\.[ch]", path))
     check(type(m["patch_base64"]) is str and len(m["patch_base64"]) <= 87384)
