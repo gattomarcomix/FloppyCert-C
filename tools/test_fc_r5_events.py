@@ -126,3 +126,33 @@ class Events(unittest.TestCase):
             for _ in range(20):
                 self.assertEqual(app.applicability('test', A, B), 'NOT_RECEIVED')
             self.assertEqual(api.call_count, 2)
+
+    def test_schedule_relay(self):
+        for event in ('workflow_dispatch', 'schedule', 'push'):
+            self.assertFalse(events.commit_signal(event))
+        self.assertTrue(events.commit_signal('issue_comment'))
+
+    def test_intermediate_recovery(self):
+        self.run_tick()
+        self.tip = B
+        mid, side = 'c'*40, 'd'*40
+        def compare(base, tip):
+            return dict(status='ahead', merge_base_commit=dict(sha=A), total_commits=3,
+                        commits=[dict(sha=mid, parents=[dict(sha=A)]),
+                                 dict(sha=side, parents=[dict(sha=A)]),
+                                 dict(sha=B, parents=[dict(sha=mid), dict(sha=side)])])
+        def outage(*args):
+            raise OSError()
+        events.acquire_events(self.store, True, False, self.discover, dict, outage)
+        self.assertEqual(self.store.data['ranges'], [[NAME,A,B]])
+        events.acquire_events(self.store, False, True, self.discover, dict, compare)
+        self.assertEqual(set(self.store.data['pending']), {A,mid,B})
+        self.assertEqual(self.store.data['ranges'], [])
+        self.assertEqual(len(self.calls),2)
+
+    def test_truncation(self):
+        data = dict(ranges=[[NAME,A,B]],pending={})
+        events.recover_ranges(data, lambda *_: dict(status='ahead',merge_base_commit=dict(sha=A),
+                                                    commits=[],total_commits=251))
+        self.assertEqual(data['review'], [[NAME,A,B]])
+        self.assertEqual(data['pending'], {})

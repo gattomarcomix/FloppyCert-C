@@ -74,10 +74,54 @@ class Journal:
         return now
 
 
-def acquire_events(store, trigger, leader, discover, resolve):
+def commit_signal(event):
+    # FC007 also uses workflow_dispatch to relay scheduled wakes.
+    # The workflow already restricts issue_comment to owner FC008 commands.
+    return event == "issue_comment"
+
+
+def intermediate(base, tip, compare):
+    """Walk only the first-parent chain. Never enqueue commits of a merged side branch."""
+    result = compare(base, tip)
+    commits = result["commits"]
+    if (result["status"] != "ahead" or result["merge_base_commit"]["sha"] != base
+            or len(commits) != result["total_commits"]):
+        raise ValueError("non-linear or incomplete source comparison")
+    by_sha = {commit["sha"]: commit for commit in commits}
+    current = tip
+    chain = []
+    while current != base:
+        if not SHA.fullmatch(current) or current not in by_sha:
+            raise ValueError("incomplete first-parent chain")
+        entry = by_sha.pop(current)
+        if current != tip:
+            chain.append(current)
+        current = entry["parents"][0]["sha"]
+    return reversed(chain)
+
+
+def recover_ranges(data, compare):
+    remaining = []
+    for name, base, tip in data.get("ranges", []):
+        try:
+            for sha in intermediate(base, tip, compare):
+                data["pending"].setdefault(sha, name)
+        except (ValueError, KeyError, IndexError, TypeError):
+            data.setdefault("review", []).append([name, base, tip])
+            print("::warning::R5 source history requires review")
+        except (OSError, RuntimeError):
+            remaining.append([name, base, tip])
+            print("::warning::R5 source range deferred")
+    data["ranges"] = remaining
+
+
+def acquire_events(store, trigger, leader, discover, resolve, compare=None):
     for attempt in range(4):
         data, now = store.load()
         if not trigger and not data['dirty'] and 0 <= now-data['at'] < RECOVERY:
+            if leader and compare and data.get("ranges"):
+                recover_ranges(data, compare)
+                store.save(data)
             return data
         if not trigger and not leader:
             if not data['at']:
@@ -105,9 +149,14 @@ def acquire_events(store, trigger, leader, discover, resolve):
             for name, sha in tips.items():
                 if data['tips'].get(name) != sha:
                     data['pending'].setdefault(sha, name)
+                    if compare and name in data['tips']:
+                        data.setdefault("ranges", []).append([name, data["tips"][name], sha])
             data.update(tips=tips, at=now, dirty=False, resolved={})
             print('T27_R2 R5 source refresh', 'trigger' if trigger else 'recovery')
             store.save(data)
+            if compare and data.get("ranges"):
+                recover_ranges(data, compare)
+                store.save(data)
             # Failure of optional alias resolution cannot discard acquired tips.
             try:
                 data['resolved'] = resolve()

@@ -526,10 +526,10 @@ def main():
 
     events = None
     if mode == "active":
-        from fc_r5_events import Journal, acquire_events, rows
+        from fc_r5_events import Journal, acquire_events, rows, commit_signal
         from fc_r5_leader import acquire
         from fc009_hierarchical import resolve_qualified_registry
-        trigger = os.getenv("GITHUB_EVENT_NAME") in ("issue_comment", "workflow_dispatch")
+        trigger = commit_signal(os.getenv("GITHUB_EVENT_NAME"))
         store = Journal(authority_token)
         leader = None if trigger else acquire(authority_token, DEST)
 
@@ -538,7 +538,12 @@ def main():
             return {v["qualified_sha"]: qualified[v["branch"]] for v in canon["plans"].values()
                     if v.get("qualification") == "QUALIFIED"}
 
-        events = acquire_events(store, trigger, leader, discover, aliases)
+        def compare(base, tip):
+            return api("GET", f"/repos/{SOURCE}/compare/{base}...{tip}", source_token)
+
+        events = acquire_events(store, trigger, leader, discover, aliases, compare)
+        if events.get("review"):
+            print("::warning::R5 unresolved source ranges", len(events["review"]))
         if trigger:
             leader = acquire(authority_token, DEST)
         if not events["at"]:
