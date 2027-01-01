@@ -41,9 +41,10 @@ def check(repository=None, root=None, profile=None):
     SCHEDULE_DISPATCH = set(profile["schedule_dispatch"])
     SURVEILLANCE = set(profile["surveillance"])
     PUSH_ONLY = set(profile["push_only"])
+    RECEIPT_ONLY = set(profile.get("receipt_only", []))
     R3 = profile["r3"]
     EXPECTED_CRON = profile["cron"]
-    EXPECTED = SCHEDULED | FC008_ONLY | PUSH_ALLOWED | MANUAL_ONLY | SCHEDULE_DISPATCH | SURVEILLANCE | PUSH_ONLY | {R3}
+    EXPECTED = SCHEDULED | FC008_ONLY | PUSH_ALLOWED | MANUAL_ONLY | SCHEDULE_DISPATCH | SURVEILLANCE | PUSH_ONLY | RECEIPT_ONLY | {R3}
     scoped_push = PUSH_ALLOWED | (SCHEDULED if profile["scheduled_push"] else set()) | (FC008_ONLY if profile["scoped_fc008_push"] else set())
     files = {p.name: p for p in root.glob("*.yml")}
     if set(files) != EXPECTED:
@@ -77,12 +78,13 @@ def check(repository=None, root=None, profile=None):
                     {"workflow_dispatch", "repository_dispatch"} if name == R3 else
                     {"schedule", "workflow_dispatch", "workflow_run"} if name in SURVEILLANCE else
                     {"schedule", "workflow_dispatch"} if name in SCHEDULE_DISPATCH else
+                    {"workflow_run"} if name in RECEIPT_ONLY else
                     {"push"} if name in PUSH_ONLY else
                     {"workflow_dispatch"})
         if triggers != required:
             raise ValueError("FC005_UNEXPECTED_TRIGGER:" + name)
         if name in scoped_push and not re.search(
-            r"(?m)^  push:\s*\n    branches: \[main\]\s*\n    paths:\s*$", source
+            r"(?m)^  push:\s*\n    branches: \[main\]\s*\n    paths:(?:\s*$|[ \t]+\[[^\n]+\][ \t]*$)", source
         ):
             raise ValueError("FC005_UNSCOPED_PUSH:" + name)
         if name in SCHEDULED:
