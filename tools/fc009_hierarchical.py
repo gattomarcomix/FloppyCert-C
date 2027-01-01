@@ -48,13 +48,14 @@ def api(method, url, token, body=None):
         },
     )
     try:
-        with urllib.request.urlopen(req, timeout=30) as resp:
-            observe_budget(method, token, resp)
-            import io
-            with io.TextIOWrapper(resp, encoding="utf-8") as stream:
-                return json.load(stream)
+        from fc_api_budget import observe
+        with observe("fc009_hierarchical", req, token) as record:
+            with urllib.request.urlopen(req, timeout=30) as resp:
+                record(resp)
+                import io
+                with io.TextIOWrapper(resp, encoding="utf-8") as stream:
+                    return json.load(stream)
     except urllib.error.HTTPError as exc:
-        observe_budget(method, token, exc)
         remaining = exc.headers.get("X-RateLimit-Remaining", "unknown")
         reset = exc.headers.get("X-RateLimit-Reset", "unknown")
         retry = exc.headers.get("Retry-After", "unknown")
