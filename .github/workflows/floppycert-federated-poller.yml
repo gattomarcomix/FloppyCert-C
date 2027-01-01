@@ -36,6 +36,13 @@ jobs:
         run: test "$MARKER" = FLOPPYC
       - name: Validate FC011 request worker contract
         run: python3 -m unittest discover -s tools -p 'test_fc011_*.py' -v
+      - name: Validate and initialize API telemetry
+        id: api_budget_init
+        continue-on-error: true
+        run: |
+          python3 -m unittest discover -s tools -p 'test_fc_api_budget.py' -v
+          budget="$(mktemp "$RUNNER_TEMP/fc-api-budget.XXXXXXXX.jsonl")"
+          echo "FC_API_BUDGET_FILE=$budget" >> "$GITHUB_ENV"
       - name: FC011 process pending remote execution requests
         env:
           GITHUB_TOKEN: ${{ github.token }}
@@ -79,3 +86,12 @@ jobs:
           FLOPPYC_REPO_TOKEN: ${{ secrets.FLOPPYC_REPO_TOKEN }}
           GITHUB_TOKEN: ${{ github.token }}
         run: python3 tools/fc009_hierarchical.py
+      - name: Report API telemetry
+        if: always()
+        continue-on-error: true
+        run: |
+          if [[ -z "${FC_API_BUDGET_FILE:-}" ]]; then
+            echo "::warning::FC_API_BUDGET_NOT_INITIALIZED"
+          else
+            python3 tools/fc_api_budget.py
+          fi
