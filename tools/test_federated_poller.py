@@ -115,4 +115,5 @@ class PollerTest(unittest.TestCase):
 
 
 if __name__ == "__main__":
+    from test_fc_r5_events import Events
     unittest.main()

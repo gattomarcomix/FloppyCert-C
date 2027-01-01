@@ -22,7 +22,7 @@ SHA_RE = re.compile(r"^[0-9a-f]{40}$")
 RUN_RE_R3 = re.compile(r"^R3 SHA ([0-9a-f]{40})$")
 
 
-def observe_budget(method, token, response):
+def observe_budget(method, token, response, component="fc009_hierarchical"):
     if os.getenv("GITHUB_ACTIONS") != "true":
         return
     alias = next((key for key in ("GITHUB_TOKEN", "FLOPPYC_REPO_TOKEN", "FLOPPYCHAT_TOKEN")
@@ -30,7 +30,7 @@ def observe_budget(method, token, response):
     headers = response.headers
     fields = ("Resource", "Limit", "Remaining", "Used", "Reset")
     budget = " ".join(f"{key}={headers.get('X-RateLimit-' + key, '?')}" for key in fields)
-    print(f"T27_R2 fc009_hierarchical {alias} {method} {response.code} {budget}", file=sys.stderr)
+    print(f"T27_R2 {component} {alias} {method} {response.code} {budget}", file=sys.stderr)
 
 
 def api(method, url, token, body=None):
@@ -194,11 +194,26 @@ def qualification_ready(states, required_gates=("R3", "SAN", "PERF")):
     return "FAIL" not in states.values() and all(states[gate] == "PASS" for gate in required)
 
 
-def resolve_qualified_registry(registry, source_token):
+def source_branches(source_token):
+    from fc_r5_events import receive, rows
+    data = receive(source_token)
+    if data is not None:
+        print("T27_R2 FC009 shared tips")
+        return rows(data["tips"])
+    return list(pages(f"/repos/{SOURCE}/branches", source_token, 10))
+
+
+def resolve_qualified_registry(registry, source_token, *, reuse=False):
     """Resolve canonical qualified entries without silently overwriting conflicts."""
     if registry.get("schema_version") != 1 or not isinstance(registry.get("plans"), dict):
         raise RuntimeError("FC009_INVALID_CANONICAL_REGISTRY")
     qualified = {}
+    aliases = {}
+    if reuse:
+        from fc_r5_events import receive
+        data = receive(source_token)
+        if data is not None:
+            aliases = data["resolved"]
     for entry in registry["plans"].values():
         if entry.get("qualification") != "QUALIFIED":
             continue
@@ -210,7 +225,7 @@ def resolve_qualified_registry(registry, source_token):
             raise RuntimeError("FC009_DUPLICATE_CANONICAL_BRANCH")
         if not isinstance(candidate, str) or not re.fullmatch(r"[0-9a-f]{7,40}", candidate):
             raise RuntimeError("FC009_INVALID_CANONICAL_SHA")
-        resolved = api("GET", f"/repos/{SOURCE}/commits/{candidate}", source_token)["sha"]
+        resolved = aliases.get(candidate) or api("GET", f"/repos/{SOURCE}/commits/{candidate}", source_token)["sha"]
         if not SHA_RE.fullmatch(resolved) or not resolved.startswith(candidate):
             raise RuntimeError("FC009_INVALID_CANONICAL_SHA")
         qualified[branch] = resolved
@@ -236,7 +251,7 @@ def incremental_main():
 
     print(f"FC009_CERTIFIED_SHAS={len(success_shas)}")
 
-    branches = list(pages(f"/repos/{SOURCE}/branches", source_token, 10))
+    branches = source_branches(source_token)
     plan_baselines = {}
     gate_history = {}
 
@@ -249,7 +264,7 @@ def incremental_main():
     import base64
     registry_file = api("GET", f"/repos/{HUB}/contents/registry/qualified_baselines.json", dest_token)
     registry = json.loads(base64.b64decode(registry_file["content"]))
-    qualified = resolve_qualified_registry(registry, source_token)
+    qualified = resolve_qualified_registry(registry, source_token, reuse=True)
 
     for b in branches:
         name = b["name"]
@@ -333,7 +348,7 @@ def designated_main():
     import base64
     registry_file = api("GET", f"/repos/{HUB}/contents/registry/qualified_baselines.json", dest_token)
     registry = json.loads(base64.b64decode(registry_file["content"]))
-    canonical = resolve_qualified_registry(registry, source_token)
+    canonical = resolve_qualified_registry(registry, source_token, reuse=True)
     designations = {name: item for name, item in load_designations().items()
                     if canonical.get(name) == item["sha"]}
     if not designations:
@@ -353,7 +368,7 @@ def designated_main():
 
     print(f"FC009_CERTIFIED_SHAS={len(success_shas)}")
 
-    branches = list(pages(f"/repos/{SOURCE}/branches", source_token, 10))
+    branches = source_branches(source_token)
     plan_baselines = []
     for b in branches:
         name = b["name"]

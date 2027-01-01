@@ -82,9 +82,15 @@ def api(method, url, token, body=None):
     )
     try:
         with urllib.request.urlopen(req, timeout=30) as resp:
+            if url.startswith("/repos/" + SOURCE + "/"):
+                from fc009_hierarchical import observe_budget
+                observe_budget(method, token, resp, "federated_poller")
             raw = resp.read()
             return json.loads(raw) if raw else {}
     except urllib.error.HTTPError as exc:
+        if url.startswith("/repos/" + SOURCE + "/"):
+            from fc009_hierarchical import observe_budget
+            observe_budget(method, token, exc, "federated_poller")
         raise RuntimeError(f"GitHub API {method} {url}: HTTP {exc.code}") from exc
 
 
@@ -201,9 +207,8 @@ def is_aligned(source_token, line_sha, plan_sha):
     if line_sha == plan_sha:
         return True
     try:
-        cmp = api("GET", f"/repos/{SOURCE}/compare/{plan_sha}...{line_sha}", source_token)
-        # status: ahead / behind / diverged / identical
-        return cmp.get("status") in ("ahead", "identical")
+        from fc_applicability import is_ancestor
+        return is_ancestor(source_token, plan_sha, line_sha)
     except Exception:
         return False
 
@@ -332,7 +337,7 @@ def schedule_target(target, dest_token, branches, canon, plan_baseline, source_t
     by_sha = {candidate["sha"]: candidate for candidate in summary["candidates"]}
     print(f"FC002_CANDIDATES={len(by_sha)}")
 
-    refresh_hub(target, branches, canon, history_r3, dest_token, leader)
+    refresh_hub(target, [b for b in branches if not b.get("historical")], canon, history_r3, dest_token, leader)
 
     reservations = explicit_reservations(dest_token, target)
     seen = set()
@@ -474,6 +479,10 @@ def main():
         if mode == "drain":
             return
 
+    if mode == "active":
+        from fc_r5_events import handoff
+        handoff(None, source_token)
+
     # Every worker can audit independently of LINE 0.
     try:
         from fc_alignment_guard import main as alignment_audit
@@ -505,10 +514,47 @@ def main():
         except Exception as exc:
             print(f"BLOCKS_AUTO_RESOLVE_ERROR {type(exc).__name__}: {exc}", file=sys.stderr)
 
-    branches = [
-        b for b in pages(f"/repos/{SOURCE}/branches", source_token, 20)
-        if eligible(b["name"])
-    ]
+    def discover():
+        for page in range(1, 21):
+            batch = api("GET", f"/repos/{SOURCE}/branches?per_page=100&page={page}", source_token)
+            if not isinstance(batch, list):
+                raise ValueError("invalid branch response")
+            yield from sorted((b for b in batch if eligible(b["name"])), key=lambda b: priority(b["name"]))
+            if len(batch) < 100:
+                return
+        raise RuntimeError("incomplete source snapshot")
+
+    events = None
+    if mode == "active":
+        from fc_r5_events import Journal, acquire_events, rows
+        from fc_r5_leader import acquire
+        from fc009_hierarchical import resolve_qualified_registry
+        trigger = os.getenv("GITHUB_EVENT_NAME") in ("issue_comment", "workflow_dispatch")
+        store = Journal(authority_token)
+        leader = None if trigger else acquire(authority_token, DEST)
+
+        def aliases():
+            qualified = resolve_qualified_registry(canon, source_token)
+            return {v["qualified_sha"]: qualified[v["branch"]] for v in canon["plans"].values()
+                    if v.get("qualification") == "QUALIFIED"}
+
+        events = acquire_events(store, trigger, leader, discover, aliases)
+        if trigger:
+            leader = acquire(authority_token, DEST)
+        if not events["at"]:
+            print("R5_FOLLOWER_BOOTSTRAP_PENDING")
+            return
+        handoff(dict(tips=events["tips"], resolved=events["resolved"], dirty=events["dirty"]), source_token)
+        branches = rows(events["tips"])
+        cache_before = dict(events["checks"])
+        from fc_applicability import use_checks
+        use_checks(events["checks"])
+        print("T27_R2 acquired_tips", len(branches), "pending", len(events["pending"]))
+    else:
+        branches = [
+            b for b in pages(f"/repos/{SOURCE}/branches", source_token, 20)
+            if eligible(b["name"])
+        ]
     branches.sort(key=lambda b: priority(b["name"]))
     print(f"FEDERATED_BRANCHES_FOUND={len(branches)}")
 
@@ -526,6 +572,8 @@ def main():
                 key = "001.C"
             qsha = qualified_sha_for_plan(canon, key) if key else None
             plan_baseline[n] = qsha if qsha else s
+            if events and qsha:
+                plan_baseline[n] = events["resolved"].get(qsha, qsha)
             if qsha:
                 print(f"PLAN_BASELINE_CANONICAL plan={n} sha={qsha}")
             else:
@@ -537,9 +585,17 @@ def main():
 
     cache = {}
     if mode == "active":
-        from fc_r5_leader import acquire
-        leader = acquire(authority_token, DEST)
         if leader:
+            pending = events["pending"]
+            extra_rows = [dict(name=name, commit=dict(sha=sha), historical=True)
+                          for sha, name in pending.items() if sha not in events["tips"].values()]
+            ordered = branches + extra_rows
+            owners = {}
+            for entry in ordered:
+                owners.setdefault(entry["commit"]["sha"], entry["name"])
+            original_pending = dict(pending)
+            if events["dirty"]:
+                print("::warning::R5 retrying previously acquired work only")
             old_sha, blocks = read_registry(api, authority_token, 'registry/blocks.json')
             if auto_resolve_policy_blocks(blocks, canon):
                 write_registry(api, authority_token, leader, 'registry/blocks.json', old_sha, blocks)
@@ -547,9 +603,23 @@ def main():
                 if not leader.tick():
                     raise RuntimeError("R5 leadership lost before target")
                 print(f"R5_SUPERVISOR={DEST} epoch={leader.epoch} target={target}")
-                results = schedule_target(target, authority_token, branches, canon,
+                results = schedule_target(target, authority_token, ordered, canon,
                                           plan_baseline, source_token, leader, cache)
-                fc010_scan(authority_token, branches, target=target, leader=leader)
+                fc010_scan(authority_token, extra_rows + branches, target=target, leader=leader)
+                for sha in list(pending):
+                    name = owners[sha]
+                    if owner(name) != target:
+                        continue
+                    r3, san, perf = (gate_decision(h.get(sha, [])) for h in results)
+                    if r3 == "SUCCESS" and (not is_integration(name) or
+                            all(x not in ("ACTIVE", "NEW") for x in (san, perf))):
+                        del pending[sha]
+                    elif r3 == "FAILED_OR_OTHER" and all(
+                            x.get("conclusion") in ("failure", "timed_out", "cancelled", "startup_failure")
+                            for x in results[0][sha]):
+                        status, _ = decision(results[0][sha], authority_token, target)
+                        if status in ("FAILED_OR_UNVERIFIED", "REVIEW_OR_RETRY_LIMIT"):
+                            del pending[sha]
                 if target == DEST:
                     history_r3, history_san, history_perf = results
         else:
@@ -601,6 +671,16 @@ def main():
                 except Exception as exc:
                     print(f"APPLICABILITY_NOTIFY_ERROR {type(exc).__name__}")
 
+    if events is not None and (cache_before != events["checks"] or
+                               (leader and original_pending != events["pending"])):
+        try:
+            if len(events["checks"]) > 4500:
+                events["checks"] = dict(list(events["checks"].items())[-4500:])
+            store.save(events)
+        except urllib.error.HTTPError as exc:
+            if exc.code != 409:
+                raise
+            print("R5 newer acquisition retained, reconcile again next tick")
     print("CERTIFICATION_STATUS=CHECK_INDIVIDUAL_RUNS")
 
 

@@ -30,21 +30,43 @@ def api(method, url, token, body=None):
     )
     try:
         with urllib.request.urlopen(req, timeout=30) as resp:
+            if url.startswith("/repos/" + SOURCE + "/"):
+                from fc009_hierarchical import observe_budget
+                observe_budget(method, token, resp, "fc_applicability")
             raw = resp.read()
             return json.loads(raw) if raw else {}
     except urllib.error.HTTPError as exc:
+        if url.startswith("/repos/" + SOURCE + "/"):
+            from fc009_hierarchical import observe_budget
+            observe_budget(method, token, exc, "fc_applicability")
         raise RuntimeError(f"GitHub API {method} {url}: HTTP {exc.code}") from exc
+
+
+_checks = None
+
+
+def use_checks(checks):
+    global _checks
+    _checks = checks
 
 
 def is_ancestor(token, candidate_sha, line_sha):
     """Return True if candidate_sha is an ancestor of (or equal to) line_sha."""
     if candidate_sha == line_sha:
         return True
+    import re
+    key = candidate_sha + line_sha
+    cacheable = _checks is not None and all(re.fullmatch("[a-f0-9]{40}", x) for x in (candidate_sha, line_sha))
+    if cacheable and key in _checks:
+        return _checks[key]
     cmp = api("GET", f"/repos/{SOURCE}/compare/{candidate_sha}...{line_sha}", token)
     status = cmp.get("status")
     if status not in ("ahead", "identical", "behind", "diverged"):
         raise ValueError("FC_APPLICABILITY_UNKNOWN_COMPARE_STATUS")
-    return status in ("ahead", "identical")
+    result = status in ("ahead", "identical")
+    if cacheable:
+        _checks[key] = result
+    return result
 
 
 def ihr_received(acks, ready_events, line, candidate_sha):
