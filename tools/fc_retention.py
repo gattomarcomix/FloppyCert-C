@@ -15,6 +15,7 @@ Configurable via environment:
   FC_QUARANTINE_DAYS (default 3)
   FC_PURGE_DAYS (default 7)
 """
+import copy
 import json
 import os
 import sys
@@ -35,6 +36,17 @@ PROTECTED_STATUSES = {"PENDING", "FAIL", "FAILED", "HOLD", "UNRESOLVED", "ACTIVE
 PROTECTED_EVENTS = {"CERT_REQUEST", "CERTIFICATION_PENDING", "FAILURE", "FAIL"}
 
 
+def observe_budget(method, token, response):
+    if os.getenv("GITHUB_ACTIONS") != "true":
+        return
+    alias = next((key for key in ("GITHUB_TOKEN", "FLOPPYC_REPO_TOKEN", "FLOPPYCHAT_TOKEN")
+                  if token and token == os.getenv(key)), "other")
+    headers = response.headers
+    fields = ("Resource", "Limit", "Remaining", "Used", "Reset")
+    budget = " ".join(f"{key}={headers.get('X-RateLimit-' + key, '?')}" for key in fields)
+    print(f"T27_R2 fc_retention {alias} {method} {response.code} {budget}", file=sys.stderr)
+
+
 def api(method, url, token, body=None):
     data = None if body is None else json.dumps(body).encode("utf-8")
     req = urllib.request.Request(
@@ -51,9 +63,11 @@ def api(method, url, token, body=None):
     )
     try:
         with urllib.request.urlopen(req, timeout=30) as resp:
+            observe_budget(method, token, resp)
             raw = resp.read()
             return json.loads(raw) if raw else {}
     except urllib.error.HTTPError as exc:
+        observe_budget(method, token, exc)
         raise RuntimeError(f"GitHub API {method} {url}: HTTP {exc.code}") from exc
 
 
@@ -203,10 +217,13 @@ def process_repo(token, repo, roots, receipts):
     for root in roots:
         try:
             listing = api("GET", f"/repos/{repo}/contents/{root}", token)
-        except RuntimeError:
-            listing = []
+        except RuntimeError as exc:
+            if "HTTP 404" in str(exc):
+                continue
+            listing = list_dir(token, repo, root)
         dirs = [e["path"] for e in listing if isinstance(listing, list) and e.get("type") == "dir"] if isinstance(listing, list) else []
-        candidates = [(root, list_dir(token, repo, root))] + [(d, list_dir(token, repo, d)) for d in dirs]
+        files = [e for e in listing if e.get("type") == "file"] if isinstance(listing, list) else []
+        candidates = [(root, files)] + [(d, list_dir(token, repo, d)) for d in dirs]
 
         for base, files in candidates:
             for f in files:
@@ -253,6 +270,7 @@ def main():
         sys.exit(2)
 
     receipts = load_receipts(cert_token)
+    original = copy.deepcopy(receipts)
     roots = ["outbox"] if CERT_REPO == HUB else ["outbox", "quarantine"]
     q1, p1 = process_repo(cert_token, CERT_REPO, roots, receipts)
 
@@ -265,7 +283,8 @@ def main():
     else:
         print("RETENTION_CHAT_SKIPPED no FLOPPYCHAT_TOKEN (public outboxes still maintained)")
 
-    save_receipts(cert_token, receipts)
+    if receipts != original:
+        save_receipts(cert_token, receipts)
     print(f"RETENTION_QUARANTINED={q1 + q2} RETENTION_PURGED={p1 + p2}")
 
 

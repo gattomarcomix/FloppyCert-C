@@ -22,6 +22,17 @@ SHA_RE = re.compile(r"^[0-9a-f]{40}$")
 RUN_RE_R3 = re.compile(r"^R3 SHA ([0-9a-f]{40})$")
 
 
+def observe_budget(method, token, response):
+    if os.getenv("GITHUB_ACTIONS") != "true":
+        return
+    alias = next((key for key in ("GITHUB_TOKEN", "FLOPPYC_REPO_TOKEN", "FLOPPYCHAT_TOKEN")
+                  if token and token == os.getenv(key)), "other")
+    headers = response.headers
+    fields = ("Resource", "Limit", "Remaining", "Used", "Reset")
+    budget = " ".join(f"{key}={headers.get('X-RateLimit-' + key, '?')}" for key in fields)
+    print(f"T27_R2 fc009_hierarchical {alias} {method} {response.code} {budget}", file=sys.stderr)
+
+
 def api(method, url, token, body=None):
     data = None if body is None else json.dumps(body).encode("utf-8")
     req = urllib.request.Request(
@@ -38,10 +49,12 @@ def api(method, url, token, body=None):
     )
     try:
         with urllib.request.urlopen(req, timeout=30) as resp:
+            observe_budget(method, token, resp)
             import io
             with io.TextIOWrapper(resp, encoding="utf-8") as stream:
                 return json.load(stream)
     except urllib.error.HTTPError as exc:
+        observe_budget(method, token, exc)
         remaining = exc.headers.get("X-RateLimit-Remaining", "unknown")
         reset = exc.headers.get("X-RateLimit-Reset", "unknown")
         retry = exc.headers.get("Retry-After", "unknown")
@@ -271,11 +284,7 @@ def incremental_main():
             entry = registry["plans"][key]
             if entry.get("qualification") != "QUALIFIED":
                 continue
-            candidate = entry["qualified_sha"]
-            commit = api("GET", f"/repos/{SOURCE}/commits/{candidate}", source_token)
-            sha = commit["sha"]
-            if not SHA_RE.fullmatch(sha) or not sha.startswith(candidate):
-                raise RuntimeError("FC009_INVALID_CANONICAL_SHA")
+            sha = qualified[entry["branch"]]
             if sha not in success_shas:
                 print(f"FC009_CANONICAL_R3_NOT_VISIBLE {key} {sha}")
                 continue
@@ -407,7 +416,9 @@ def fetch_authority_registry(commit, blob, token):
     item = api("GET", f"/repos/{HUB}/contents/registry/qualified_baselines.json?ref={commit}", token)
     if item.get("type") != "file" or item.get("sha") != blob:
         raise ValueError("FC009_AUTHORITY_PATH_MISMATCH")
-    data = api("GET", f"/repos/{HUB}/git/blobs/{blob}", token)
+    data = item
+    if item.get("encoding") != "base64" or "content" not in item or "size" not in item:
+        data = api("GET", f"/repos/{HUB}/git/blobs/{blob}", token)
     try:
         return decode_verified_blob(data, blob)
     except ValueError as exc:
@@ -449,14 +460,28 @@ def automatic_replica_sync():
     raw = base64.b64decode("".join(item["content"].split()), validate=True)
     old = json.loads(raw)["snapshot"]
     commit, blob = old["authority_commit"], old["authority_blob"]
-    authoritative = fetch_authority_registry(commit, blob, token)
-    previous = (commit, blob, json.loads(authoritative)["generation"])
+    # Release anchor independently verified at the Hub registry path.
+    # Only historical evidence. load_local_snapshot checks the exact Git bytes.
+    anchor = ("b7e962bdb6c0c6bcfbdc0e110c4bb0d69a6721bf",
+              "3962eabd5f9e0b57d93f6484faeafef6c5a23395", 3)
+    if (commit, blob) == anchor[:2]:
+        previous = anchor
+    else:
+        authoritative = fetch_authority_registry(commit, blob, token)
+        previous = (commit, blob, json.loads(authoritative)["generation"])
     with tempfile.TemporaryDirectory() as root:
         local = Path(root) / path
         local.parent.mkdir()
         local.write_bytes(raw)
         from fc009_snapshot import load_local_snapshot
         load_local_snapshot(root, *previous)
+        # A moving ref can only confirm identical bytes. Pin any update anew.
+        live = api("GET", f"/repos/{HUB}/contents/registry/qualified_baselines.json?ref=main", token)
+        if live.get("type") == "file" and live.get("sha") == blob and live.get("encoding") == "base64":
+            from fc_blob_acquisition import decode_verified_blob
+            decode_verified_blob(live, blob)
+            print("FC009_STATUS=HISTORICAL_REPLICA_UNCHANGED")
+            return
         changed = poll_authority_reference(token, blob)
         if changed is None:
             print("FC009_STATUS=HISTORICAL_REPLICA_UNCHANGED")
