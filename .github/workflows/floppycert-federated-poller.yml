@@ -51,7 +51,7 @@ jobs:
         run: python3 tools/fc011_remote_exec.py process
       - name: Validate candidate alignment cache
         id: alignment_cache_test
-        if: ${{ github.event_name == 'schedule' && vars.FC_ALIGNMENT_CACHE_CANDIDATE != '0' }}
+        if: ${{ (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && vars.FC_ALIGNMENT_CACHE_CANDIDATE != '0' }}
         continue-on-error: true
         env:
           FC_API_BUDGET_FILE: ""
