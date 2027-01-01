@@ -14,8 +14,8 @@ def reconcile(node, run, jobs, record, entry, digest):
     check(run['repository']['full_name'] == node == run['head_repository']['full_name'])
     check(run['event'] == 'workflow_dispatch' and run['path'] == WORKFLOW
           and run['head_branch'] == 'main' and run['run_attempt'] == 1
-          and run['status'] == 'completed' and run['conclusion'] == 'success')
-    check(record['state'] == 'AWAITING_EVIDENCE' and record['build'] == 'PASS'
+          and run['status'] == 'completed' and run['conclusion'] in ('success', 'failure'))
+    check(record['state'] == 'AWAITING_EVIDENCE' and record['build'] in ('PASS', 'FAIL')
           and record['publication_authorized'] is False
           and record['revision'] == run['head_sha']
           and record['run_id'] == str(run['id'])
@@ -24,15 +24,17 @@ def reconcile(node, run, jobs, record, entry, digest):
           and record['manifest_revision'] == entry['manifest_revision']
           and record['id'] == entry['scope']['request_id']
           and record['request_digest'] == entry['scope']['request_digest'])
+    expected = 'success' if record['build'] == 'PASS' else 'failure'
+    check(run['conclusion'] == expected)
     check(len(jobs) == 2 and {j['name'] for j in jobs} == {'check', 'build'})
     for job in jobs:
         check(job['run_id'] == run['id'] and job['run_attempt'] == 1
               and job['head_sha'] == run['head_sha'] and job['status'] == 'completed'
-              and job['conclusion'] == 'success')
+              and job['conclusion'] == (expected if job['name'] == 'build' else 'success'))
     job = next(j for j in jobs if j['name'] == 'build')
     steps = [s for s in job['steps'] if s['name'] == 'Validate, claim and build disposable candidate']
-    check(len(steps) == 1 and steps[0]['conclusion'] == 'success')
-    return dict(record, job_id=job['id'], attempt=1, state='BUILD_VERIFIED',
+    check(len(steps) == 1 and steps[0]['conclusion'] == expected)
+    return dict(record, job_id=job['id'], attempt=1, state='BUILD_VERIFIED' if record['build'] == 'PASS' else 'BUILD_FAIL_VERIFIED',
                 westa='PENDING', promotion=False)
 
 
