@@ -1,0 +1,25 @@
+{
+  "id": "FC011-QUAL-C-07546ecc-001",
+  "worker_parent": "b3151018d5a59d31d85259897aa40b1f02595594",
+  "service": "DEV_TEST",
+  "test": "patch_exec_private_build",
+  "requester": "LINE-6",
+  "repository": "gattomarcomix/FloppyC",
+  "branch": "line/6-winapi",
+  "sha": "07546ecc5a1548e96b800b99af66c79522612f3f",
+  "patch_exec": {
+    "patch_version": 2,
+    "publication_authorized": false,
+    "preimage": "0058d6da30db8f851248b39464a5ea92c8123925",
+    "expected_postimage": "b3dd5fb1791bbda59d81ce5e70d8001ca80f1302",
+    "patch_blob": "fffecd7b8f6e33b376adaa33cdb3fa5172d5372a",
+    "patch_size": 164,
+    "patch_sha256": "146bb2bcf5da54cd3be4b2f143bc3b032be3efecdd10bdf4a03b1b8d99cbf6f1",
+    "branch": "line/6-winapi",
+    "repository": "gattomarcomix/FloppyC",
+    "expected_head": "07546ecc5a1548e96b800b99af66c79522612f3f",
+    "patch_repository": "gattomarcomix/FloppyC",
+    "request_id": "FC011-QUAL-C-07546ecc-001",
+    "actor": "LINE-6"
+  }
+}
